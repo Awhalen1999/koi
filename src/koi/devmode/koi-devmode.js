@@ -63,7 +63,8 @@
       {
         class: "toolbarbutton-1",
         badged: "true",
-        image: "chrome://devtools/skin/images/tool-inspector.svg",
+        image:
+          "chrome://browser/content/koi-icons/chevron-left-forwardslash-chevron-right.svg",
         tooltiptext: `Developer Tools (${ShortcutUtils.prettifyShortcut(toolboxKey)})`,
       },
       () => toolboxKey.doCommand()
@@ -193,7 +194,7 @@
     const menuButton = element("toolbarbutton", {
       class: "toolbarbutton-1",
       type: "menu",
-      image: "chrome://global/skin/icons/developer.svg",
+      image: "chrome://browser/content/koi-icons/wrench-and-screwdriver.svg",
       tooltiptext: "Developer Settings",
     });
     menuButton.append(devMenu);

@@ -431,14 +431,40 @@
     }
   }
 
-  /* A lock and a star only: no identity label, tracking-protection icon,
-   * engine button or go button (Enter commits). The engine button waits on
-   * the address bar pass (CLAUDE.md, known issues). */
+  /* Copy Link, a star and the lock only: no identity label,
+   * tracking-protection icon, engine button or go button (Enter commits).
+   * The engine button waits on the address bar pass (CLAUDE.md, known
+   * issues). */
   & #identity-icon-label,
   & #tracking-protection-icon-container,
   & .searchmode-switcher,
   & .urlbar-go-button {
     display: none;
+  }
+
+  /* On a page with a link to share (koi-chrome.js sets [koi-shareable]),
+   * Copy Link takes the field's first box and the lock moves to its end,
+   * after the star. While the field holds anything but the page's address
+   * (typing, the empty tab) both are hidden, as Firefox hides the lock. */
+  & #koi-copy-link {
+    display: none;
+    /* The Share menu's outline glyph (sharing/content), the star's and the
+     * lock's weight; icons/link.svg is solid. */
+    list-style-image: url("chrome://browser/content/koi-icons/link.svg");
+
+    &[copied] {
+      list-style-image: url("chrome://browser/content/koi-icons/checkmark.svg");
+    }
+  }
+
+  &[koi-shareable] > .urlbar-input-container[pageproxystate="valid"] {
+    & > #koi-copy-link {
+      display: flex;
+    }
+
+    & > #identity-box {
+      order: 1;
+    }
   }
 
   /* Rows arrive whole: no slide-in of each row's action label
@@ -588,11 +614,11 @@
 
   & .tab-close-button {
     /* 4px off the trailing edge, matching the vertical air (Firefox's -5px
-     * pull leaves it uneven). The glyph is close.svg, from the same 16px
-     * family as the + and toolbar glyphs, drawn at 14px. A fixed icon box
+     * pull leaves it uneven). The glyph is the × of the chrome's icon set
+     * (koi-icons.css), drawn at 14px. A fixed icon box
      * keeps rounding from pushing the × off-centre. A PILL-SMALL's radius,
      * where Firefox derives 5px from the tab's. */
-    list-style-image: url("chrome://global/skin/icons/close.svg");
+    list-style-image: url("chrome://browser/content/koi-icons/xmark.svg");
     margin-inline-end: calc(var(--koi-space-4) - var(--tab-inline-padding));
     border-radius: var(--koi-radius-small);
     color: var(--koi-fg-2);
@@ -681,8 +707,8 @@
 }
 
 /* The tab audio button shares the ×'s box. Its glyph is 12px to the ×'s
- * 14px because Firefox's speaker fills its canvas while the × keeps a
- * margin inside its own, so both draw about the same. It is a moz-button:
+ * 14px because the speaker fills its square while the × sits small in its
+ * own, so both draw about the same. It is a moz-button:
  * geometry and backgrounds go through its variables, ink through
  * ::part(button). (.tab-icon-overlay is the pinned tab's corner badge, a
  * different element.) */

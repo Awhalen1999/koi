@@ -267,7 +267,7 @@
 
 .koi-agents-icon-other {
   border-radius: var(--koi-radius-pill);
-  background: var(--koi-fill-lift) url("chrome://devtools/skin/images/tool-webconsole.svg") center / var(--koi-icon-16) no-repeat;
+  background: var(--koi-fill-lift) url("chrome://browser/content/koi-icons/terminal.svg") center / var(--koi-icon-16) no-repeat;
   -moz-context-properties: fill;
   fill: var(--koi-fg-2);
 }
@@ -282,7 +282,7 @@
       flex: none;
       width: var(--koi-icon-14);
       height: var(--koi-icon-14);
-      background: url("chrome://global/skin/icons/check.svg") center / contain no-repeat;
+      background: url("chrome://browser/content/koi-icons/checkmark.svg") center / contain no-repeat;
       -moz-context-properties: fill;
       fill: var(--koi-fg-2);
     }
@@ -443,7 +443,7 @@
     width: var(--koi-icon-24);
     height: var(--koi-icon-24);
     margin-block-end: var(--koi-space-4);
-    background: url("chrome://browser/skin/history.svg") center / contain no-repeat;
+    background: url("chrome://browser/content/koi-icons/clock-arrow-circlepath.svg") center / contain no-repeat;
     -moz-context-properties: fill;
     fill: var(--koi-fg-3);
   }

@@ -38,7 +38,7 @@ against Mozilla paths, and everything Koi adds is whole files under `src/koi/`.
 | `configs/{common,macos}/mozconfig` | Build config, templated by surfer (`${binName}`, `${changeset}`) and merged into `engine/mozconfig` at build time. |
 | `configs/branding/release/` | Branding inputs (raster + ico). See Branding. |
 | `prefs/**/*.yaml` | Default prefs, generated into `engine/browser/app/profile/koi.js`. |
-| `scripts/` | Node tooling: prefs generator, surfer postinstall patcher, lint runner, log filter; the install window's picture source. |
+| `scripts/` | Node tooling: prefs generator, surfer postinstall patcher, lint runner, log filter; the install window's picture source; the SF Symbols exporter for the chrome's icons. |
 
 ## Brand sources
 
@@ -724,8 +724,11 @@ named.
   traffic lights, 6 from the card to the window and a control's box 6
   inside the card's edges, so the rows' ends and glyphs line up. The find
   bar is measured the same way (koi-panels.css), and so are the address
-  field's insides: glyph boxes 6 from its ends, and the lock, the typed
-  text, a result's icon and its title in two shared columns. There is no bookmarks row: it
+  field's insides: glyph boxes 6 from its ends, and the first box, the typed
+  text, a result's icon and its title in two shared columns. On a web page
+  the first box is Copy Link and the lock moves to the end, after the star
+  (2026-11-27; a site panel that took over the extensions panel was
+  declined: extensions stay as they are). There is no bookmarks row: it
   is hidden and its pref locked to never (bookmarks are the empty tab's
   pins).
 - **The toolbar is the top of the card, and the selected tab is the
@@ -989,6 +992,22 @@ named.
   the address dropdown colours its URLs through `--link-color`, sized 0.85em
   (view-proton.css), so koi-chrome.css sets both and drops the dash between
   title and address.
+- **The chrome's icons are Apple's SF Symbols** (2026-11-27;
+  src/koi/icons/, koi-icons.css's header), at regular weight, the weight of
+  Koi's text: the two rows, the address field, the find bar, Koi's panels
+  and the folder glyphs, so no Firefox glyph sits beside one. Each is an SVG
+  in an 18-unit square, keeping Apple's proportions (a plus stays smaller
+  than a gear). `swift scripts/sf-icons.swift src/koi/icons` re-exports a
+  folder from its own files; a new symbol is passed by name and listed in
+  the folder's jar.inc.mn. The folder glyphs are exported with `--mask`
+  (black, as they are CSS masks) under their old names
+  (`home=house`), since `koi.folders.icons` stores picks by name. The
+  exporter reads outlines through private AppKit and CoreSVG calls, so a
+  new macOS can break it. Firefox's pages, its deeper panels, favicons, the
+  app menu's zoom discs, Koi's mark, the private ghost and the agent's tile
+  keep their own. An icon a Firefox update adds shows in Firefox's style
+  until listed. Apple's licence allows SF Symbols in apps for Apple
+  platforms, not as logos.
 - **Koi's words in Firefox's panels** (src/koi/strings/, 2026-10-29).
   koi.ftl holds a message per Firefox string Koi rewords, named
   koi-<Firefox's id> with the same arguments, and koi-strings.js points each

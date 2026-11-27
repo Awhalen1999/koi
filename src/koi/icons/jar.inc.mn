@@ -1,0 +1,48 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Included through koi-assets.jar.inc.mn into browser/base/jar.mn, so source
+# paths are relative to browser/base/. Rules: src/koi/common/jar.inc.mn.
+# The SVGs are SF Symbols exported by scripts/sf-icons.swift; a new one is
+# listed here by hand (no wildcards).
+
+        content/browser/koi-icons/koi-icons.css                 (../../koi/icons/koi-icons.css)
+        content/browser/koi-icons/arrow-clockwise.svg           (../../koi/icons/arrow-clockwise.svg)
+        content/browser/koi-icons/arrow-down-circle.svg         (../../koi/icons/arrow-down-circle.svg)
+        content/browser/koi-icons/arrow-down.svg                (../../koi/icons/arrow-down.svg)
+        content/browser/koi-icons/arrow-up-left-and-arrow-down-right.svg(../../koi/icons/arrow-up-left-and-arrow-down-right.svg)
+        content/browser/koi-icons/bookmark-fill.svg             (../../koi/icons/bookmark-fill.svg)
+        content/browser/koi-icons/bookmark.svg                  (../../koi/icons/bookmark.svg)
+        content/browser/koi-icons/camera-viewfinder.svg         (../../koi/icons/camera-viewfinder.svg)
+        content/browser/koi-icons/character-bubble.svg          (../../koi/icons/character-bubble.svg)
+        content/browser/koi-icons/checkmark.svg                 (../../koi/icons/checkmark.svg)
+        content/browser/koi-icons/chevron-down.svg              (../../koi/icons/chevron-down.svg)
+        content/browser/koi-icons/chevron-left-forwardslash-chevron-right.svg(../../koi/icons/chevron-left-forwardslash-chevron-right.svg)
+        content/browser/koi-icons/chevron-left.svg              (../../koi/icons/chevron-left.svg)
+        content/browser/koi-icons/chevron-right.svg             (../../koi/icons/chevron-right.svg)
+        content/browser/koi-icons/chevron-up.svg                (../../koi/icons/chevron-up.svg)
+        content/browser/koi-icons/clock-arrow-circlepath.svg    (../../koi/icons/clock-arrow-circlepath.svg)
+        content/browser/koi-icons/cursorarrow.svg               (../../koi/icons/cursorarrow.svg)
+        content/browser/koi-icons/folder-badge-minus.svg        (../../koi/icons/folder-badge-minus.svg)
+        content/browser/koi-icons/info-circle.svg               (../../koi/icons/info-circle.svg)
+        content/browser/koi-icons/keyboard.svg                  (../../koi/icons/keyboard.svg)
+        content/browser/koi-icons/line-3-horizontal.svg         (../../koi/icons/line-3-horizontal.svg)
+        content/browser/koi-icons/link.svg                      (../../koi/icons/link.svg)
+        content/browser/koi-icons/lock-slash.svg                (../../koi/icons/lock-slash.svg)
+        content/browser/koi-icons/lock-trianglebadge-exclamationmark.svg(../../koi/icons/lock-trianglebadge-exclamationmark.svg)
+        content/browser/koi-icons/lock.svg                      (../../koi/icons/lock.svg)
+        content/browser/koi-icons/macwindow.svg                 (../../koi/icons/macwindow.svg)
+        content/browser/koi-icons/pip-enter.svg                 (../../koi/icons/pip-enter.svg)
+        content/browser/koi-icons/pip-exit.svg                  (../../koi/icons/pip-exit.svg)
+        content/browser/koi-icons/play-fill.svg                 (../../koi/icons/play-fill.svg)
+        content/browser/koi-icons/plus.svg                      (../../koi/icons/plus.svg)
+        content/browser/koi-icons/puzzlepiece-extension.svg     (../../koi/icons/puzzlepiece-extension.svg)
+        content/browser/koi-icons/speaker-slash-fill.svg        (../../koi/icons/speaker-slash-fill.svg)
+        content/browser/koi-icons/speaker-wave-2-fill.svg       (../../koi/icons/speaker-wave-2-fill.svg)
+        content/browser/koi-icons/square-grid-2x2.svg           (../../koi/icons/square-grid-2x2.svg)
+        content/browser/koi-icons/terminal.svg                  (../../koi/icons/terminal.svg)
+        content/browser/koi-icons/text-page.svg                 (../../koi/icons/text-page.svg)
+        content/browser/koi-icons/trash.svg                     (../../koi/icons/trash.svg)
+        content/browser/koi-icons/wrench-and-screwdriver.svg    (../../koi/icons/wrench-and-screwdriver.svg)
+        content/browser/koi-icons/xmark.svg                     (../../koi/icons/xmark.svg)

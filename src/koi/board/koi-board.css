@@ -156,7 +156,7 @@
 }
 
 .koi-card-close {
-  background-image: url("chrome://global/skin/icons/close.svg");
+  background-image: url("chrome://browser/content/koi-icons/xmark.svg");
 }
 
 .koi-card-audio {
@@ -165,14 +165,14 @@
    * no gap. */
   margin-inline-end: calc(var(--koi-space-4) - var(--koi-space-8));
   background-size: var(--koi-icon-12);
-  background-image: url("chrome://browser/skin/tabbrowser/tab-audio-playing-small.svg");
+  background-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
 
   &:is(.playing, .muted) {
     display: block;
   }
 
   &.muted {
-    background-image: url("chrome://browser/skin/tabbrowser/tab-audio-muted-small.svg");
+    background-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
   }
 }
 

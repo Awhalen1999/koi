@@ -1,0 +1,167 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Firefox's chrome icons, redrawn from Apple's SF Symbols: the SVGs beside
+ * this file, exported by scripts/sf-icons.swift. Each rule repeats the
+ * selector Firefox sets the icon with, so this later sheet wins on order
+ * (file names in each comment). Koi's own sheets and scripts point at these
+ * files directly. Firefox's pages, its deeper panels, favicons and Koi's
+ * mark keep their own icons, and an icon a Firefox update adds shows in
+ * Firefox's style until it is listed here. The app menu's zoom − and + stay
+ * Firefox's: their disc is drawn inside the glyph's file. */
+
+/* The tab row ---------------------------------------------------------------- */
+
+/* tabs.css, toolbarbutton-icons.css */
+#tabs-newtab-button,
+#vertical-tabs-newtab-button,
+#TabsToolbar #new-tab-button,
+#new-tab-button {
+  list-style-image: url("chrome://browser/content/koi-icons/plus.svg");
+}
+
+/* tabs.css: the tab's audio button, and the pinned tab's corner badge. */
+#tabbrowser-tabs[orient="horizontal"] .tab-audio-button:not([pinned]):not([crashed]) {
+  &[soundplaying]::part(button) {
+    background-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
+  }
+
+  &[muted]::part(button) {
+    background-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
+  }
+
+  &[activemedia-blocked]::part(button) {
+    background-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+  }
+}
+
+.tab-icon-overlay[pinned]:not([crashed]) {
+  &[soundplaying] {
+    list-style-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
+  }
+
+  &[muted] {
+    list-style-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
+  }
+
+  &[activemedia-blocked] {
+    list-style-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+  }
+}
+
+/* downloads/indicator.css: the anchor carries the glyph. */
+#downloads-indicator-anchor {
+  list-style-image: url("chrome://browser/content/koi-icons/arrow-down-circle.svg");
+}
+
+/* toolbarbutton-icons.css: one glyph with or without the badge dot. */
+#PanelUI-menu-button,
+#PanelUI-menu-button[badge-status] {
+  list-style-image: url("chrome://browser/content/koi-icons/line-3-horizontal.svg");
+}
+
+/* The toolbar ---------------------------------------------------------------- */
+
+/* toolbarbutton-icons.css; right-to-left mirrors them there. */
+#back-button {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-left.svg");
+}
+
+#forward-button {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-right.svg");
+}
+
+#reload-button {
+  list-style-image: url("chrome://browser/content/koi-icons/arrow-clockwise.svg");
+}
+
+#stop-button {
+  list-style-image: url("chrome://browser/content/koi-icons/xmark.svg");
+}
+
+/* toolbarbutton-icons.css */
+#unified-extensions-button {
+  list-style-image: url("chrome://browser/content/koi-icons/puzzlepiece-extension.svg");
+}
+
+/* The address field ---------------------------------------------------------- */
+
+/* urlbar.css */
+#pageAction-panel-bookmark,
+#star-button {
+  list-style-image: url("chrome://browser/content/koi-icons/bookmark.svg");
+
+  &[starred] {
+    list-style-image: url("chrome://browser/content/koi-icons/bookmark-fill.svg");
+  }
+}
+
+/* identity-block.css, state by state. Firefox's warning lock carries its
+ * own colours and unsets the fill; this one is a glyph like the others. */
+#identity-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/info-circle.svg");
+}
+
+#identity-box[pageproxystate="valid"].extensionPage #identity-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/puzzlepiece-extension.svg");
+}
+
+#identity-box[pageproxystate="valid"].verifiedDomain #identity-icon,
+#identity-box[pageproxystate="valid"].mixedActiveBlocked #identity-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/lock.svg");
+}
+
+#identity-box[pageproxystate="valid"].weakCipher #identity-icon,
+#identity-box[pageproxystate="valid"].mixedDisplayContent #identity-icon,
+#identity-box[pageproxystate="valid"].mixedDisplayContentLoadedActiveBlocked #identity-icon,
+#identity-box[pageproxystate="valid"].certUserOverridden #identity-icon,
+#identity-box[pageproxystate="valid"].certErrorPage #identity-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/lock-trianglebadge-exclamationmark.svg");
+  fill: currentColor;
+}
+
+#identity-box[pageproxystate="valid"].notSecure #identity-icon,
+#identity-box[pageproxystate="valid"].mixedActiveContent #identity-icon,
+#identity-box[pageproxystate="valid"].httpsOnlyErrorPage #identity-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/lock-slash.svg");
+}
+
+/* urlbar.css. Firefox pulls its translate glyph 1px right to fix its art. */
+#translations-button-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/character-bubble.svg");
+  margin-right: 0;
+}
+
+#reader-mode-button > .urlbar-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/text-page.svg");
+}
+
+#picture-in-picture-button > .urlbar-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/pip-enter.svg");
+}
+
+#picture-in-picture-button[pipactive] > .urlbar-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/pip-exit.svg");
+}
+
+/* Panels and bars ------------------------------------------------------------- */
+
+/* findbar.css; close-icon.css draws the ×. */
+.findbar-find-previous {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-up.svg");
+}
+
+.findbar-find-next {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-down.svg");
+}
+
+.close-icon.findbar-closebutton {
+  list-style-image: url("chrome://browser/content/koi-icons/xmark.svg");
+}
+
+/* menupanel.css, toolbarbutton-icons.css */
+#appMenu-fullscreen-button2,
+#fullscreen-button {
+  list-style-image: url("chrome://browser/content/koi-icons/arrow-up-left-and-arrow-down-right.svg");
+}

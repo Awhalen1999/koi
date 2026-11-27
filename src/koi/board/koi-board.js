@@ -375,7 +375,7 @@
       boardButton.setAttribute("skipintoolbarset", "true");
       boardButton.setAttribute(
         "image",
-        "chrome://browser/content/koi-common/koi-board.svg"
+        "chrome://browser/content/koi-icons/square-grid-2x2.svg"
       );
       boardButton.setAttribute(
         "tooltiptext",

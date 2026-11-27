@@ -35,19 +35,20 @@ import { WebDriverSession } from "chrome://remote/content/shared/webdriver/Sessi
 const MAX = 500;
 
 const ICONS = {
-  open: "chrome://global/skin/icons/link.svg",
-  click: "chrome://global/skin/icons/cursor-arrow.svg",
-  type: "chrome://global/skin/icons/edit.svg",
-  scroll: "chrome://global/skin/icons/arrow-down.svg",
-  back: "chrome://browser/skin/back.svg",
-  forward: "chrome://browser/skin/forward.svg",
-  reload: "chrome://global/skin/icons/reload.svg",
-  screenshot: "chrome://browser/skin/screenshot.svg",
-  read: "chrome://browser/skin/reader-mode.svg",
-  script: "chrome://global/skin/icons/developer.svg",
-  tab: "chrome://browser/skin/new-tab.svg",
-  close: "chrome://global/skin/icons/close.svg",
-  dialog: "chrome://global/skin/icons/info.svg",
+  open: "chrome://browser/content/koi-icons/link.svg",
+  click: "chrome://browser/content/koi-icons/cursorarrow.svg",
+  type: "chrome://browser/content/koi-icons/keyboard.svg",
+  scroll: "chrome://browser/content/koi-icons/arrow-down.svg",
+  back: "chrome://browser/content/koi-icons/chevron-left.svg",
+  forward: "chrome://browser/content/koi-icons/chevron-right.svg",
+  reload: "chrome://browser/content/koi-icons/arrow-clockwise.svg",
+  screenshot: "chrome://browser/content/koi-icons/camera-viewfinder.svg",
+  read: "chrome://browser/content/koi-icons/text-page.svg",
+  script:
+    "chrome://browser/content/koi-icons/chevron-left-forwardslash-chevron-right.svg",
+  tab: "chrome://browser/content/koi-icons/plus.svg",
+  close: "chrome://browser/content/koi-icons/xmark.svg",
+  dialog: "chrome://browser/content/koi-icons/info-circle.svg",
 };
 
 // WebDriver's codes for the keys an agent presses on their own; modifiers

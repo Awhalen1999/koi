@@ -3,7 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Chrome layout that CSS cannot do alone: CustomizableUI placements, the
- * menu button's row, and keeping the address pill centred on the window.
+ * menu button's row, keeping the address pill centred on the window, and
+ * the address field's Copy Link button.
  *
  * Placements persist in the profile, so they are enforced in every window:
  * back, forward and reload lead the toolbar, + follows the tabs and
@@ -14,7 +15,8 @@
 
 /* Browser-window global (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global RTL_UI, gURLBar, delayedStartupPromise */
+/* global RTL_UI, gURLBar, gBrowser, delayedStartupPromise, MozXULElement,
+   BrowserUtils */
 
 (() => {
   // Bubble phase, after Firefox's own listener has built the toolbars
@@ -123,6 +125,67 @@
         set("--koi-nav-trail", before - after);
       });
       balance.observe(navBar);
+    },
+    { once: true }
+  );
+
+  // Copy Link, the address field's first box on a page with a link to share,
+  // where koi-chrome.css moves the lock to the field's end. Once copied it
+  // is a check for a beat. The link is the one Firefox's Share menu copies
+  // (SharingUtils.sys.mjs): reader view gives the article's own.
+  addEventListener(
+    "DOMContentLoaded",
+    () => {
+      if (!window.toolbar.visible) {
+        return;
+      }
+      const copy = MozXULElement.parseXULToFragment(`
+        <hbox id="koi-copy-link" class="urlbar-page-action" role="button" tooltiptext="Copy Link">
+          <image class="urlbar-icon"/>
+        </hbox>
+      `).firstElementChild;
+      document.getElementById("identity-box").before(copy);
+
+      let copied;
+      copy.addEventListener("click", event => {
+        const uri = BrowserUtils.getShareableURL(gBrowser.currentURI);
+        if (event.button || !uri) {
+          return;
+        }
+        BrowserUtils.copyLink(
+          gURLBar.makeURIReadable(uri).displaySpec,
+          gBrowser.contentTitle
+        );
+        copy.setAttribute("copied", "true");
+        clearTimeout(copied);
+        copied = setTimeout(() => copy.removeAttribute("copied"), 1500);
+      });
+
+      delayedStartupPromise.then(() => {
+        const update = () =>
+          gURLBar.toggleAttribute(
+            "koi-shareable",
+            !!BrowserUtils.getShareableURL(gBrowser.currentURI)
+          );
+        gBrowser.addProgressListener({ onLocationChange: update });
+        update();
+      });
+
+      // At the field's end the lock's panel lines up under it from the
+      // right, as the panels of the buttons beside it do; Firefox opens it
+      // from the left (browser-siteIdentity.js _openPopup). The panel is
+      // built on first use, so it is caught as it shows.
+      addEventListener("popupshowing", event => {
+        if (
+          event.target.id == "identity-popup" &&
+          gURLBar.hasAttribute("koi-shareable")
+        ) {
+          event.target.moveToAnchor(
+            event.target.anchorNode,
+            "bottomright topright"
+          );
+        }
+      });
     },
     { once: true }
   );
