@@ -158,7 +158,8 @@
 
   /* A colour as a film: TINT is a folder's tray, the agent's label and the
    * dropdown's folder chip (the colour at 18% behind its own ink); STRONG is
-   * the label under the pointer and the private window's glass. */
+   * the label under the pointer, a folder's tray as a drop target and the
+   * glow of about:privatebrowsing. */
   --koi-tint: 18%;
   --koi-tint-strong: 30%;
 
@@ -172,17 +173,30 @@
    * patch), and page content renders out of process; backdrop-filter has
    * nothing to sample in either place. These films carry the chrome band.
    *
-   * SHELL is the window's own film: the solid's colour at 75%, so the
-   * wallpaper tints the window but never decides it, and a bright one is
-   * held down for the white ink. Over a dark wallpaper it falls to the
-   * card's own black, so the selected tab carries an edge (koi-chrome.css).
-   * On it, a ladder of white films:
-   *   REST   — the base of a folder's tray
+   * Every window is one recipe in one colour, its TINT: the neutral solid,
+   * or a dark colour at the solid's lightness carrying a hue (oklch 20%
+   * lightness, 0.06 chroma), so the white ink reads the same on any of
+   * them. A private window is violet (koi-shell.css).
+   *   SHELL — the window's own film, the tint at 65%: the wallpaper tints
+   *           the window but never decides it, and a bright one is held
+   *           down for the white ink (resting tab names stay above 4.5:1
+   *           over white). Over a dark wallpaper it falls to the card's
+   *           own black, so the selected tab carries an edge (koi-chrome.css).
+   *   BAR   — the tint at 75% on the shell: the toolbar, its notification
+   *           bars, the selected tab and the empty tab's card. On the shell,
+   *           so the wallpaper reaching it is both shares multiplied (about
+   *           9%) and the window reads as one piece. Only where the
+   *           wallpaper is behind: over a page nothing is blurred. Its
+   *           pieces must never overlap, or the join shows.
+   * On the shell, a ladder of white films (a folder's tray rests on the
+   * solid's LIFT, below):
    *   WELL   — any glyph's hover (focus is the caret's job)
    *   HOVER  — a hovered pill, a pressed glyph
    *   RAISED — the active surface (a selected row, the board's current card) */
-  --koi-glass-shell: rgba(18, 18, 18, 0.75);
-  --koi-glass-rest: rgba(255, 255, 255, 0.1);
+  --koi-window-tint: var(--koi-solid);
+  --koi-window-tint-private: oklch(from var(--koi-private) 0.2 0.06 h);
+  --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 65%, transparent);
+  --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 75%, transparent);
   --koi-glass-well: rgba(255, 255, 255, 0.17);
   --koi-glass-hover: rgba(255, 255, 255, 0.22);
   --koi-glass-raised: rgba(255, 255, 255, 0.27);
@@ -207,12 +221,6 @@
    * address field, whose results hang over the page. */
   --koi-solid-lift: color-mix(in srgb, #fff 9%, var(--koi-solid));
   --koi-solid-panel: color-mix(in srgb, var(--koi-solid) 98%, transparent);
-  /* BAR: the solid where the blurred wallpaper is behind it (the toolbar,
-   * its notification bars, the selected tab and the empty tab's card),
-   * thinned so a little of the glass comes through and the window reads as
-   * one piece. Only there: over a page nothing is blurred. Its pieces must
-   * never overlap, nor sit on another film, or the join shows. */
-  --koi-solid-bar: color-mix(in srgb, var(--koi-solid) 85%, transparent);
   --koi-rule: rgba(255, 255, 255, 0.06);
   --koi-fill-lift: rgba(255, 255, 255, 0.09);
   --koi-fill-hover: rgba(255, 255, 255, 0.14);

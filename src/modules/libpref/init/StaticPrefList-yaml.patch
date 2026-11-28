@@ -1,8 +1,8 @@
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index b4ea2261c2c9d13f21bbbc0b229acda433321ec2..fe0e2cfd69a7b95e5eef2b787cec2af27c71d5ac 100644
+index b4ea2261c2c9d13f21bbbc0b229acda433321ec2..493046e1385f37dfd297805671839bd1f70c90f4 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -10338,6 +10338,30 @@
+@@ -10338,6 +10338,18 @@
  #endif
    mirror: always
  
@@ -16,18 +16,6 @@ index b4ea2261c2c9d13f21bbbc0b229acda433321ec2..fe0e2cfd69a7b95e5eef2b787cec2af2
 +- name: koi.widget.macos.window-vibrancy
 +  type: bool
 +  value: true
-+  mirror: always
-+
-+# Which NSVisualEffectMaterial backs the window. The material decides the blur,
-+# so it is most of the look. Mapping in KoiWindowMaterial(),
-+# widget/cocoa/nsCocoaWindow.mm:
-+#   1 HUD window (default)   5 tooltip
-+#   2 full screen UI         6 header view
-+#   3 popover                7 under-window background
-+#   4 menu
-+- name: koi.widget.macos.window-material
-+  type: uint32_t
-+  value: 1
 +  mirror: always
 +
  #---------------------------------------------------------------------------

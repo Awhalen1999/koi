@@ -442,13 +442,12 @@ koi-shell.css makes `body`, `#tabbrowser-tabpanels`, `#navigator-toolbox`
 and `#browser` transparent; either half alone looks like an ordinary opaque
 window.
 
-- The material chooses the blur; no CSS blur value ports. Default material 1 (HUD window); 7
-  (`UnderWindowBackground`) is nearly invisible and looks like a broken
-  patch.
-- `koi.widget.macos.window-vibrancy` (bool) and
-  `koi.widget.macos.window-material` (uint32) update live
-  (`Preferences::RegisterCallback`), so materials compare in about:config
-  without rebuilding.
+- The material is HUD, fixed in the patch (2026-11-27). Measured in the
+  VM, Apple's materials blur alike and differ in how much of the wallpaper
+  they let through; HUD lets through the most, and Koi's film over it
+  (koi-theme.css, Glass) sets the colour. No CSS blur value ports.
+- `koi.widget.macos.window-vibrancy` (bool) turns it off and on live
+  (`Preferences::RegisterCallback`).
 - State is pinned to `NSVisualEffectStateActive`, so the wallpaper does not
   dim when the window loses focus.
 - `SetWindowClass` is where a widget learns it is `navigator:browser`.
@@ -733,9 +732,11 @@ named.
   pins).
 - **The toolbar is the top of the card, and the selected tab is the
   toolbar's** (2026-11-09; koi-shell.css, The card; koi-chrome.css, The
-  selected tab). The glass is the window and is always dark: the solid's own
-  colour at 75% on the blur (2026-11-14; a lighter grey film was tried and
-  read as a tint), white ink, resting tab names at the second ink. The toolbar and the selected tab are the solid's BAR, at 85% so a little of the glass comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
+  selected tab). The glass is the window and is always dark: the window's tint
+  (the solid's colour, unless tinted) at 65% on the blur (2026-11-27,
+  after 75% read too strong; a lighter grey film was tried 2026-11-14 and
+  read as a tint), white ink, resting tab names at the second ink, above
+  4.5:1 over a white wallpaper. The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 9% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
   dropdown. Tabs have no fill at rest and a pill under the
   pointer (2026-11-11; a resting fill was taken out); the selected
   one runs down into the toolbar with a curve at each foot, so the join is
@@ -933,7 +934,10 @@ named.
   nothing is hidden.
 - **Private windows are violet**, the chrome's one colour besides the
   accent (`--koi-private`), so one is never mistaken for a normal window:
-  the window's glass is tinted (koi-shell.css), the tab row ends in a violet
+  the window takes the glass recipe in violet, the whole window at the
+  normal strengths, so it reads as well as a normal one (koi-shell.css;
+  the old violet-at-30% film left resting tab names at 2.6:1 over a light
+  wallpaper), the tab row ends in a violet
   "Private browsing" pill (koi-chrome.css), and every new private tab is
   Koi's own `about:privatebrowsing` (src/koi/about/koi-private.html). The
   AboutRedirector patch retargets that entry but keeps Firefox's flags, so
@@ -979,8 +983,9 @@ named.
   (11, 12, 13, 15, 24, with leading for the three UI sizes; the system font
   throughout, with no mono: tabs and the address are 13); INK (three whites); the accent, private, agent and
   danger colours and the nine folder colours, with TINT (18%) and
-  TINT-STRONG (30%) as a colour's film; GLASS (the shell's film, then
-  rest, well, hover, raised: white films on it); one SOLID for everything on or over the page,
+  TINT-STRONG (30%) as a colour's film; GLASS (one recipe in the window's
+  tint: the shell's film and BAR, then well, hover, raised: white films on
+  it); one SOLID for everything on or over the page,
   with its own steps (rule, lift, hover, then the glass well); one scrim and
   two shadows. No size, colour or shadow is written anywhere else, except
   where the use site says why (about:rights' light ink, a page's reading
@@ -1082,7 +1087,7 @@ named.
   hover; a site with no favicon gets Firefox's globe, where letter tiles on
   six colours were.
 
-**Not yet done:** Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
+**Not yet done:** a tint picker (decided 2026-11-27: subtle, the whole window; it sets `--koi-window-tint` to a dark colour at the solid's lightness carrying the picked hue, as a private window does), Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
 tint, re-pointing View › Show All Tabs at the board, a bookmarks surface with
 folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision. No fox shows by default; the urlbar's "Firefox View" quick action
 (typed) still has one. Help ▸ Get Help, Share Ideas and Feedback and

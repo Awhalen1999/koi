@@ -1,5 +1,5 @@
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
-index e467ce48f523859aaff26023633d4d2d3978818f..e4469f446113ddf368543cd13a252f46f9486d1d 100644
+index e467ce48f523859aaff26023633d4d2d3978818f..6fef842d8d702de6130ba6971ec0755d42cc780f 100644
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
 @@ -84,6 +84,7 @@
@@ -10,7 +10,7 @@ index e467ce48f523859aaff26023633d4d2d3978818f..e4469f446113ddf368543cd13a252f46
  #include "mozilla/StaticPrefs_ui.h"
  #include "mozilla/StaticPrefs_widget.h"
  #include "mozilla/WritingModes.h"
-@@ -1332,6 +1333,133 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
+@@ -1332,6 +1333,95 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
  }
  @end
  
@@ -26,37 +26,9 @@ index e467ce48f523859aaff26023633d4d2d3978818f..e4469f446113ddf368543cd13a252f46
 +
 +static constexpr nsLiteralCString kKoiWindowVibrancyPref =
 +    "koi.widget.macos.window-vibrancy"_ns;
-+static constexpr nsLiteralCString kKoiWindowMaterialPref =
-+    "koi.widget.macos.window-material"_ns;
-+
-+// The material decides the blur, so this mapping is most of the look.
-+static NSVisualEffectMaterial KoiWindowMaterial() {
-+  switch (StaticPrefs::koi_widget_macos_window_material()) {
-+    case 1:
-+      return NSVisualEffectMaterialHUDWindow;
-+    case 2:
-+      return NSVisualEffectMaterialFullScreenUI;
-+    case 3:
-+      return NSVisualEffectMaterialPopover;
-+    case 4:
-+      return NSVisualEffectMaterialMenu;
-+    case 5:
-+      return NSVisualEffectMaterialToolTip;
-+    case 6:
-+      return NSVisualEffectMaterialHeaderView;
-+    case 7:
-+    default:
-+      return NSVisualEffectMaterialUnderWindowBackground;
-+  }
-+}
 +
 +@interface KoiWindowMaterialView : NSVisualEffectView
-+- (void)materialChanged;
 +@end
-+
-+static void KoiWindowMaterialPrefChanged(const char* aPref, void* aClosure) {
-+  [static_cast<KoiWindowMaterialView*>(aClosure) materialChanged];
-+}
 +
 +@implementation KoiWindowMaterialView
 +- (instancetype)initWithFrame:(NSRect)aRect {
@@ -67,23 +39,13 @@ index e467ce48f523859aaff26023633d4d2d3978818f..e4469f446113ddf368543cd13a252f46
 +  self.appearance = nil;
 +  self.emphasized = NO;
 +  self.blendingMode = NSVisualEffectBlendingModeBehindWindow;
++  // Of Apple's materials, HUD lets the most of the wallpaper through; they
++  // blur alike. Koi's film over it (koi-theme.css) sets the colour.
++  self.material = NSVisualEffectMaterialHUDWindow;
 +  // Deliberately not FollowsWindowActiveState: the wallpaper should not dim
 +  // when the window loses focus. Only the thing you touch ever changes.
 +  self.state = NSVisualEffectStateActive;
-+  [self materialChanged];
-+  Preferences::RegisterCallback(KoiWindowMaterialPrefChanged,
-+                                kKoiWindowMaterialPref, self);
 +  return self;
-+}
-+
-+- (void)dealloc {
-+  Preferences::UnregisterCallback(KoiWindowMaterialPrefChanged,
-+                                  kKoiWindowMaterialPref, self);
-+  [super dealloc];
-+}
-+
-+- (void)materialChanged {
-+  self.material = KoiWindowMaterial();
 +}
 +@end
 +
@@ -144,7 +106,7 @@ index e467ce48f523859aaff26023633d4d2d3978818f..e4469f446113ddf368543cd13a252f46
  void nsCocoaWindow::UpdateWindowDraggingRegion(
      const LayoutDeviceIntRegion& aRegion) {
    // mChildView returns YES from mouseDownCanMoveWindow, so we need to put
-@@ -4938,6 +5066,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
+@@ -4938,6 +5028,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
  nsCocoaWindow::~nsCocoaWindow() {
    NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
  

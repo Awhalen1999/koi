@@ -5,7 +5,7 @@
 /* The two-row chrome, in Firefox's own order. The tab row is the window's,
  * on the glass: traffic lights, the board button, tabs, +, then Agent
  * Connect, downloads and the menu. The toolbar is the page's and the top of
- * its card (koi-shell.css), in the solid's BAR: back, forward, reload, the
+ * its card (koi-shell.css), in BAR: back, forward, reload, the
  * centred address field, then what acts on the page (Developer tools,
  * extensions). The selected tab is the BAR too and runs down into the
  * toolbar, so the join is Koi's own surface on both sides and no page can
@@ -118,7 +118,7 @@
   align-items: center;
   /* A button's box, not its outer padding, sits 6px inside the card. */
   padding-inline: calc(var(--koi-space-6) - var(--toolbarbutton-padding-outer));
-  background-color: var(--koi-solid-bar);
+  background-color: var(--koi-glass-bar);
   /* Firefox's chrome/content separator (browser-shared.css). */
   border-top-style: none;
   color: var(--koi-fg);
@@ -287,7 +287,7 @@
  * outrank, so no patch is needed. */
 
 #navigator-toolbox > #notifications-toolbar {
-  background-color: var(--koi-solid-bar);
+  background-color: var(--koi-glass-bar);
   color-scheme: dark;
   /* Inset like the toolbar's buttons, with air only below: the toolbar
    * brings its own. */
@@ -642,10 +642,10 @@
 }
 
 /* The selected tab --------------------------------------------------------
- * It is the toolbar's: the solid's BAR, like the toolbar it runs into. Never
+ * It is the toolbar's: BAR, like the toolbar it runs into. Never
  * the page's colour, which a photo, a gradient or a scroll would break. */
 .tabbrowser-tab:is([selected], [multiselected]) {
-  --tab-background-color-selected: var(--koi-solid-bar);
+  --tab-background-color-selected: var(--koi-glass-bar);
   --tab-text-color-selected: var(--koi-fg);
   --koi-tab-button-hover: var(--koi-fill-hover);
   --koi-tab-button-active: var(--koi-glass-well);

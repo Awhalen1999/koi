@@ -46,8 +46,9 @@
   --tab-group-line-thickness: 0px;
 
   /* The tray: the tabs' own height and corners, filled with the folder's
-   * colour as a TINT over the REST film, so it still reads on a wallpaper
-   * of its own colour; a drop target turns the strength up to TINT-STRONG. */
+   * colour as a TINT over the solid's LIFT film, so it still reads on a
+   * wallpaper of its own colour; a drop target turns the strength up to
+   * TINT-STRONG. */
   --koi-folder-tint-strength: var(--koi-tint);
   /* A folder's name in the chip, before it ellipsises. */
   --koi-folder-name: 120px;
@@ -60,7 +61,7 @@
 tab-group,
 tab-group > .tab-group-label-container,
 #tabbrowser-tabs:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup]) .tabbrowser-tab:is([dragtarget], [dragover-groupTarget]) {
-  --koi-folder-tint: color-mix(in srgb, var(--tab-group-color) var(--koi-folder-tint-strength), var(--koi-glass-rest));
+  --koi-folder-tint: color-mix(in srgb, var(--tab-group-color) var(--koi-folder-tint-strength), var(--koi-fill-lift));
 }
 
 /* The tabs' pieces, a folder's and the two a drag colours: the stack carries

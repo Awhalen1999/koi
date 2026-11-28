@@ -20,9 +20,10 @@ body {
   will-change: auto;
 }
 
-/* A private window's film is violet (koi-theme.css, --koi-private). */
+/* A private window is the same recipe in violet (koi-theme.css, Glass),
+ * whatever tint a normal window has. */
 :root[privatebrowsingmode="temporary"] {
-  --koi-glass-shell: color-mix(in srgb, var(--koi-private) var(--koi-tint-strong), transparent);
+  --koi-window-tint: var(--koi-window-tint-private);
 }
 
 /* Not !important, so Firefox's opaque fullscreen toolbox
