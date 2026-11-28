@@ -719,7 +719,9 @@ named.
   bars) follows the toolbar, inside the card. One spacing rule runs through
   both rows (koi-chrome.css's header, 2026-11-14): the tab row is 44 with
   32 tabs and the toolbar 40 with a 28 field, and every button in both rows
-  is 28; 6 above and below a control, 6 between neighbours, 8 after the
+  is 28 around a 14 glyph, as are the address field's and the find bar's
+  (2026-11-28; Firefox draws 16, pinned extensions keep it); 6 above and
+  below a control, 6 between neighbours, 8 after the
   traffic lights, 6 from the card to the window and a control's box 6
   inside the card's edges, so the rows' ends and glyphs line up. The find
   bar is measured the same way (koi-panels.css), and so are the address
@@ -735,8 +737,9 @@ named.
   selected tab). The glass is the window and is always dark: the window's tint
   (the solid's colour, unless tinted) at 65% on the blur (2026-11-27,
   after 75% read too strong; a lighter grey film was tried 2026-11-14 and
-  read as a tint), white ink, resting tab names at the second ink, above
-  4.5:1 over a white wallpaper. The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 9% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
+  read as a tint), white ink, resting tab names and the tab row's buttons
+  at the second ink (60%; white under the pointer or open), above 4.5:1
+  over a white wallpaper (5.0 at its lightest, 2026-11-28). The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 9% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
   dropdown. Tabs have no fill at rest and a pill under the
   pointer (2026-11-11; a resting fill was taken out); the selected
   one runs down into the toolbar with a curve at each foot, so the join is

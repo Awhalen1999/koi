@@ -168,8 +168,14 @@ panel[type="arrow"] .panel-header {
     width: var(--koi-pill-height);
     height: var(--koi-pill-height);
     margin: 0;
-    padding: calc((var(--koi-pill-height) - var(--koi-icon-16)) / 2);
+    padding: calc((var(--koi-pill-height) - var(--koi-icon-14)) / 2);
     border-radius: var(--koi-radius-pill);
+
+    /* Sized, or the glyph draws at its file's 18px. */
+    & > .toolbarbutton-icon {
+      width: var(--koi-icon-14);
+      height: var(--koi-icon-14);
+    }
   }
 
   & .findbar-closebutton {
@@ -330,8 +336,13 @@ toolbarseparator.proton-zap {
         margin-inline-end: var(--koi-inset);
       }
 
+      /* Sized, or the › draws at its file's 18px; a flex box, as the menu's
+       * other ›s are (panelUI-shared.css), so the image takes the size. */
       &::after {
         content: url("chrome://browser/content/koi-icons/chevron-right.svg");
+        display: flex;
+        width: var(--koi-icon-16);
+        height: var(--koi-icon-16);
         margin-inline-start: auto;
         fill-opacity: 0.6;
       }

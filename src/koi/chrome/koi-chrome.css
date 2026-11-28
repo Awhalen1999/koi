@@ -327,9 +327,9 @@
  * White glyphs: the WELL appears on hover; pressed, open and checked sit
  * one rung up. Firefox's own state rules paint all of it from these tokens
  * (toolbarbuttons.css), so an open menu's button stays lit and Koi's
- * buttons need nothing extra. The box is a PILL in both rows: a 16px glyph
- * with 6px around it (The rows, above). The toolbar swaps the films for the
- * solid's (The toolbar, above). Disabled buttons dim whole, Firefox's way
+ * buttons need nothing extra. The box is a PILL in both rows (The rows,
+ * above) around a 14px glyph. The toolbar swaps the films for the solid's
+ * (The toolbar, above). Disabled buttons dim whole, Firefox's way
  * (--toolbarbutton-opacity-disabled). */
 
 #navigator-toolbox {
@@ -342,6 +342,31 @@
 
   & .toolbarbutton-1 {
     color: var(--koi-fg);
+  }
+
+  /* The tab row's buttons rest at the second ink, as its tab names do. */
+  & #TabsToolbar .toolbarbutton-1:not(:hover, [open]) {
+    color: var(--koi-fg-2);
+  }
+}
+
+/* Firefox sizes the box as a 16px glyph plus --toolbarbutton-padding-inner
+ * on each side (toolbarbuttons.css) and reads that token for the address
+ * field's width too, so it stays and the glyph's inset is set here. The
+ * download arrow is the anchor's image, not the stack's. A pinned
+ * extension keeps 16: its icon is an image made for that size. */
+#navigator-toolbox .toolbarbutton-1:not(.webextension-browser-action) {
+  > .toolbarbutton-icon,
+  > .toolbarbutton-badge-stack {
+    padding: calc((var(--koi-pill-height) - var(--koi-icon-14)) / 2);
+  }
+
+  > .toolbarbutton-badge-stack > :is(.toolbarbutton-icon, #downloads-indicator-anchor),
+  #downloads-indicator-icon {
+    width: var(--koi-icon-14);
+    min-width: 0;
+    height: var(--koi-icon-14);
+    min-height: 0;
   }
 }
 
@@ -419,7 +444,15 @@
    * pages it labels (not secure, chrome, extension), whose label is hidden
    * here (identity-block.css). */
   & #identity-box > .identity-box-button {
-    padding-inline: var(--urlbar-icon-padding);
+    padding-inline: calc((var(--koi-pill-small) - var(--koi-icon-14)) / 2);
+  }
+
+  /* The field's glyphs are the chrome's 14px (urlbar.css and
+   * identity-block.css draw 16). An extension's page action keeps 16, as a
+   * pinned extension does. */
+  & :is(.urlbar-icon:not(.urlbar-addon-page-action > *), #identity-icon, #permissions-granted-icon, .sharing-icon, .blocked-permission-icon) {
+    width: var(--koi-icon-14);
+    height: var(--koi-icon-14);
   }
 
   & .urlbar-input {

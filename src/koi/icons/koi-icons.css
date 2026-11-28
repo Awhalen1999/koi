@@ -119,6 +119,23 @@
   list-style-image: url("chrome://browser/content/koi-icons/puzzlepiece-extension.svg");
 }
 
+/* toolbarbuttons.css: the » when the window is too narrow for the buttons.
+ * Its animation is a sprite of Firefox's », so it plays unseen and the
+ * glyph stays, as the download's start does. */
+#nav-bar-overflow-button {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-right-2.svg");
+
+  &[animate] {
+    > .toolbarbutton-icon {
+      fill: var(--toolbarbutton-icon-fill);
+    }
+
+    > .toolbarbutton-animatable-box {
+      visibility: hidden;
+    }
+  }
+}
+
 /* The address field ---------------------------------------------------------- */
 
 /* urlbar.css */
@@ -215,13 +232,16 @@
 }
 
 /* panelUI-shared.css, controlcenter/panel.css: the › on a row that opens a
- * view, and the ‹ back out of one. */
+ * view, and the ‹ back out of one. The › is sized, or it draws at its
+ * file's 18px. */
 #protections-popup-mainView .subviewbutton-nav:not(.notFound),
 .widget-overflow-list .subviewbutton-nav,
 .PanelUI-subView .subviewbutton-nav,
 .tab-preview-add-note.subviewbutton-nav {
   &::after {
     content: url("chrome://browser/content/koi-icons/chevron-right.svg");
+    width: var(--koi-icon-16);
+    height: var(--koi-icon-16);
   }
 }
 

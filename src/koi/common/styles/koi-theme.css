@@ -49,9 +49,10 @@
   --koi-row-double: 48px;
   --koi-tile-large: 48px;
 
-  /* Icons: 16 is the glyph and the favicon; 14 sits in a line of 12px text
-   * (a folder's icon, a favicon in a dense row); 12 is a mark inside a BOX
-   * (the ×, a check); 10 a badge's glyph; 20 and 24 fill a TILE. */
+  /* Icons: 16 is the favicon and a panel's glyph; 14 is the chrome's glyph
+   * (both rows, the address field, the find bar, a tab's ×) and sits in a
+   * line of 12px text (a folder's icon, a favicon in a dense row); 12 is a
+   * mark inside a BOX (a check); 10 a badge's glyph; 20 and 24 fill a TILE. */
   --koi-icon-10: 10px;
   --koi-icon-12: 12px;
   --koi-icon-14: 14px;
@@ -116,8 +117,8 @@
 
   /* Ink: white at three levels of emphasis, on glass and solid alike. */
   --koi-fg: #fff;
-  --koi-fg-2: rgba(255, 255, 255, 0.62);
-  --koi-fg-3: rgba(255, 255, 255, 0.42);
+  --koi-fg-2: rgba(255, 255, 255, 0.6);
+  --koi-fg-3: rgba(255, 255, 255, 0.4);
 
   /* Colour ----------------------------------------------------------------
    * The chrome's only colour of its own is the accent, meaning "this one,
