@@ -331,7 +331,7 @@ toolbarseparator.proton-zap {
       }
 
       &::after {
-        content: url("chrome://global/skin/icons/arrow-right.svg");
+        content: url("chrome://browser/content/koi-icons/chevron-right.svg");
         margin-inline-start: auto;
         fill-opacity: 0.6;
       }

@@ -36,10 +36,10 @@
       };
 
       // A card's icon is the strip's: the mark for the empty tab (Firefox
-      // gives it the branding raster, koi-chrome.css), Firefox's globe for a
-      // page with no favicon.
+      // gives it the branding raster, koi-chrome.css), the globe for a page
+      // with no favicon.
       const MARK = "chrome://browser/content/koi-common/koi-mark.svg";
-      const DEFAULT_FAVICON = "chrome://global/skin/icons/defaultFavicon.svg";
+      const DEFAULT_FAVICON = "chrome://browser/content/koi-icons/globe.svg";
       const NEWTAB_FAVICON = "chrome://branding/content/icon32.png";
       const favicon = tab => {
         if (!tab.image) {

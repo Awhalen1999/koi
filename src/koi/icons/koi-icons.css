@@ -4,12 +4,18 @@
 
 /* Firefox's chrome icons, redrawn from Apple's SF Symbols: the SVGs beside
  * this file, exported by scripts/sf-icons.swift. Each rule repeats the
- * selector Firefox sets the icon with, so this later sheet wins on order
- * (file names in each comment). Koi's own sheets and scripts point at these
- * files directly. Firefox's pages, its deeper panels, favicons and Koi's
- * mark keep their own icons, and an icon a Firefox update adds shows in
- * Firefox's style until it is listed here. The app menu's zoom − and + stay
- * Firefox's: their disc is drawn inside the glyph's file. */
+ * selector Firefox sets the icon with, at its specificity, so this later
+ * sheet wins on order (file names in each comment). Koi's own sheets and
+ * scripts point at these files directly.
+ *
+ * Covered: everything always on screen, the find bar, site information's
+ * lock, the panels' › and ‹, the dropdown's "…" and Koi's own panels.
+ * Firefox's still: the dropdown's result icons (set from JS as image
+ * sources, out of CSS's reach), the tab's loading spinner (animated),
+ * notification bars, permission icons, the downloads panel, the app menu's
+ * zoom − and + (the disc is in the glyph's file) and Firefox's own pages.
+ * A Firefox update that renames a selector or adds a button shows
+ * Firefox's icon there until it is listed. */
 
 /* The tab row ---------------------------------------------------------------- */
 
@@ -21,33 +27,47 @@
   list-style-image: url("chrome://browser/content/koi-icons/plus.svg");
 }
 
-/* tabs.css: the tab's audio button, and the pinned tab's corner badge. */
-#tabbrowser-tabs[orient="horizontal"] .tab-audio-button:not([pinned]):not([crashed]) {
-  &[soundplaying]::part(button) {
-    background-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
-  }
+/* tabs.css: the tab's audio button, and the pinned tab's corner badge, in
+ * Firefox's own selector shapes. Their second branch (vertical tabs) lifts
+ * the specificity of the whole list, so a shorter selector loses. */
+.tab-audio-button {
+  #tabbrowser-tabs[orient="horizontal"] &:not([pinned]):not([crashed]),
+  :root:not([sidebar-expand-on-hover]) #tabbrowser-tabs[orient="vertical"][expanded] &:not([pinned]):not([crashed]) {
+    &[soundplaying]::part(button) {
+      background-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
+    }
 
-  &[muted]::part(button) {
-    background-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
-  }
+    &[muted]::part(button) {
+      background-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
+    }
 
-  &[activemedia-blocked]::part(button) {
-    background-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+    &[activemedia-blocked]::part(button) {
+      background-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+    }
   }
 }
 
-.tab-icon-overlay[pinned]:not([crashed]) {
-  &[soundplaying] {
-    list-style-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
-  }
+.tab-icon-overlay {
+  #tabbrowser-tabs[orient="vertical"]:not([expanded]) &:not([crashed]),
+  &[pinned]:not([crashed]) {
+    &[soundplaying] {
+      list-style-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
+    }
 
-  &[muted] {
-    list-style-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
-  }
+    &[muted] {
+      list-style-image: url("chrome://browser/content/koi-icons/speaker-slash-fill.svg");
+    }
 
-  &[activemedia-blocked] {
-    list-style-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+    &[activemedia-blocked] {
+      list-style-image: url("chrome://browser/content/koi-icons/play-fill.svg");
+    }
   }
+}
+
+/* tabs.css: a page with no favicon. */
+.tab-icon-image:not([src]),
+.tab-icon-image:-moz-broken {
+  content: url("chrome://browser/content/koi-icons/globe.svg");
 }
 
 /* downloads/indicator.css: the anchor carries the glyph. */
@@ -55,10 +75,24 @@
   list-style-image: url("chrome://browser/content/koi-icons/arrow-down-circle.svg");
 }
 
-/* toolbarbutton-icons.css: one glyph with or without the badge dot. */
+/* A download's start animation is a sprite of Firefox's own arrow, so it
+ * plays unseen and the glyph stays in its place. It must still run:
+ * indicator.js clears the button's state on its animationend. The finish
+ * animation, a ring closing on a check, stays: with no panel opening, it
+ * is the sign a download is done. */
+#downloads-indicator-start-box {
+  opacity: 0;
+}
+
+#downloads-button[animate][notification="start"] > .toolbarbutton-badge-stack > #downloads-indicator-anchor > #downloads-indicator-icon {
+  visibility: visible;
+}
+
+/* toolbarbutton-icons.css: the menu is a chevron, not ☰ (the menu opens
+ * down from it), with or without the badge dot. */
 #PanelUI-menu-button,
 #PanelUI-menu-button[badge-status] {
-  list-style-image: url("chrome://browser/content/koi-icons/line-3-horizontal.svg");
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-down.svg");
 }
 
 /* The toolbar ---------------------------------------------------------------- */
@@ -133,6 +167,11 @@
   margin-right: 0;
 }
 
+/* Beside it while a page is being translated. */
+#translations-button-circle-arrows {
+  list-style-image: url("chrome://browser/content/koi-icons/arrow-triangle-2-circlepath.svg");
+}
+
 #reader-mode-button > .urlbar-icon {
   list-style-image: url("chrome://browser/content/koi-icons/text-page.svg");
 }
@@ -145,7 +184,54 @@
   list-style-image: url("chrome://browser/content/koi-icons/pip-exit.svg");
 }
 
+/* view-proton.css: a result's "…" menu. */
+.urlbarView-button-result-menu {
+  background-image: url("chrome://browser/content/koi-icons/ellipsis.svg");
+}
+
 /* Panels and bars ------------------------------------------------------------- */
+
+/* controlcenter/panel.css: site information's connection row, state by
+ * state, as the field's lock. */
+.identity-popup-security-connection {
+  list-style-image: url("chrome://browser/content/koi-icons/lock-slash.svg");
+}
+
+.site-information-popup[connection="associated"] .identity-popup-security-connection {
+  list-style-image: url("chrome://browser/content/koi-icons/info-circle.svg");
+}
+
+.site-information-popup[connection^="secure"] .identity-popup-security-connection,
+.site-information-popup[connection^="secure"]:is([customroot], [tlskeylogging]) .identity-popup-security-connection {
+  list-style-image: url("chrome://browser/content/koi-icons/lock.svg");
+}
+
+.site-information-popup[ciphers="weak"] .identity-popup-security-connection,
+.site-information-popup[mixedcontent~="passive-loaded"][isbroken] .identity-popup-security-connection,
+.site-information-popup[connection="secure-cert-user-overridden"] .identity-popup-security-connection,
+.site-information-popup[connection="cert-error-page"] .identity-popup-security-connection {
+  list-style-image: url("chrome://browser/content/koi-icons/lock-trianglebadge-exclamationmark.svg");
+  fill: currentColor;
+}
+
+/* panelUI-shared.css, controlcenter/panel.css: the › on a row that opens a
+ * view, and the ‹ back out of one. */
+#protections-popup-mainView .subviewbutton-nav:not(.notFound),
+.widget-overflow-list .subviewbutton-nav,
+.PanelUI-subView .subviewbutton-nav,
+.tab-preview-add-note.subviewbutton-nav {
+  &::after {
+    content: url("chrome://browser/content/koi-icons/chevron-right.svg");
+  }
+}
+
+.moz-button-subviewbutton-nav::part(button) {
+  background-image: url("chrome://browser/content/koi-icons/chevron-right.svg");
+}
+
+.panel-header > .subviewbutton-back {
+  list-style-image: url("chrome://browser/content/koi-icons/chevron-left.svg");
+}
 
 /* findbar.css; close-icon.css draws the ×. */
 .findbar-find-previous {

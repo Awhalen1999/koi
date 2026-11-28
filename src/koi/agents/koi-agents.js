@@ -425,7 +425,7 @@
       if (tab) {
         favicon.src =
           tab.getAttribute("image") ||
-          "chrome://global/skin/icons/defaultFavicon.svg";
+          "chrome://browser/content/koi-icons/globe.svg";
       }
       row.append(
         icon,

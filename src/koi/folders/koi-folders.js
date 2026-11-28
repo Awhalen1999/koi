@@ -40,7 +40,7 @@
   ];
   const XHTML = "http://www.w3.org/1999/xhtml";
   const MARK = "chrome://browser/content/koi-common/koi-mark.svg";
-  const DEFAULT_FAVICON = "chrome://global/skin/icons/defaultFavicon.svg";
+  const DEFAULT_FAVICON = "chrome://browser/content/koi-icons/globe.svg";
   // The branding raster Firefox gives about:newtab tabs; the strip shows the
   // mark instead (koi-chrome.css).
   const NEWTAB_FAVICON = "chrome://branding/content/icon32.png";
