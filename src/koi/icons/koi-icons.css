@@ -95,6 +95,13 @@
   list-style-image: url("chrome://browser/content/koi-icons/chevron-down.svg");
 }
 
+/* panelUI-shared.css hangs the badge dot (a waiting update) 5px above the
+ * glyph, over ☰'s corner; there it would sit on the chevron's arm, so its
+ * top meets the button's instead. Firefox's margin is !important. */
+#navigator-toolbox #PanelUI-menu-button[badge-status] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
+  margin-top: calc((var(--koi-icon-14) - var(--koi-pill-height)) / 2) !important;
+}
+
 /* The toolbar ---------------------------------------------------------------- */
 
 /* toolbarbutton-icons.css; right-to-left mirrors them there. */

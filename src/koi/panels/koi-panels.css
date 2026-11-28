@@ -158,6 +158,9 @@ panel[type="arrow"] .panel-header {
 .browserContainer > findbar {
   --findbar-border-top-width: 0px;
   --findbar-container-height: var(--koi-pill-height);
+  /* As in the toolbar (koi-chrome.css): glyphs in the ink, not Firefox's
+   * fixed grey. */
+  --toolbarbutton-icon-fill: currentColor;
   background-color: var(--koi-solid);
   color: var(--koi-fg);
   color-scheme: dark;
@@ -408,7 +411,7 @@ toolbarseparator.proton-zap {
   padding: var(--koi-space-16) 0 var(--koi-space-8);
 
   & > img:is(.extensions-onboardingpanel-state, .extensions-emptypanel-state) {
-    content: url("chrome://mozapps/skin/extensions/extension.svg");
+    content: url("chrome://browser/content/koi-icons/puzzlepiece-extension.svg");
     width: var(--koi-icon-24);
     height: var(--koi-icon-24);
     margin: 0;
