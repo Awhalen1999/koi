@@ -10,7 +10,7 @@ All controls in two rows at the top, a short address row and the tabs;
 the rest belongs to the page.
 
 ## Stack
-- Firefox 157 stable, forked via `@zen-browser/surfer` 1.14.7
+- Firefox 161 stable, forked via `@zen-browser/surfer` 1.14.7
 - Surfer has no current docs (docs.gluon.dev covers a stale ancestor). Read
   its source in `node_modules/@zen-browser/surfer/dist/`.
 
@@ -21,6 +21,15 @@ departures), with Firefox file names to verify against. This file holds the
 build, the traps that span files, and the standing decisions. Keep both that
 way: a comment states a reason in as few sentences as it takes, never a
 history of attempts.
+
+## Changing things
+
+Fix what is broken and do what a convention here already says (a rule in
+this file, or how the neighbouring code does it). Otherwise leave working
+code alone, even where it could be tidier: something that hurts nothing and
+no convention covers is not worth the risk of touching. Delete only what has
+stopped working or what a convention says to delete; git history keeps it,
+so no comment needs to.
 
 ---
 
@@ -38,14 +47,15 @@ against Mozilla paths, and everything Koi adds is whole files under `src/koi/`.
 | `configs/{common,macos}/mozconfig` | Build config, templated by surfer (`${binName}`, `${changeset}`) and merged into `engine/mozconfig` at build time. |
 | `configs/branding/release/` | Branding inputs (raster + ico). See Branding. |
 | `prefs/**/*.yaml` | Default prefs, generated into `engine/browser/app/profile/koi.js`. |
-| `scripts/` | Node tooling: prefs generator, surfer postinstall patcher, lint runner, log filter; the install window's picture source; the SF Symbols exporter for the chrome's icons. |
+| `scripts/` | Node tooling (prefs generator, surfer postinstall patcher, lint runner, log filter); `release.sh` and `vm.sh`; the app icon's source (`AppIcon.icon`) and the install window's picture (`dmg-background.html`); the SF Symbols exporter (`sf-icons.swift`) and the real-mouse driver for drag tests (`mouse.swift`). |
+
+`.gitignore` is GitHub's stock Node template; only the Firefox and surfer
+entries at the end matter. It is left as it is.
 
 ## Brand sources
 
-The files in `configs/branding/release/` are the masters: the folder of
-SVG sources that once sat beside the repo was for an earlier mark and is
-gone (2026-11-11). The install window's picture has its source in
-`scripts/dmg-background.html`.
+The files in `configs/branding/release/` are the masters. The install
+window's picture has its source in `scripts/dmg-background.html`.
 
 ### The four-hop bridge
 
@@ -57,12 +67,8 @@ How `src/koi/` reaches the build while touching Firefox in two places:
 4. `src/browser/base/content/koi-assets.inc.xhtml` → the `<linkset>` of stylesheets and the `<script>` tags
 
 A new feature touches no Firefox file: a dir under `src/koi/`, its
-`jar.inc.mn`, an `#include` in step 2 and its tags in step 4.
-
-`src/browser/base/moz-build.patch` (`DIRS += ["../../koi"]`) reaches
-`src/koi/moz.build`, whose `DIRS` is empty: unused scaffolding, needed only to
-ship modules via `EXTRA_JS_MODULES`, and shared JS is decided to go another
-way (below). If it conflicts on a Firefox update, delete both files.
+`jar.inc.mn`, an `#include` in step 2 and its tags in step 4. There is no
+moz.build in `src/koi/`; shared JS goes another way (below).
 
 ### Decided, not built yet
 
@@ -120,18 +126,21 @@ Never `%include` Koi CSS into Firefox's `browser/themes/*/browser.css`
   wallpaper, so koi-chrome.css guards nothing.
 - **Style through Firefox's variables** (`--tab-*`, `--urlbar-*`,
   `--toolbarbutton-*`, `--panel-*`), not its DOM structure, and grep the
-  tree before writing a name: names move between majors. 157 renamed
-  `--urlbar-min-height` to `--urlbar-height`, replaced the urlbar's
-  `[breakout]` with a native popover (`[popover-open]`,
-  `--urlbar-background-overhang-open`) and the root's `chromehidden` with
-  `popup-window` / `chromeless-window`. A rule that misses inside the tab
-  strip is usually its internal DOM: look for the variable that draws the
-  thing before writing a longer selector.
+  tree before writing a name: names move between majors (Updating
+  Firefox). A rule that misses inside the tab strip is usually its internal
+  DOM: look for the variable that draws the thing before writing a longer
+  selector.
 - **Set the token Firefox reads, where it reads it.** A token derived at
   `:root` from another is computed there and inherited, so overriding the
-  source on a descendant does nothing (157's tab buttons read
+  source on a descendant does nothing (the tab buttons read
   `--tab-content-button-size/-padding`, derived at `:root` from
-  `--tab-close-button-padding`).
+  `--tab-close-button-padding`); a token Firefox defines on an element
+  (`--toolbar-edge-padding` on `#TabsToolbar`) has to be set there too.
+- **A rule that wins only on order loses when Firefox's selector grows.**
+  Matching Firefox's specificity and relying on the later sheet works until
+  an update adds a part to Firefox's selector; then Koi's rule silently
+  stops applying (the remote-control stripes in 161). Compare captures
+  after an update.
 - **Shadow-DOM tokens need no patch.** Rules from the chrome document outrank
   a shadow root's `:host` rules, so a custom element's tokens and host
   pseudo-elements can be set on the element itself (the infobars'
@@ -153,9 +162,10 @@ refuses them, each reporting success over zero files (scripts/lint.js works
 around it). `src/-stylelintrc-js.patch` turns off `use-design-tokens` with
 `null`, the only "off" stylelint accepts (`false` silently skips every rule).
 **A clean run proves nothing on its own: plant an error once to prove the
-linter saw the file.** Koi's CSS and JS lint clean; keep it that way. 157's
-`no-has-selector` asks for an inline disable with a reason; the `:has()`
-rules in koi-chrome.css and koi-panels.css carry one.
+linter saw the file.** Koi's CSS and JS lint clean; keep it that way.
+Mozilla's `no-has-selector` asks for an inline disable with a reason; the
+`:has()` rules in koi-chrome.css and koi-panels.css carry one. A Firefox
+update brings its linter's new rules with it, so lint after every bump.
 
 ### Debugging chrome
 
@@ -177,12 +187,13 @@ rules in koi-chrome.css and koi-panels.css carry one.
 - When porting a technique from another Firefox fork, take the whole thing:
   its C++, CSS *and* pref defaults. Each omission has cost a debugging cycle.
 - To read chrome state without touching the running Koi, start a second
-  instance on a throwaway profile: `koi --marionette
-  --remote-allow-system-access --no-remote --profile <dir>` (set
-  `marionette.port` in its user.js). Marionette speaks length-prefixed JSON
-  (`WebDriver:NewSession`, `Marionette:SetContext {value: "chrome"}`,
-  `WebDriver:ExecuteScript`); without `--remote-allow-system-access` the
-  chrome context is a null-principal sandbox. Find its windows by the koi
+  instance on a throwaway profile: `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 koi
+  --marionette --remote-allow-system-access --no-remote --profile <dir>`
+  (set `marionette.port` in its user.js). Marionette speaks length-prefixed
+  JSON (`WebDriver:NewSession`, `Marionette:SetContext {value: "chrome"}`,
+  `WebDriver:ExecuteScript`); without system access the chrome context is
+  refused, and only the environment variable grants it
+  (RemoteAgent.sys.mjs). Koi's own code never needs it. Find its windows by the koi
   process's PID (pgrep matches the launching shell too), not by owner name.
 
 ## Workflow
@@ -213,8 +224,9 @@ rules in koi-chrome.css and koi-panels.css carry one.
   and are unaffected.
 - mozbuild hides build output when `CLAUDECODE` is in the env. To see real
   errors: `cd engine && env -u CLAUDECODE ./mach build`.
-- **Quit Koi with ⌘Q.** Ctrl+C in the `npm start` terminal counts as a crash;
-  two in a row and startup lands on about:sessionrestore.
+- **Quit Koi with ⌘Q.** Ctrl+C in the `npm start` terminal counts as a crash:
+  the next launch shows Firefox's "Open previous tabs?" bar, and two in a row
+  land on about:sessionrestore. A normal quit shows neither.
 - **A running Koi absorbs the next `mach run`**: the second launch hands its
   URL to the running instance. Compare process start time with file mtime
   before debugging code that "did not take".
@@ -230,16 +242,18 @@ rules in koi-chrome.css and koi-panels.css carry one.
   must be running (`cua spaces start koi`). A packaged build reads
   omni.ja, so the sandbox pref above does not apply to it. The startup cache
   does: `build:ui` then `npm run vm` keeps the build ID, so a profile that
-  ran the previous package runs its old chrome JS against the new CSS
-  (a board fix did not show, 2026-11-11). Delete the profile's
-  `startupCache` (in the profile dir for a `--profile` one) before judging. The guest has python3, so the Marionette harness runs inside
-  it (launch with `--marionette --remote-allow-system-access --profile`,
-  `marionette.port` in the profile's user.js). Its display hands a recorder
+  ran the previous package runs its old chrome JS against the new CSS.
+  Delete the profile's `startupCache` (in the profile dir for a `--profile`
+  one) before judging. The guest has python3, so the Marionette harness runs
+  inside it (launch with `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1` and
+  `--marionette --profile`, `marionette.port` in the profile's user.js).
+  Agent Connect is tested there with Node in `~/node` and a profile with
+  `koi.agents.enabled`, launched without `--marionette`. Its display hands a recorder
   only the frames that changed, a few a second during motion, so motion is
   judged from clips on this Mac; the VM's job is stills and computed styles.
 - **`npm run release` makes the DMG people download** (scripts/release.sh,
   whose header names what it needs): a `KOI_RELEASE` build in its own
-  objdir, `engine/objdir-release` (~10 minutes; the dev build is left
+  objdir, `engine/objdir-release` (~15 minutes; the dev build is left
   alone), signed, notarized and stapled at `dist/koi.dmg`, and the update
   file installed copies take, `dist/koi.mar`, signed with the update key
   (Replacing a Mozilla asset outright) and checked against it, and
@@ -258,7 +272,7 @@ rules in koi-chrome.css and koi-panels.css carry one.
   runs as `*.default-release`, not `*.default`: a test user.js goes there.
   To test an update without the public server, point the installed copy at
   one in the VM: Firefox reads macOS policies from the app's defaults domain
-  (157 has no update-URL pref), so `defaults write surf.koi.browser
+  (Firefox has no update-URL pref), so `defaults write surf.koi.browser
   EnterprisePoliciesEnabled -bool true` and `AppUpdateURL
   http://127.0.0.1:8000/update.xml`, serve the newer build's `koi.mar` and an
   `update.xml` pointed at it with `python3 -m http.server`, and open About
@@ -313,35 +327,45 @@ error if exported from a mozconfig. Patch them:
 
 ### Updating Firefox
 
-`npx surfer update` fetches the latest release number, deletes `engine/`
-(objdir included), downloads and unpacks the new source, makes the baseline
-commit and writes the version into surfer.json (dropping its trailing newline
-and adding a `buildOptions` key, both harmless). Clear
-`~/.mozbuild/srcdirs/engine-*` first (see Toolchain). Then:
+`npx surfer update` goes straight to the latest release, which can be
+several majors ahead, deletes `engine/` (objdir included), downloads and unpacks
+the new source, makes the baseline commit and writes the version into
+surfer.json (dropping its trailing newline, put it back). Clear
+`~/.mozbuild/srcdirs/engine-*` first (see Toolchain). The previous source
+stays in `.surfer/engine/`, so the old engine can be rebuilt exactly if the
+new one goes badly. Capture the surfaces in step 5 on the current build
+first: the update deletes it. Wait for the baseline commit before touching
+`engine/`: an edit made during it becomes part of the baseline. Then:
 
-1. `npm run import`. Surfer stops at the first patch that fails; make that
-   edit by hand in `engine/`, `npm run export` it, and import again until all
-   apply. gen-prefs then refuses any pref the new tree no longer reads;
-   delete it from its yaml.
-2. A full build; the first after a bump mostly misses sccache (~25 minutes
-   on an M-series Pro).
-3. Look at everything: the chrome, the empty state, the board, Settings, a
-   private window. The dry run below cannot see rendering.
-4. `npm run release` once and install it in the VM: the release options
-   (157 dropped `--enable-wasm-simd`) and Safe Browsing (misc.yaml) only
-   show there.
-
-To know the damage before downloading: fetch each patched file from
-`https://hg.mozilla.org/releases/mozilla-release/raw-file/FIREFOX_<v>_RELEASE/<path>`
-into a scratch git repo and `git apply --check` each patch, then `git grep
--F` the new tree for every Firefox CSS variable, id and JS name Koi uses
-(git grep's ERE has no `\b`). The grep catches renames, not new defaults or
-moved DOM: 157 also turned on split view, the trust panel and tab hover
-previews, moved notification bars into the toolbox and re-derived the tab
-button tokens. After a bump, read the new version's default prefs
-(`firefox.js`, `all.js`) for features to switch off in `prefs/`, and
-connect an agent once: Agent Connect leans on Mozilla internals that
-KoiAgents.sys.mjs's header names.
+1. `git -C engine apply --check` every patch, to see all the conflicts at
+   once (import stops at the first). A conflicting patch usually lands with
+   `patch -p1 -F3`; read every resulting diff, fix what fuzz misplaced, and
+   `npm run export` it. A patch this file says to delete on conflict gets
+   deleted.
+2. Check every Firefox name Koi uses against the new tree: each CSS
+   variable, id and class in `src/koi`'s sheets and each module its scripts
+   import. Search one name at a time (`rg -q -F`); a combined pattern
+   reports the shorter of two overlapping names and hides the longer.
+   Renamed names fail silently.
+3. `npm run import` (gen-prefs refuses any pref the new tree no longer
+   reads: delete it from its yaml), then a full build; the first after a
+   bump mostly misses sccache (~40 minutes on an M-series Pro, most of it
+   one Rust crate on one core).
+4. Check the user agent still ends in `Firefox/<version>` (App identity),
+   and diff the new `firefox.js` against the old for features to switch
+   off or to put to the PM.
+5. Look at everything against captures from the previous version: both
+   rows, the address field, folders and their editor, the board, the find
+   bar, the dropdown, the panels, Settings, the empty state, error pages, a
+   private window. Measure the rows' spacing. Renames are not the only
+   break: a Firefox selector that grows outranks Koi's rule (Chrome CSS), a
+   token moves to a closer element, a new default turns a feature on, and a
+   new shortcut takes one of Koi's (Decisions, Shortcuts).
+6. `npm run lint`, and fix what the new linter rules find.
+7. Connect an agent once, in the VM: Agent Connect leans on Mozilla
+   internals that KoiAgents.sys.mjs's header names.
+8. `npm run release` once and install it in the VM: release-only configure
+   options and Safe Browsing (misc.yaml) only show there.
 
 ---
 
@@ -355,7 +379,7 @@ MOZ_APP_DISPLAYNAME = Koi           MOZ_MACBUNDLE_ID = surf.koi.browser
 MOZ_APP_NAME = koi                  MOZ_CHILD_PROCESS_BUNDLEID = surf.koi.plugincontainer
 MOZ_APP_VENDOR = Koi                MOZ_MACBUNDLE_NAME = Koi.app
 MOZ_APP_UA_NAME = Firefox           MOZ_UPDATE_CHANNEL = release
-MOZ_APP_VERSION = 0.3.1             MOZ_APP_ID = {ec8030f7-...} (Firefox's)
+MOZ_APP_VERSION = <displayVersion>  MOZ_APP_ID = {ec8030f7-...} (Firefox's)
 ```
 
 `MOZ_TELEMETRY_REPORTING`, `MOZ_DATA_REPORTING`, `MOZ_SERVICES_HEALTHREPORT`,
@@ -366,16 +390,17 @@ The objdir is `obj-aarch64-apple-darwin` because `configs/macos` passes
 `--target`. Surfer globs `obj-*` and warns if more than one exists.
 
 - `MOZ_APP_UA_NAME=Firefox` is **load-bearing**: `nsHttpHandler` emits the
-  `Firefox/157.0` UA token only when the app name is literally `Firefox`.
-  Without it the UA is `… koi/0.3.1`, which breaks sites; it also keeps the
-  Koi version out of the UA.
+  `Firefox/<Gecko version>` UA token only when the app name is literally
+  `Firefox`. Without it the UA ends in `koi/<Koi version>`
+  (`MOZ_APP_UA_VERSION`), which breaks sites; with it the Koi version stays
+  out of the UA.
 - `MOZ_APP_BASENAME=Koi` is application.ini's `Name` and the macOS profile
   dir. (`MOZ_USER_DIR` is not a mozconfig env var; it stays `Mozilla`.)
 - `MOZ_APP_DISPLAYNAME`, the menu-bar name, comes from `brandShortName` via
   the generated `browser/branding/release/configure.sh`.
 - `MOZ_APP_ID` stays Firefox's GUID, so AMO extensions install.
-- `MOZILLA_UAVERSION` (157.0) comes from `config/milestone.txt`, separate
-  from `MOZ_APP_VERSION`.
+- `MOZILLA_UAVERSION` (the Gecko version) comes from `config/milestone.txt`,
+  separate from `MOZ_APP_VERSION`.
 
 ### The appId trap
 
@@ -406,7 +431,9 @@ Delete `obj-*/tmp/profile-default` (or the real profile) if that happens.
 - Crash reporter: `--disable-crashreporter`. Left on, Firefox submits to
   crash-reports.mozilla.com under Firefox's GUID.
 - Add-on signing: `MOZ_REQUIRE_SIGNING=` + `--with-unsigned-addon-scopes=app,system`.
-- Runtime backstop: `prefs/firefox/telemetry.yaml`.
+- Runtime backstop: `prefs/firefox/telemetry.yaml`, which also turns off
+  studies and Nimbus rollouts, so Mozilla cannot change Koi's features
+  remotely.
 - Mozilla's Terms of Use modal is skipped only when `MOZILLA_OFFICIAL` is
   unset (firefox.js). `$KOI_RELEASE` sets it, so
   `termsofuse.bypassNotification` (onboarding.yaml) keeps release builds
@@ -442,7 +469,7 @@ koi-shell.css makes `body`, `#tabbrowser-tabpanels`, `#navigator-toolbox`
 and `#browser` transparent; either half alone looks like an ordinary opaque
 window.
 
-- The material is HUD, fixed in the patch (2026-11-27). Measured in the
+- The material is HUD, fixed in the patch. Measured in the
   VM, Apple's materials blur alike and differ in how much of the wallpaper
   they let through; HUD lets through the most, and Koi's film over it
   (koi-theme.css, Glass) sets the colour. No CSS blur value ports.
@@ -515,8 +542,9 @@ package`'s intermediate DMG uses (scripts/release.sh gives the volume
 `firefox.icns`).
 
 **The DMG window is `background.png` (1520 × 800 at 144 dpi, a 760 × 400
-pt picture) and `dsstore`** (2026-11-11): a light grey ground with neutral
-silver washes at the top and the foot (no blue, 2026-11-14), "Drag Koi to Applications", three chevrons, and 144px icons centred
+pt picture) and `dsstore`**: a light grey ground with neutral silver
+washes at the top and the foot (no blue), "Drag Koi to Applications",
+three chevrons, and 144px icons centred
 at 214,212 and 546,212 pt in a 760 × 412 window (32 of it the titlebar on
 macOS 26). The picture is `scripts/dmg-background.html` rendered by
 a headless Chromium (`--headless=new --hide-scrollbars
@@ -540,10 +568,9 @@ and `" "`). Test by building a DMG with release.sh's make_dmg line around
 any packaged Koi.app and opening it in the VM. Finder's own AppleScript
 route needs an Automation prompt, which ignores synthetic clicks.
 
-**The app icon is `scripts/AppIcon.icon`, compiled to `Assets.car`**
-(2026-11-11). macOS 26 shrinks an app without a layered icon onto a plate,
-which is how Koi looked in system menus while it shipped only
-`firefox.icns`. The icon is an Icon Composer document written by hand: a
+**The app icon is `scripts/AppIcon.icon`, compiled to `Assets.car`**:
+macOS 26 shrinks an app without a layered icon onto a plate, so
+`firefox.icns` alone is not enough. The icon is an Icon Composer document written by hand: a
 light tile (`#f2f0ed`) with the graphite mark for the default appearance, a
 dark one (`#131417`) with the silver mark for Dark, and the silver mark for
 Clear and Tinted (the `tinted` appearance covers both), switched by
@@ -562,8 +589,8 @@ the bundle, `lsregister -f` it, relaunch; in the VM that was not enough, and
 deleting `com.apple.iconservices*` and `com.apple.dock.iconcache` under
 `/private/var/folders` then `killall Dock` was.
 
-**The mark has two finishes, silver on dark and graphite on light**
-(2026-11-11), one recipe: six stops on the same diagonal with the sheen at
+**The mark has two finishes, silver on dark and graphite on light**,
+one recipe: six stops on the same diagonal with the sheen at
 54% (`koi-mark.svg`, `content/about-logo.svg`, the icon's two layers). The
 Settings header is flat `#889098` because that slot is one image for both
 schemes. The brand's one colour is a light blue, `#c3dbe2`, the website's
@@ -599,9 +626,9 @@ listed in `engine/.gitignore`. Zero patches. Koi replaces thirteen:
   one-line card crops the top ~30%). Seen on the default-browser card only.
 - `src/toolkit/themes/shared/illustrations/{no-connection,security-error}.svg`
   — the fox on the error pages (a page that would not load, a connection
-  that is not secure), found in the audit of 2026-11-11 with the VM offline.
-  The mark in flat `#889098`, since the page draws one image for light and
-  dark.
+  that is not secure; the only two illustrations they use,
+  net-error-illustrations.mjs). The mark in flat `#889098`, since the page
+  draws one image for light and dark.
 - `src/toolkit/mozapps/update/updater/release_{primary,secondary}.der` —
   the public half of Koi's update signing key, in both of the release
   channel's slots: the updater applies only updates signed
@@ -634,8 +661,8 @@ the sandbox pref (Workflow).
   Never edit `engine/mozconfig`.
 - **The update host is build/moz-build.patch**, `update.koi.surf` (the
   koi-updates repo). Surfer's `updateHostname` only writes
-  `export MOZ_APPUPDATE_HOST` into the mozconfig, which 157's configure no
-  longer reads, so builds fell back to `aus5.mozilla.org`; it is left unset.
+  `export MOZ_APPUPDATE_HOST` into the mozconfig, which Firefox's configure
+  does not read (builds fall back to `aus5.mozilla.org`); it is left unset.
   Surfer rewrites application.ini's update URL to
   `https://<host>/updates/browser/%BUILD_TARGET%/%CHANNEL%/update.xml`.
 - The macOS updater's admin-rights helper only trusts code signed by the
@@ -664,7 +691,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 39 rows, all
+After `npm run import`, `git -C engine status --short` shows 38 rows, all
 attributable. Check the list, not the number:
 
 | Rows | Source |
@@ -675,7 +702,7 @@ attributable. Check the list, not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/base/moz.build`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 18 patches |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 17 patches |
 | ` T ` × 13 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
@@ -715,8 +742,8 @@ named.
   (`resource:///modules/` fails to load); the menu is markup, so its
   container is moved. The address pill is centred on the window, so a
   growing right side (dev mode, pinned extensions) shrinks it symmetrically.
-  `#notifications-toolbar` (since 157 it holds every tab's notification
-  bars) follows the toolbar, inside the card. One spacing rule runs through
+  `#notifications-toolbar` (it holds every tab's notification bars)
+  follows the toolbar, inside the card. One spacing rule runs through
   both rows (koi-chrome.css's header, 2026-11-14): the tab row is 44 with
   32 tabs and the toolbar 40 with a 28 field, and every button in both rows
   is 28 around a 14 glyph, as are the address field's and the find bar's
@@ -735,9 +762,9 @@ named.
 - **The toolbar is the top of the card, and the selected tab is the
   toolbar's** (2026-11-09; koi-shell.css, The card; koi-chrome.css, The
   selected tab). The glass is the window and is always dark: the window's tint
-  (the solid's colour, unless tinted) at 65% on the blur (2026-11-27,
-  after 75% read too strong; a lighter grey film was tried 2026-11-14 and
-  read as a tint), white ink, resting tab names and the tab row's buttons
+  (the solid's colour, unless tinted) at 65% on the blur (2026-11-27; 75%
+  read too strong and a lighter grey film read as a tint), white ink,
+  resting tab names and the tab row's buttons
   at the second ink (60%; white under the pointer or open), above 4.5:1
   over a white wallpaper (5.0 at its lightest, 2026-11-28). The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 9% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
   dropdown. Tabs have no fill at rest and a pill under the
@@ -765,11 +792,11 @@ named.
   ring, `sidebar-button`, the dropdown's view half) stay for when Proton is
   removed; re-review the chrome under Nova then (~130 icons, notification
   bars, the identity panel and menus were never looked at). A Nimbus
-  rollout can override a locked default (its `nova` feature sets the default
-  branch): if Nova reappears on a profile, look there first.
+  rollout could override the locked default (its `nova` feature sets the
+  default branch), which is one reason rollouts are off (telemetry.yaml).
 - **No floating search palette.** The address pill is a plain solid field;
   open, its results extend it as one surface. A palette shipped in
-  `ceefef2`, was removed, and was decided against again: in 157 only the
+  `ceefef2`, was removed, and was decided against again: in Firefox only the
   results view is a popover (UrlbarInputBase.mjs), so centring the input
   means moving it over the page card or a ~700-line patch. If it
   returns: new destinations only, click and ⌘L stay in place, ⌘T keeps the
@@ -812,7 +839,7 @@ named.
   pinned to a tested release (KoiAgents.sys.mjs, SERVER; bump after testing)
   and given its console and network tools without the developer preset's
   rarely used ones, and
-  Capabilities-sys-mjs.patch so it sees Gecko's 157 rather than Koi's own version
+  Capabilities-sys-mjs.patch so it sees Gecko's version rather than Koi's own version
   (it disables version-gated tools). **The agent works in a folder of its
   own** (KoiAgentTabs.sys.mjs): a tab group marked
   `koi-agent`, one per window, made at the end of the strip and moved like
@@ -880,6 +907,9 @@ named.
   `ShortcutUtils.getSystemActionForEvent` (on macOS it takes ⌘{ and ⌘} by
   charCode, and ⇧⌘ with punctuation varies by layout — use letters) and
   `ShortcutKeyDefinitions.cpp`. ⌘E is macOS-wide "Use Selection for Find".
+  Recheck after a Firefox update: 161 moved Extensions and Themes onto ⇧⌘E
+  on macOS and gave ⇧⌘A to a new tab search; Firefox's mainKeyset comes
+  first, so koi-board.js removes that key (Add-ons keeps its menu items).
 - **Motion is felt, not watched** (koi-theme.css, Motion; the passes of
   2026-10-30 and 31). Only the chrome moves, and nothing springs, bounces or
   slides across it: a change is mostly done before it is noticed and ends
@@ -938,10 +968,9 @@ named.
 - **Private windows are violet**, the chrome's one colour besides the
   accent (`--koi-private`), so one is never mistaken for a normal window:
   the window takes the glass recipe in violet, the whole window at the
-  normal strengths, so it reads as well as a normal one (koi-shell.css;
-  the old violet-at-30% film left resting tab names at 2.6:1 over a light
-  wallpaper), the tab row ends in a violet
-  "Private browsing" pill (koi-chrome.css), and every new private tab is
+  normal strengths, so it reads as well as a normal one (koi-shell.css),
+  the tab row ends in a violet "Private" pill (koi-chrome.css), and every
+  new private tab is
   Koi's own `about:privatebrowsing` (src/koi/about/koi-private.html). The
   AboutRedirector patch retargets that entry but keeps Firefox's flags, so
   the page still loads in the privileged about process, where
@@ -970,7 +999,8 @@ named.
   colours are Koi's values of Firefox's names (koi-theme.css); a folder
   closes at once and opens as its tabs do (Motion); the words say "folder"
   (koi.ftl); Save and Close and Share Group are hidden and nothing is saved
-  when a window closes, so Firefox's saved-groups surfaces stay empty; smart
+  when a window closes, so Firefox's saved-groups surfaces stay empty, and
+  the app menu's tab groups list is hidden like the all-tabs menu; smart
   groups are locked off (chrome-ui.yaml). The closed chip's favicon pile is
   Koi's; the "+N" beside a closed folder's selected tab and the hover list
   are Firefox's. The board lists every tab, folders flattened. Firefox's
@@ -1003,9 +1033,13 @@ named.
 - **The chrome's icons are Apple's SF Symbols** (2026-11-27;
   src/koi/icons/, koi-icons.css's header), at regular weight, the weight of
   Koi's text: the two rows, the address field, the find bar, Koi's panels
-  and the folder glyphs, so no Firefox glyph sits beside one. Each is an SVG
-  in an 18-unit square, keeping Apple's proportions (a plus stays smaller
-  than a gear). `swift scripts/sf-icons.swift src/koi/icons` re-exports a
+  and the folder glyphs, so no Firefox glyph sits beside one; the menu is a
+  down chevron, not ☰. Each is an SVG in an 18-unit square, keeping Apple's
+  proportions (a plus stays smaller than a gear), drawn at 14 in the chrome
+  and 16 in panels (2026-11-28). A file's own size is 18, so every use needs
+  one: an unsized glyph (a `::after` arrow, an image Firefox gives no size)
+  draws at 18, larger than Firefox's 16. A `::after` image takes a size only
+  when the pseudo-element is a flex box. `swift scripts/sf-icons.swift src/koi/icons` re-exports a
   folder from its own files; a new symbol is passed by name and listed in
   the folder's jar.inc.mn. The folder glyphs are exported with `--mask`
   (black, as they are CSS masks) under their old names
@@ -1061,8 +1095,10 @@ named.
   names Mozilla's service.
 - **What is switched off** (`prefs/firefox/`): split view and vertical tabs
   locked off, the trust panel off, the "Firefox Suggest" label, trending
-  searches, the auto-opening downloads panel, CFR, UITour, profiles and every
-  AI feature. Firefox's tab hover previews stay, on trial.
+  searches, the auto-opening downloads panel, CFR, UITour, profiles, every
+  AI feature and Nimbus rollouts (2026-11-28, telemetry.yaml: with studies
+  already off, Koi changes only with a release). Firefox's tab hover
+  previews stay, on trial.
 - **The address bar suggests only the user's own things**
   (firefox/urlbar.yaml): history, bookmarks, open tabs, recent searches, top
   sites and the engine's plain suggestions. Firefox Suggest is locked
@@ -1100,34 +1136,22 @@ Labs") go into koi.ftl as they are found.
 
 **Known issues, found and not yet fixed:**
 
-- **Firefox's "Open previous tabs?" bar shows after a restart** (seen in
-  the packaged build, 2026-11-06): it tells the user to restore the session
-  from the History menu. Nothing should pop up; find the pref that drives it.
-
 - **The address bar's engine button is hidden** (koi-chrome.css) because its
   menu, a panel-list, ignored real mouse clicks while native popovers were
   on: the dropdown kept the keyboard and clicks on an engine did nothing.
   Arrows and Enter worked, and synthesized clicks (Marionette) passed, so
   only a real mouse shows it. Popovers are off now; retest with real clicks
   in the address bar pass, which would have to dress the button again.
-- **Nimbus rollouts are on** (`nimbus.rollouts.enabled`, firefox.js), and
-  they ignore the telemetry and studies switches, so Mozilla can still change
-  Firefox-targeted features in Koi remotely; a rollout's Nimbus variable even
-  outranks a locked fallback pref. Turning them off is
-  one pref, but it also stops fixes Mozilla ships as rollouts; decide before
-  a release.
-- **`.gitignore` is GitHub's stock Node template**, ~140 lines for tools Koi
-  does not use; only the Firefox and surfer entries at the end matter.
 
 **Deferred outright** (common in Firefox forks, not needed yet): crowdin and
 multi-locale, GitHub release workflows, PGO, flatpak,
 `configs/dumps/`, `src/external-patches/`, the marionette harness, a
 `.python-version` pin. Release builds read the Google Safe Browsing key
 from `~/.koi-keys/safebrowsing.dat` (configs/macos/mozconfig), never the
-repo; scripts/release.sh refuses to run without it. Before a
-release: checking the Claude Code
-icon in the agents panel (agents/claude-code.png, Claude's app icon) against
-Anthropic's brand guidelines.
+repo; scripts/release.sh refuses to run without it. The Claude Code icon
+in the agents panel (agents/claude-code.png, Claude's app icon) is fine
+while Koi is small; check it against Anthropic's brand guidelines if that
+changes.
 
 ## Known startup output
 

@@ -40,10 +40,14 @@ panel[type="arrow"]:not(#feature-callout) {
   --button-background-color-hover: var(--koi-fill-hover);
   --button-background-color-active: var(--koi-glass-well);
   --button-text-color: var(--koi-fg);
+  --button-text-color-hover: var(--koi-fg);
+  --button-text-color-active: var(--koi-fg);
   --button-background-color-primary: var(--koi-fg);
   --button-background-color-primary-hover: color-mix(in srgb, var(--koi-fg) 88%, transparent);
   --button-background-color-primary-active: color-mix(in srgb, var(--koi-fg) 80%, transparent);
   --button-text-color-primary: var(--koi-solid);
+  --button-text-color-primary-hover: var(--koi-solid);
+  --button-text-color-primary-active: var(--koi-solid);
   --button-border-radius: var(--koi-radius-pill);
   /* Firefox's smallest corner (a 16px box's hover) is a BOX's. */
   --border-radius-xsmall: var(--koi-radius-favicon);

@@ -76,8 +76,8 @@ tab-group > .tab-group-label-container,
   margin-block: var(--tab-margin-block);
   background-color: var(--koi-folder-tint);
   box-shadow:
-    var(--tab-overflow-clip-margin) 0 var(--koi-folder-tint),
-    calc(-1 * var(--tab-overflow-clip-margin)) 0 var(--koi-folder-tint);
+    var(--tab-margin-overflow-clip) 0 var(--koi-folder-tint),
+    calc(-1 * var(--tab-margin-overflow-clip)) 0 var(--koi-folder-tint);
   transition:
     background-color var(--koi-fade),
     box-shadow var(--koi-settle);
@@ -114,10 +114,10 @@ tab-group > .tab-group-label-container,
  * during a drag, when the pieces are tiles with no hairlines. */
 #tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack,
 #tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group[collapsed]:not([hasmultipletabs]) > .tabbrowser-tab[visuallyselected] > .tab-stack {
-  box-shadow: calc(-1 * var(--tab-overflow-clip-margin)) 0 var(--koi-folder-tint);
+  box-shadow: calc(-1 * var(--tab-margin-overflow-clip)) 0 var(--koi-folder-tint);
 
   &:-moz-locale-dir(rtl) {
-    box-shadow: var(--tab-overflow-clip-margin) 0 var(--koi-folder-tint);
+    box-shadow: var(--tab-margin-overflow-clip) 0 var(--koi-folder-tint);
   }
 }
 
@@ -125,7 +125,7 @@ tab-group > .tab-group-label-container,
  * the chip have none, so they take it as a margin. */
 #tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-overflow-count-container,
 #tabbrowser-tabs[orient="horizontal"] tab-group[collapsed]:not([hasactivetab]) > .tab-group-label-container {
-  margin-inline-end: var(--tab-overflow-clip-margin);
+  margin-inline-end: var(--tab-margin-overflow-clip);
 }
 
 /* Closing a folder is instant. Firefox shrinks its tabs over the width
@@ -151,7 +151,7 @@ tab-group > .tab-group-label-container,
   flex: none;
   height: var(--tab-min-height);
   margin-block: var(--tab-margin-block);
-  margin-inline-start: var(--tab-overflow-clip-margin);
+  margin-inline-start: var(--tab-margin-overflow-clip);
   padding-inline: 0;
   background-color: var(--koi-folder-tint);
   border-start-start-radius: var(--tab-border-radius);
@@ -268,9 +268,9 @@ tab-group > .tab-group-label-container,
   min-height: 0;
   min-width: 0;
   /* The tab's inset and icon gap, then up to 120px of name. */
-  max-width: calc(2 * var(--tab-inline-padding) + var(--koi-icon-14) + var(--tab-icon-end-margin) + var(--koi-folder-name));
+  max-width: calc(2 * var(--tab-padding-inline) + var(--koi-icon-14) + var(--tab-icon-margin-inline-end) + var(--koi-folder-name));
   margin: 0;
-  padding-inline: var(--tab-inline-padding);
+  padding-inline: var(--tab-padding-inline);
   line-height: var(--tab-min-height);
   text-align: start;
   font-size: var(--koi-text-13);
@@ -287,7 +287,7 @@ tab-group > .tab-group-label-container,
     display: inline-block;
     width: var(--koi-icon-14);
     height: var(--koi-icon-14);
-    margin-inline-end: var(--tab-icon-end-margin);
+    margin-inline-end: var(--tab-icon-margin-inline-end);
     vertical-align: -3px;
     background-color: var(--tab-group-color);
     mask: var(--koi-folder-glyph, url("chrome://browser/content/koi-folders/icons/folder.svg")) center / contain no-repeat;
@@ -297,9 +297,9 @@ tab-group > .tab-group-label-container,
 /* Room for the pile after the name. */
 #tabbrowser-tabs[orient="horizontal"] tab-group[koi-pile] .tab-group-label {
   max-width: calc(
-    2 * var(--tab-inline-padding) + var(--koi-icon-14) + var(--tab-icon-end-margin) + var(--koi-folder-name) + var(--koi-space-8) + var(--koi-pile-width)
+    2 * var(--tab-padding-inline) + var(--koi-icon-14) + var(--tab-icon-margin-inline-end) + var(--koi-folder-name) + var(--koi-space-8) + var(--koi-pile-width)
   );
-  padding-inline-end: calc(var(--tab-inline-padding) + var(--koi-space-8) + var(--koi-pile-width));
+  padding-inline-end: calc(var(--tab-padding-inline) + var(--koi-space-8) + var(--koi-pile-width));
 }
 
 /* Unnamed: Firefox labels it a zero-width space, so the icon stands alone. */
@@ -314,7 +314,7 @@ tab-group > .tab-group-label-container,
   align-items: center;
   gap: var(--koi-space-8);
   justify-self: end;
-  margin-inline-end: var(--tab-inline-padding);
+  margin-inline-end: var(--tab-padding-inline);
   pointer-events: none;
 
   &:empty {
@@ -356,7 +356,7 @@ tab-group > .tab-group-label-container,
   height: var(--tab-min-height);
   margin-block: var(--tab-margin-block);
   padding-block: 0;
-  padding-inline: calc(var(--koi-space-8) - var(--tab-overflow-clip-margin)) var(--koi-space-8);
+  padding-inline: calc(var(--koi-space-8) - var(--tab-margin-overflow-clip)) var(--koi-space-8);
   background-color: var(--koi-folder-tint);
   transition: background-color var(--koi-fade);
 

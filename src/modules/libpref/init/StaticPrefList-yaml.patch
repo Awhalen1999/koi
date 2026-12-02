@@ -1,9 +1,9 @@
 diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
-index b4ea2261c2c9d13f21bbbc0b229acda433321ec2..493046e1385f37dfd297805671839bd1f70c90f4 100644
+index 233832b2af3a5f593f5acd8041cbd234c968e619..0c160e6717c709ec9758d97c77fab781e0c1ec7d 100644
 --- a/modules/libpref/init/StaticPrefList.yaml
 +++ b/modules/libpref/init/StaticPrefList.yaml
-@@ -10338,6 +10338,18 @@
- #endif
+@@ -10675,6 +10675,18 @@
+   value: false
    mirror: always
  
 +#---------------------------------------------------------------------------

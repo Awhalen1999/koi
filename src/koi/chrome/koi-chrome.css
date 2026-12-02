@@ -34,7 +34,7 @@
   /* The gap between neighbours is two halves, a tab's clip margin and a
    * button's outer padding (Firefox: 2px each). Every button is the address
    * field's height, in both rows. */
-  --tab-overflow-clip-margin: calc(var(--koi-space-6) / 2);
+  --tab-margin-overflow-clip: calc(var(--koi-space-6) / 2);
   --toolbarbutton-padding-outer: calc(var(--koi-space-6) / 2);
   --toolbarbutton-padding-inner: calc((var(--koi-pill-height) - var(--koi-icon-16)) / 2);
   /* The pill is the urlbar's background, with no padding around it. */
@@ -52,9 +52,9 @@
    * address. Firefox's 7px, with the outsets it derives from it at :root
    * (urlbar.css, view-proton.css). The lock and star boxes are a
    * PILL-SMALL, so they take its radius. */
-  --urlbarView-results-padding: var(--koi-space-6);
-  --urlbarView-margin-inline: var(--koi-space-6);
-  --urlbarView-joint-background-outset-inline: var(--koi-space-6);
+  --urlbarview-results-padding: var(--koi-space-6);
+  --urlbarview-margin-inline: var(--koi-space-6);
+  --urlbarview-joint-background-outset-inline: var(--koi-space-6);
   --urlbar-inner-border-radius: var(--koi-radius-small);
   --urlbar-input-gap: var(--koi-space-4);
 
@@ -72,8 +72,8 @@
   --tab-border-color-accent: none;
   --tab-border-color-selected: transparent;
   /* Inside the pill: Koi's inset, 8px from favicon to label. */
-  --tab-inline-padding: var(--koi-inset);
-  --tab-icon-end-margin: var(--koi-space-8);
+  --tab-padding-inline: var(--koi-inset);
+  --tab-icon-margin-inline-end: var(--koi-space-8);
   /* The × and the audio button share one box (tabs.css): 24px, with 4px of
    * air in the tab, around a 14px glyph. Since 157 Firefox reads these two;
    * --tab-close-button-padding only feeds them at :root, so setting it on
@@ -205,6 +205,10 @@
    * (toolbarbuttons.css); here they are the toolbar's at every width, so
    * the two rows' glyphs line up at each end. */
   --toolbarbutton-padding-inner: inherit;
+  /* Firefox pads the row's last item to clear the window's edge
+   * (browser-shared.css); the row's inset does that here, so the last item
+   * spaces like the rest. */
+  --toolbar-edge-padding: var(--toolbarbutton-padding-outer);
   min-height: 0;
   background-color: transparent;
   /* The toolbar's inset, measured from the window: the card's gutter more. */
@@ -238,10 +242,12 @@
   order: -1;
 }
 
-/* The board replaces the all-tabs menu and Firefox View; ⌘L covers
- * switching to a tab. */
+/* The board replaces the all-tabs menu, Firefox View and the app menu's tab
+ * groups list (161; folders keep nothing saved); ⌘L covers switching to a
+ * tab. */
 #alltabs-button,
-#firefox-view-button {
+#firefox-view-button,
+#appMenu-tab-groups-button {
   display: none;
 }
 
@@ -290,10 +296,13 @@
   background-color: var(--koi-glass-bar);
   color-scheme: dark;
   /* Inset like the toolbar's buttons, with air only below: the toolbar
-   * brings its own. */
-  --info-bar-margin-inline: var(--koi-space-6);
-  --info-bar-margin-block-start: 0;
-  --info-bar-margin-block-end: var(--koi-space-6);
+   * brings its own. One token sets every side (infobar.css), so the first
+   * bar's top is zeroed on the bar, which outranks its :host rule. */
+  --info-bar-margin: var(--koi-space-6);
+
+  & notification-message.infobar:first-of-type {
+    margin-block-start: 0;
+  }
 
   & notification-message.infobar {
     --info-bar-background-color: var(--koi-solid-lift);
@@ -531,14 +540,14 @@
      * gutter it pads with (view-proton.css), both set on this element. The
      * gutter is 0.125rem, 1.375px at the chrome's 11px root; 2px keeps the
      * row whole. */
-    --urlbarView-row-gutter: 2px;
-    --urlbarview-row-min-height: calc(var(--koi-row) - 2 * var(--urlbarView-row-gutter));
+    --urlbarview-row-gutter: 2px;
+    --urlbarview-row-min-height: calc(var(--koi-row) - 2 * var(--urlbarview-row-gutter));
   }
 
   /* A row's highlight is a tab's size, so it takes the tab's radius; the
    * row's box is the gutter larger (view-proton.css). */
   & .urlbarView-row {
-    border-radius: calc(var(--urlbarView-row-gutter) + var(--koi-radius-pill));
+    border-radius: calc(var(--urlbarview-row-gutter) + var(--koi-radius-pill));
   }
 
   & .urlbarView-url {
@@ -566,7 +575,7 @@
 /* The tab strip ---------------------------------------------------------------
  * All tabs share one width, from --koi-tab-max down to
  * browser.tabs.tabMinWidth, then the strip scrolls. The 6px between pills is
- * the clip margin on each tab (--tab-overflow-clip-margin; The rows). */
+ * the clip margin on each tab (--tab-margin-overflow-clip; The rows). */
 
 #tabbrowser-tabs[orient="horizontal"] {
   --tab-max-width: var(--koi-tab-max);
@@ -652,7 +661,7 @@
      * keeps rounding from pushing the × off-centre. A PILL-SMALL's radius,
      * where Firefox derives 5px from the tab's. */
     list-style-image: url("chrome://browser/content/koi-icons/xmark.svg");
-    margin-inline-end: calc(var(--koi-space-4) - var(--tab-inline-padding));
+    margin-inline-end: calc(var(--koi-space-4) - var(--tab-padding-inline));
     border-radius: var(--koi-radius-small);
     color: var(--koi-fg-2);
 
@@ -722,7 +731,7 @@
       position: absolute;
       inset: auto calc(-1 * var(--tab-border-radius)) 0;
       height: var(--tab-border-radius);
-      /* stylelint-disable-next-line stylelint-plugin-mozilla/no-background-without-text-color -- two curves, with no text on them */
+      /* stylelint-disable-next-line stylelint-plugin-mozilla/use-paired-color-tokens -- two curves, with no text on them */
       background:
         radial-gradient(circle at 0 0, transparent calc(var(--tab-border-radius) - 0.5px), var(--tab-background-color-selected) var(--tab-border-radius)) left /
           var(--tab-border-radius) 100% no-repeat,

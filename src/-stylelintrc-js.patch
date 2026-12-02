@@ -1,9 +1,9 @@
 diff --git a/.stylelintrc.js b/.stylelintrc.js
-index 876f76417f800ce8889d398b6ab478cc089c4125..7b1260b9147cb0c8cf0d103da63dca784a461633 100644
+index b9919e48a7ace358fd057e0fa821e655c6d2a53a..c953b544c72eff735a590b3856c790bf61e8bb9d 100644
 --- a/.stylelintrc.js
 +++ b/.stylelintrc.js
-@@ -282,7 +282,9 @@ module.exports = {
-     "stylelint-plugin-mozilla/no-background-without-text-color": true,
+@@ -283,7 +283,9 @@ module.exports = {
+     "stylelint-plugin-mozilla/media-query-no-invalid": true,
      "stylelint-plugin-mozilla/no-base-design-tokens": true,
      "stylelint-plugin-mozilla/no-has-selector": true,
 -    "stylelint-plugin-mozilla/use-design-tokens": true,

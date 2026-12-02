@@ -352,12 +352,15 @@
       });
 
       // A XUL <key> in Koi's own keyset, as WebExtensions add theirs
-      // (ExtensionShortcuts.sys.mjs), leaving Firefox's mainKeyset alone. Not
-      // `reserved`: the page sees the keystroke first unless the user denied
-      // the site shortcut overrides. ⇧⌘E is free in Firefox and macOS, and a
-      // letter on purpose: on macOS Firefox maps ⌘{ and ⌘} to tab switching
-      // by charCode (ShortcutUtils.getSystemActionForEvent), and ⇧⌘ with
-      // punctuation varies by keyboard layout (⇧⌘\ can read as previous-tab).
+      // (ExtensionShortcuts.sys.mjs). Not `reserved`: the page sees the
+      // keystroke first unless the user denied the site shortcut overrides.
+      // ⇧⌘E, a letter on purpose: on macOS Firefox maps ⌘{ and ⌘} to tab
+      // switching by charCode (ShortcutUtils.getSystemActionForEvent), and ⇧⌘
+      // with punctuation varies by keyboard layout (⇧⌘\ can read as
+      // previous-tab). Since 161 Firefox gives ⇧⌘E on macOS to Extensions and
+      // Themes (browserSets.ftl, addons-shortcut-2), and its mainKeyset comes
+      // first, so that key goes; Add-ons keeps its menu items.
+      document.getElementById("key_openAddons")?.remove();
       const key = document.createXULElement("key");
       key.id = "key_koiBoard";
       key.setAttribute("key", "E");

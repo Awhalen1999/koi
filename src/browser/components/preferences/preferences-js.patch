@@ -1,8 +1,8 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index 35e044bd84bb0d2c38cfdc54c7aadfb39f749d38..25db2fe3a610df0f30063e8a621a4485eadb6e87 100644
+index df1663c5a74c8486b3342a53a58bf62dc9e3963c..1afafe23da04609a23b365a08b69ad4f76947c44 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -241,10 +241,15 @@ var gCurrentHistoryEntryId = null;
+@@ -254,10 +254,15 @@ var gCurrentHistoryEntryId = null;
   * @type {Record<string, SettingPaneConfig>}
   */
  const CONFIG_PANES = Object.freeze({
@@ -19,7 +19,7 @@ index 35e044bd84bb0d2c38cfdc54c7aadfb39f749d38..25db2fe3a610df0f30063e8a621a4485
      module: "chrome://browser/content/preferences/config/about-firefox.mjs",
      visible: () => srdSectionPrefs.all,
    },
-@@ -265,10 +270,8 @@ const CONFIG_PANES = Object.freeze({
+@@ -278,10 +283,8 @@ const CONFIG_PANES = Object.freeze({
      l10nId: "preferences-appearance-header",
      groupIds: [
        "appearance",
@@ -30,16 +30,16 @@ index 35e044bd84bb0d2c38cfdc54c7aadfb39f749d38..25db2fe3a610df0f30063e8a621a4485
      ],
      module: "chrome://browser/content/preferences/config/appearance.mjs",
      iconSrc: "chrome://global/skin/icons/eye.svg",
-@@ -340,7 +343,7 @@ const CONFIG_PANES = Object.freeze({
+@@ -353,7 +356,7 @@ const CONFIG_PANES = Object.freeze({
    home: {
      l10nId: "home-section",
      iconSrc: "chrome://browser/skin/home.svg",
 -    groupIds: ["defaultBrowserHome", "startupHome", "homepage", "home"],
 +    groupIds: ["defaultBrowserHome", "startupHome"],
      module: "chrome://browser/content/preferences/config/home-startup.mjs",
-     replaces: "home",
    },
-@@ -471,7 +474,6 @@ const CONFIG_PANES = Object.freeze({
+   languages: {
+@@ -498,7 +501,6 @@ const CONFIG_PANES = Object.freeze({
    tabsBrowsing: {
      l10nId: "tabs-browsing-section",
      groupIds: [

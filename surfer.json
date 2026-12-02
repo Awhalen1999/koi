@@ -5,7 +5,7 @@
   "binaryName": "koi",
   "version": {
     "product": "firefox",
-    "version": "157.0"
+    "version": "161.0"
   },
   "buildOptions": {
     "windowsUseSymbolicLinks": false
@@ -18,7 +18,7 @@
       "brandShortName": "Koi",
       "brandFullName": "Koi Browser",
       "release": {
-        "displayVersion": "0.4.0"
+        "displayVersion": "0.4.1"
       }
     }
   },

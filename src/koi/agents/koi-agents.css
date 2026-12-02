@@ -15,7 +15,7 @@
     display: none;
   }
 
-  & .urlbar-background {
+  & #urlbar > .urlbar-background {
     background-image: none;
   }
 }
@@ -309,10 +309,12 @@
 
   &:hover {
     background-color: var(--button-background-color-hover);
+    color: var(--button-text-color-hover);
   }
 
   &:hover:active {
     background-color: var(--button-background-color-active);
+    color: var(--button-text-color-active);
   }
 
   &:focus-visible {
@@ -332,10 +334,12 @@
 
   &:hover {
     background-color: var(--button-background-color-primary-hover);
+    color: var(--button-text-color-primary-hover);
   }
 
   &:hover:active {
     background-color: var(--button-background-color-primary-active);
+    color: var(--button-text-color-primary-active);
   }
 }
 

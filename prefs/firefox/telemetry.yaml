@@ -29,6 +29,13 @@
 - name: app.shield.optoutstudies.enabled
   value: false
 
+# Nimbus rollouts: Mozilla's remote switchboard, which changes Firefox
+# features from its servers regardless of the studies switch above and can
+# outrank a locked default (a rollout could bring Nova back). With both off,
+# Koi changes only with a release; Firefox Labs stays opt-in.
+- name: nimbus.rollouts.enabled
+  value: false
+
 # Sends interest data to Mozilla for add-on recommendations.
 - name: browser.discovery.enabled
   value: false

@@ -1,16 +1,16 @@
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
-index e467ce48f523859aaff26023633d4d2d3978818f..6fef842d8d702de6130ba6971ec0755d42cc780f 100644
+index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..785a9bbe80cb8330608889734e78b5bdd2f2d00b 100644
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
-@@ -84,6 +84,7 @@
+@@ -86,6 +86,7 @@
  #include "mozilla/StaticPrefs_browser.h"
  #include "mozilla/StaticPrefs_general.h"
  #include "mozilla/StaticPrefs_gfx.h"
 +#include "mozilla/StaticPrefs_koi.h"
+ #include "mozilla/StaticPrefs_mozilla.h"
  #include "mozilla/StaticPrefs_ui.h"
  #include "mozilla/StaticPrefs_widget.h"
- #include "mozilla/WritingModes.h"
-@@ -1332,6 +1333,95 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
+@@ -1441,6 +1442,95 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
  }
  @end
  
@@ -106,7 +106,7 @@ index e467ce48f523859aaff26023633d4d2d3978818f..6fef842d8d702de6130ba6971ec0755d
  void nsCocoaWindow::UpdateWindowDraggingRegion(
      const LayoutDeviceIntRegion& aRegion) {
    // mChildView returns YES from mouseDownCanMoveWindow, so we need to put
-@@ -4938,6 +5028,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
+@@ -5090,6 +5180,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
  nsCocoaWindow::~nsCocoaWindow() {
    NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
  

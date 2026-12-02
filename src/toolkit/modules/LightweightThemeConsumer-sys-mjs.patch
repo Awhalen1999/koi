@@ -1,10 +1,10 @@
 diff --git a/toolkit/modules/LightweightThemeConsumer.sys.mjs b/toolkit/modules/LightweightThemeConsumer.sys.mjs
-index 2bef680f15680b37fe59593ec77040fe93bbcbe8..d221f0f7abf32d7e964213a28294daf92e336aef 100644
+index 68fab52af5c662add9b10990b19978528aa0b430..8fc99d455a8b39b2ef5ca236b9085e04a22311a3 100644
 --- a/toolkit/modules/LightweightThemeConsumer.sys.mjs
 +++ b/toolkit/modules/LightweightThemeConsumer.sys.mjs
-@@ -417,7 +417,11 @@ LightweightThemeConsumer.prototype = {
+@@ -404,7 +404,11 @@ LightweightThemeConsumer.prototype = {
      let forcedColorsThemeOverride =
-       this.FORCED_COLORS_OVERRIDE_ENABLED &&
+       lazy.FORCED_COLORS_OVERRIDE_ENABLED &&
        this.forcedColorsMediaQuery?.matches;
 -    if (!theme || forcedColorsThemeOverride) {
 +    if (
@@ -15,7 +15,7 @@ index 2bef680f15680b37fe59593ec77040fe93bbcbe8..d221f0f7abf32d7e964213a28294daf9
        theme = { id: DEFAULT_THEME_ID };
      }
      let builtinThemeConfig = lazy.BuiltInThemeConfig.get(theme.id);
-@@ -471,6 +475,11 @@ LightweightThemeConsumer.prototype = {
+@@ -458,6 +462,11 @@ LightweightThemeConsumer.prototype = {
      _setDarkModeAttributes(this._doc, root, theme, processedColors, hasTheme);
  
      let toolbarColorScheme = (() => {
