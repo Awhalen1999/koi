@@ -1,0 +1,20 @@
+diff --git a/remote/shared/webdriver/ConnectionPrompt.sys.mjs b/remote/shared/webdriver/ConnectionPrompt.sys.mjs
+index 5f4e45aa4cd4590de1be986e9a9363b5a4835423..d67ddc8765a7ca99c188b31032eac1ce7daf9a58 100644
+--- a/remote/shared/webdriver/ConnectionPrompt.sys.mjs
++++ b/remote/shared/webdriver/ConnectionPrompt.sys.mjs
+@@ -86,10 +86,14 @@ class ConnectionPromptClass {
+   /**
+    * Ask the user to accept a new connection.
+    *
++   * @param {object=} _origin
++   *     (Koi) Who asks: {clientPort} for a Marionette client. Firefox asks
++   *     the same of everyone; Koi replaces this method to tell agents apart.
++   *
+    * @returns {string}
+    *     One of the ConnectionPromptResult values.
+    */
+-  async show() {
++  async show(_origin = {}) {
+     if (!Services.prefs.getBoolPref(PREF_CONNECTION_PROMPT_ENABLED, true)) {
+       return ConnectionPromptResult.ALLOW;
+     }

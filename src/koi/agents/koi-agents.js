@@ -171,6 +171,10 @@
     const stepsMore = steps.querySelector(".koi-steps-more");
     const stepsCloseTabs = steps.querySelector(".koi-steps-close-tabs");
     const stepsDisconnect = steps.querySelector(".koi-steps-disconnect");
+    // The panel, the folder and the steps disconnect the connected agent,
+    // which asks again next time; others are still let in on the Allow.
+    const disconnect = () =>
+      KoiAgents.agents.forEach(agent => KoiAgents.disconnect(agent.key));
     const prompt = fragment.getElementById("koi-agents-prompt");
     const toggle = panel.querySelector(".koi-agents-switch");
     const title = panel.querySelector(".koi-agents-title");
@@ -260,7 +264,7 @@
       .addEventListener("click", () => KoiAgents.sync());
     panel
       .querySelector(".koi-agents-disconnect")
-      .addEventListener("click", () => KoiAgents.disconnect());
+      .addEventListener("click", () => disconnect());
     showButton.addEventListener("click", () => {
       const group = KoiAgentTabs.group(window);
       if (group) {
@@ -314,7 +318,7 @@
       } else if (action == "koi-agents-close-tabs") {
         KoiAgentTabs.closeAll();
       } else if (action == "koi-agents-disconnect-item") {
-        KoiAgents.disconnect();
+        disconnect();
       }
     });
 
@@ -474,7 +478,7 @@
       renderSteps();
     });
     stepsCloseTabs.addEventListener("click", () => KoiAgentTabs.closeAll());
-    stepsDisconnect.addEventListener("click", () => KoiAgents.disconnect());
+    stepsDisconnect.addEventListener("click", () => disconnect());
     const stepsObserver = {
       observe: () => steps.state == "open" && renderSteps(),
     };

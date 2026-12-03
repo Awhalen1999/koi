@@ -1,0 +1,13 @@
+diff --git a/remote/marionette/server.sys.mjs b/remote/marionette/server.sys.mjs
+index fa707e4db3c14eb2007c63a076144f3eae1eacb0..27365c4916dd32675df74e0408bd71608f5caa3e 100644
+--- a/remote/marionette/server.sys.mjs
++++ b/remote/marionette/server.sys.mjs
+@@ -165,6 +165,8 @@ export class TCPListener {
+       this.driverFactory.bind(this)
+     );
+     conn.onclose = this.onConnectionClosed.bind(this);
++    // Koi: who connects, for the connection prompt (GeckoDriver.clientPort).
++    conn.driver.clientPort = clientSocket.port;
+     this.conns.add(conn);
+ 
+     lazy.logger.debug(

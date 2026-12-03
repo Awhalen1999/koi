@@ -1,5 +1,5 @@
 diff --git a/remote/marionette/driver.sys.mjs b/remote/marionette/driver.sys.mjs
-index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c0986578541ca2163b 100644
+index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b34dc5dc12 100644
 --- a/remote/marionette/driver.sys.mjs
 +++ b/remote/marionette/driver.sys.mjs
 @@ -320,7 +320,9 @@ class ActionsHelper {
@@ -13,7 +13,17 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c098657854
    }
  }
  
-@@ -863,11 +865,11 @@ export class GeckoDriver {
+@@ -338,6 +340,9 @@ class ActionsHelper {
+  *     The instance of Marionette server.
+  */
+ export class GeckoDriver {
++  // Koi: the client's port of this connection, set by server.sys.mjs.
++  clientPort;
++
+   #actionsHelper;
+   #browsers = {};
+   #context;
+@@ -863,11 +868,11 @@ export class GeckoDriver {
  
      // Always unregister actors after all other observers
      // and listeners have been removed.
@@ -27,7 +37,48 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c098657854
  
      if (lazy.RemoteAgent.webDriverBiDi) {
        lazy.RemoteAgent.webDriverBiDi.deleteSession();
-@@ -2756,7 +2758,7 @@ export class GeckoDriver {
+@@ -2644,6 +2649,8 @@ export class GeckoDriver {
+     }
+ 
+     const { parameters: capabilities } = cmd;
++    // Koi: who asks, for the connection prompt and the session.
++    const origin = { clientPort: this.clientPort };
+ 
+     try {
+       if (lazy.RemoteAgent.webDriverBiDi) {
+@@ -2651,7 +2658,9 @@ export class GeckoDriver {
+         // to handle the WebDriver session.
+         await lazy.RemoteAgent.webDriverBiDi.createSession(
+           capabilities,
+-          this.#sessionConfigFlags
++          this.#sessionConfigFlags,
++          undefined,
++          origin
+         );
+       } else {
+         // If it's not the case then Marionette itself needs to handle it, and
+@@ -2664,7 +2673,7 @@ export class GeckoDriver {
+         if (!lazy.Marionette.isBrowserAutomationRunning) {
+           this.#sessionCreationPending = true;
+           try {
+-            const promptResult = await lazy.ConnectionPrompt.show();
++            const promptResult = await lazy.ConnectionPrompt.show(origin);
+             if (promptResult === lazy.ConnectionPromptResult.DENY) {
+               throw new lazy.error.SessionNotCreatedError(
+                 "The connection was denied by the user"
+@@ -2678,7 +2687,10 @@ export class GeckoDriver {
+         this.#currentSession = new lazy.WebDriverSession(
+           capabilities,
+           this.#sessionConfigFlags,
+-          { useDedicatedContainer: lazy.Marionette.isDynamicStartRunning }
++          {
++            origin,
++            useDedicatedContainer: lazy.Marionette.isDynamicStartRunning,
++          }
+         );
+         this.#currentSession.capabilities.delete("webSocketUrl");
+       }
+@@ -2756,7 +2768,7 @@ export class GeckoDriver {
        }
  
        lazy.registerCommandsActor(this.currentSession);
@@ -36,7 +87,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c098657854
  
        Services.obs.addObserver(this.#observer, TOPIC_BROWSER_READY);
      } catch (e) {
-@@ -4451,6 +4453,15 @@ export class GeckoDriver {
+@@ -4451,6 +4463,15 @@ export class GeckoDriver {
        const tabBrowser = lazy.TabManager.getTabBrowser(win);
        if (tabBrowser && tabBrowser.tabs) {
          for (let i = 0; i < tabBrowser.tabs.length; ++i) {
@@ -52,7 +103,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c098657854
            let contentBrowser = lazy.TabManager.getBrowserForTab(
              tabBrowser.tabs[i]
            );
-@@ -4486,7 +4497,7 @@ export class GeckoDriver {
+@@ -4486,7 +4507,7 @@ export class GeckoDriver {
  
      return lazy.getMarionetteCommandsActorProxy(
        () => this.getBrowsingContext(options),
@@ -61,7 +112,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c098657854
      );
    }
  
-@@ -4527,6 +4538,16 @@ export class GeckoDriver {
+@@ -4527,6 +4548,16 @@ export class GeckoDriver {
    #handleOpenModalDialog(_eventName, data) {
      const { contentBrowser, prompt } = data;
  

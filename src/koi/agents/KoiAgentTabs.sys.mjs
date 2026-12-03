@@ -6,7 +6,8 @@
  * never changes what the user sees.
  *
  * The agent's tabs live in a folder of their own (a Firefox tab group,
- * src/koi/folders/, carrying the `koi-agent` attribute), one per window,
+ * src/koi/folders/, carrying the `koi-agent` attribute, named after the
+ * agent let in last: KoiAgents.sys.mjs), one per window,
  * made at the end of the strip and moved like any folder: every tab the
  * agent opens, tabs those open (Firefox puts a related tab in its opener's
  * group), and any tab the user shares. Taking a tab back ungroups it, which
@@ -56,6 +57,9 @@ import { browser } from "chrome://remote/content/marionette/browser.sys.mjs";
 
 const ATTR = "koi-agent";
 
+// The folders' name: the agent's (KoiAgents.sys.mjs).
+let label = "Agent";
+
 export const KoiAgentTabs = {
   /**
    * The window's agent folder, if it has one.
@@ -96,7 +100,7 @@ export const KoiAgentTabs = {
         gBrowser.moveTabToExistingGroup(tab, group);
       } else {
         gBrowser
-          .addTabGroup([tab], { label: "Agent", color: "blue" })
+          .addTabGroup([tab], { label, color: "blue" })
           .setAttribute(ATTR, "");
         // Firefox announces the folder before it is the agent's.
         Services.obs.notifyObservers(null, "koi-agents");
@@ -140,6 +144,21 @@ export const KoiAgentTabs = {
 
   closeAll() {
     return Promise.all(this.all.map(tab => TabManager.removeTab(tab)));
+  },
+
+  /**
+   * Names the agent folders after the agent let in, and those made later.
+   *
+   * @param {string} name
+   */
+  rename(name) {
+    label = name;
+    for (const win of windowManager.windows) {
+      const group = this.group(win);
+      if (group) {
+        group.label = name;
+      }
+    }
   },
 
   /** Lets every agent folder go: an ordinary folder from here on. */

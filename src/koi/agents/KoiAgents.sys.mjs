@@ -19,16 +19,22 @@
  *     (RemoteAgent.sys.mjs has no pref for it). Either server force-quits the
  *     app when its port is taken (Marionette.sys.mjs init, RemoteAgent.sys.mjs
  *     #listen), so 9222 is checked first and Marionette is given port 0.
+ *   - Who: an agent is the connector behind a connection, named after the
+ *     git repository it works in (KoiAgentOrigin.sys.mjs); its folder takes
+ *     that name. A session Koi cannot trace (a BiDi-only client, a failed
+ *     lookup) is an agent of its own, named "Agent".
  *   - Asking: Firefox asks before any session it was not launched for
  *     (ConnectionPrompt.sys.mjs), in a modal window; its show() is replaced
- *     by Koi's prompt. Once allowed, connections are let in without asking
- *     until Koi quits, the user disconnects or Allow agents goes off: the
- *     connector drops its session after 30 idle minutes and takes a new one
- *     on its next call, which would otherwise ask mid-task. Firefox allows
- *     one session and refuses a second before asking (WebDriverBiDi.sys.mjs
- *     createSession), so agents take turns. After Don't Allow, Koi refuses
- *     without asking for DENY_MS: an agent may retry at once. A prompt that
- *     ends unanswered (40 seconds, or its window closed) refuses only that connection.
+ *     by Koi's prompt. One Allow lets every agent in without asking until
+ *     Koi quits or Allow agents goes off: the connector drops its session
+ *     after 30 idle minutes and takes a new one on its next call, which
+ *     would otherwise ask mid-task. Disconnect is per agent: that agent asks
+ *     again next time. Firefox allows one session and refuses a second
+ *     before asking (WebDriverBiDi.sys.mjs createSession), so agents take
+ *     turns. After Don't Allow, Koi refuses that agent without asking for
+ *     DENY_MS: it may retry at once. A prompt that ends unanswered (40
+ *     seconds, or its window closed) refuses only that connection. Untraced
+ *     sessions share one Disconnect and one Don't Allow.
  *   - Connected is any session on the servers. It ends when the agent quits,
  *     the connector drops it (30 idle minutes) or the user disconnects.
  *   - Steps: what the agent does, in words, and the moment it acts
@@ -41,6 +47,7 @@
  * through window.gKoiAgents.ask(). */
 
 import { BrowserWindowTracker } from "resource:///modules/BrowserWindowTracker.sys.mjs";
+import { KoiAgentOrigin } from "chrome://browser/content/koi-agents/KoiAgentOrigin.sys.mjs";
 import { KoiAgentSteps } from "chrome://browser/content/koi-agents/KoiAgentSteps.sys.mjs";
 import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs";
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
@@ -116,9 +123,41 @@ if (!LAUNCHED_FOR_AUTOMATION) {
 
 let connectedAt = 0;
 let allowed = false;
-let deniedAt = -Infinity;
 let problem = null;
 let queue = Promise.resolve();
+// The user's answers by agent key ("untraced" for all untraced sessions):
+// the agents disconnected, which ask again, and when Don't Allow refused one.
+const askAgain = new Set();
+const deniedAt = new Map();
+// The agents let in, by key: {key, name}.
+const agents = new Map();
+// The origin Firefox passes to show() and keeps on the session it makes
+// (Session.sys.mjs) -> the key of the agent let in on it.
+const askers = new WeakMap();
+let untraced = 0;
+
+// The open sessions: Firefox holds one at a time.
+const sessions = () => [RemoteAgent.webDriverBiDi?.session].filter(Boolean);
+
+// Lets an agent in on a session: its entry gets a name no other connected
+// agent has ("demo 2"), and its folder takes the name.
+function admit(asker, origin) {
+  let agent = agents.get(asker.key);
+  if (!agent) {
+    agent = { key: asker.key };
+    agents.set(agent.key, agent);
+  }
+  const taken = KoiAgents.agents
+    .filter(other => other != agent)
+    .map(other => other.name);
+  agent.name = asker.name;
+  for (let n = 2; taken.includes(agent.name); n++) {
+    agent.name = `${asker.name} ${n}`;
+  }
+  askers.set(origin, agent.key);
+  KoiAgentTabs.rename(agent.name);
+  return ConnectionPromptResult.ALLOW;
+}
 
 RemoteControlServers.addListener(() => {
   const { connected } = KoiAgents;
@@ -129,26 +168,34 @@ RemoteControlServers.addListener(() => {
 });
 
 const firefoxShow = ConnectionPrompt.show;
-ConnectionPrompt.show = async function () {
-  if (allowed) {
-    return ConnectionPromptResult.ALLOW;
+ConnectionPrompt.show = async function (origin = {}) {
+  const traced =
+    origin.clientPort && (await KoiAgentOrigin.lookup(origin.clientPort));
+  const asker = traced || { key: `untraced:${++untraced}`, name: "Agent" };
+  const answerKey = traced ? asker.key : "untraced";
+  if (allowed && !askAgain.has(answerKey)) {
+    return admit(asker, origin);
   }
-  if (Date.now() - deniedAt < DENY_MS) {
+  if (Date.now() - (deniedAt.get(answerKey) ?? -Infinity) < DENY_MS) {
     return ConnectionPromptResult.DENY;
   }
   // The frontmost window with a toolbar: popups have no agents UI. With no
   // window open (macOS keeps running), Firefox's own modal asks.
   const win = BrowserWindowTracker.getTopWindow();
   if (!win?.gKoiAgents) {
-    return firefoxShow.call(this);
+    const result = await firefoxShow.call(this);
+    return result == ConnectionPromptResult.ALLOW
+      ? admit(asker, origin)
+      : result;
   }
   const answer = await win.gKoiAgents.ask();
   if (answer) {
     allowed = true;
-    return ConnectionPromptResult.ALLOW;
+    askAgain.delete(answerKey);
+    return admit(asker, origin);
   }
   if (answer === false) {
-    deniedAt = Date.now();
+    deniedAt.set(answerKey, Date.now());
   }
   return ConnectionPromptResult.DENY;
 };
@@ -295,10 +342,40 @@ export const KoiAgents = {
     return LAUNCHED_FOR_AUTOMATION ? Promise.resolve() : sync();
   },
 
-  /** Ends the agent's session. The servers keep waiting for the next. */
-  disconnect() {
-    allowed = false;
-    RemoteAgent.webDriverBiDi?.deleteSession();
+  /**
+   * The agents with a session open.
+   *
+   * @returns {Array<object>}
+   */
+  get agents() {
+    return sessions()
+      .map(session => this.agentOf(session))
+      .filter(Boolean);
+  },
+
+  /**
+   * The agent a session belongs to.
+   *
+   * @param {WebDriverSession} session
+   * @returns {object|undefined}
+   */
+  agentOf(session) {
+    return agents.get(askers.get(session.origin));
+  },
+
+  /**
+   * Ends an agent's session; it asks again next time. The servers keep
+   * waiting.
+   *
+   * @param {string} key
+   */
+  disconnect(key) {
+    askAgain.add(key.startsWith("untraced:") ? "untraced" : key);
+    for (const session of sessions()) {
+      if (this.agentOf(session)?.key == key) {
+        RemoteAgent.webDriverBiDi.deleteSession();
+      }
+    }
   },
 
   /** @returns {Promise<string|null>} Claude Code's executable, if installed. */

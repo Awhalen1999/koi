@@ -1,8 +1,37 @@
 diff --git a/remote/shared/webdriver/Session.sys.mjs b/remote/shared/webdriver/Session.sys.mjs
-index 75d9a901fd530ca32c0c2484d3d3de7aed2efde8..ce090cffde95d7294bc0eb30efbb26c93acaf5c1 100644
+index 75d9a901fd530ca32c0c2484d3d3de7aed2efde8..3e9ff0a2e418d64272a85dc67542f9b41902d222 100644
 --- a/remote/shared/webdriver/Session.sys.mjs
 +++ b/remote/shared/webdriver/Session.sys.mjs
-@@ -343,14 +343,23 @@ export class WebDriverSession {
+@@ -91,6 +91,7 @@ export class WebDriverSession {
+   #id;
+   #messageHandler;
+   #navigableSeenNodes;
++  #origin;
+   #path;
+   #userContext;
+ 
+@@ -238,6 +239,9 @@ export class WebDriverSession {
+    * @param {WebDriverBiDiConnection=} options.connection
+    *     An optional existing WebDriver BiDi connection to associate with the
+    *     new session.
++   * @param {object=} options.origin
++   *     (Koi) Who asked for the session, as given to the connection prompt:
++   *     {clientPort} for a Marionette client.
+    * @param {boolean=} options.useDedicatedContainer
+    *     True if the session should use a dedicated container (typically for
+    *     dynamically started servers). Defaults to false.
+@@ -246,7 +250,9 @@ export class WebDriverSession {
+    *     If, for whatever reason, a session could not be created.
+    */
+   constructor(capabilities, flags, options = {}) {
+-    const { connection, useDedicatedContainer = false } = options;
++    const { connection, origin = {}, useDedicatedContainer = false } = options;
++
++    this.#origin = origin;
+ 
+     // List of handles for registered chrome:// URLs
+     this.#chromeProtocolHandles = new Map();
+@@ -343,14 +349,23 @@ export class WebDriverSession {
  
      // Stop the tracking of browsing contexts when no WebDriver
      // session exists anymore.
@@ -30,3 +59,15 @@ index 75d9a901fd530ca32c0c2484d3d3de7aed2efde8..ce090cffde95d7294bc0eb30efbb26c9
        lazy.Certificates.enableSecurityChecks();
      }
  
+@@ -422,6 +437,11 @@ export class WebDriverSession {
+     return this.#id;
+   }
+ 
++  // Koi: who asked for the session (options.origin).
++  get origin() {
++    return this.#origin;
++  }
++
+   get messageHandler() {
+     if (!this.#messageHandler) {
+       // The session id is a secret used by clients to authenticate against the

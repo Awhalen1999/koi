@@ -826,13 +826,13 @@ named.
   for the user: while on, Firefox's remote-control servers wait for agents
   from launch, and an agent that disconnects, idles out (the connector drops
   its session after 30 minutes) or is disconnected leaves them waiting.
-  Koi's prompt replaces Firefox's modal one. Once allowed, connections are
-  let in without asking until Koi quits, the user disconnects or Allow
-  agents goes off (2026-10-31): the connector's idle drop would otherwise
-  ask again mid-task. It is
+  Koi's prompt replaces Firefox's modal one. One Allow lets every agent
+  in without asking until Koi quits or Allow agents goes off (2026-10-31):
+  the connector's idle drop would otherwise ask again mid-task. Disconnect
+  is per agent: that agent asks again next time (2026-12-03). It is
   `noautohide`, so clicks elsewhere and app switches cannot close it (a
   switch to Koi used to, which read as a refusal); only Don't Allow (or
-  Escape) holds off prompts for a minute, and a prompt ended any other way
+  Escape) holds off that agent's prompts for a minute, and a prompt ended any other way
   (40 seconds unanswered, just inside the connector's 45-second wait) refuses
   just that connection. With Koi in the background, the Dock icon
   bounces and a macOS notification, the only one Koi sends, brings Koi
@@ -847,7 +847,8 @@ named.
   Capabilities-sys-mjs.patch so it sees Gecko's version rather than Koi's own version
   (it disables version-gated tools). **The agent works in a folder of its
   own** (KoiAgentTabs.sys.mjs): a tab group marked
-  `koi-agent`, one per window, made at the end of the strip and moved like
+  `koi-agent`, named after its agent's git repository (KoiAgentOrigin.sys.mjs),
+  one per window, made at the end of the strip and moved like
   any folder, in the agent's blue with the tile glyph and a live dot while
   connected. The agent lists only its tabs (the ones it opens, their
   children, and tabs the user shares); new ones open in the background in

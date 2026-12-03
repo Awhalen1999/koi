@@ -1,5 +1,5 @@
 diff --git a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
-index 60e0e648ba168639e2468107d99092712aa6cb5c..2ab982829bd128d8138008dd83cf5e0fc2c490ba 100644
+index 60e0e648ba168639e2468107d99092712aa6cb5c..b9f51e3ebec7e90e40c40e64b9a5dd75cb3ba5df 100644
 --- a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
 +++ b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
 @@ -12,6 +12,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -11,7 +11,43 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..2ab982829bd128d8138008dd83cf5e0f
    Log: "chrome://remote/content/shared/Log.sys.mjs",
    RecommendedPreferences:
      "chrome://remote/content/shared/RecommendedPreferences.sys.mjs",
-@@ -169,7 +171,8 @@ export class WebDriverBiDi {
+@@ -120,6 +122,9 @@ export class WebDriverBiDi {
+    * @param {WebDriverBiDiConnection=} sessionlessConnection
+    *     Optional connection that is not yet associated with a WebDriver
+    *     session, and has to be associated with the new WebDriver session.
++   * @param {object=} origin
++   *     (Koi) Who asks, for the connection prompt and the session:
++   *     {clientPort} for a Marionette client.
+    *
+    * @returns {Record<string, Capabilities>}
+    *     Object containing the current session ID, and all its capabilities.
+@@ -127,7 +132,7 @@ export class WebDriverBiDi {
+    * @throws {SessionNotCreatedError}
+    *     If, for whatever reason, a session could not be created.
+    */
+-  async createSession(capabilities, flags, sessionlessConnection) {
++  async createSession(capabilities, flags, sessionlessConnection, origin = {}) {
+     if (this.#session) {
+       throw new lazy.error.SessionNotCreatedError(
+         "Maximum number of active sessions"
+@@ -143,7 +148,7 @@ export class WebDriverBiDi {
+     if (!this.#agent.isBrowserAutomationRunning) {
+       this.#sessionCreationPending = true;
+       try {
+-        const promptResult = await lazy.ConnectionPrompt.show();
++        const promptResult = await lazy.ConnectionPrompt.show(origin);
+         if (promptResult === lazy.ConnectionPromptResult.DENY) {
+           throw new lazy.error.SessionNotCreatedError(
+             "The connection was denied by the user"
+@@ -156,6 +161,7 @@ export class WebDriverBiDi {
+ 
+     this.#session = new lazy.WebDriverSession(capabilities, flags, {
+       connection: sessionlessConnection,
++      origin,
+       useDedicatedContainer: this.#agent.isDynamicStartRunning,
+     });
+ 
+@@ -169,7 +175,8 @@ export class WebDriverBiDi {
  
      if (this.#session.bidi) {
        this.#userPromptHandlerManager = new lazy.UserPromptHandlerManager(
@@ -21,7 +57,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..2ab982829bd128d8138008dd83cf5e0f
        );
  
        // Creating a WebDriver BiDi session too early can cause issues with
-@@ -202,15 +205,17 @@ export class WebDriverBiDi {
+@@ -202,15 +209,17 @@ export class WebDriverBiDi {
        lazy.logger.debug(`Unregistered session handler: ${this.#session.path}`);
      }
  
