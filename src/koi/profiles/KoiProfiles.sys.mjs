@@ -7,15 +7,61 @@
  * SelectableProfileService (SPS) launches the instances, keeps the shared
  * database and badges the Dock, and the menu bar's Profiles menu is
  * Firefox's. This module bends SPS to Koi once per process by wrapping its
- * exported instance, not by patching it:
+ * exported instance, not by patching it, and reads the group for Koi's
+ * pill and switcher:
  *
  *   - The startup chooser stays off. Firefox turns it on when the second
  *     profile is created (bug 1933911); in Koi, a single-profile user's
- *     start does not change. */
+ *     start does not change.
+ *   - A profile's picture is the file Firefox keeps for a custom one, read
+ *     by URL (a blob URL per read would leak), or Firefox's glyph, which
+ *     takes its colours from the page (context-fill, context-stroke). */
 
 import { SelectableProfileService } from "resource:///modules/profiles/SelectableProfileService.sys.mjs";
 
 const setShowSelector = SelectableProfileService.setShowProfileSelectorWindow;
 SelectableProfileService.setShowProfileSelectorWindow = function (show) {
   return show ? Promise.resolve() : setShowSelector.call(this, show);
+};
+
+function picture(profile) {
+  const path = profile.getAvatarPath(48);
+  return profile.hasCustomAvatar ? PathUtils.toFileURI(path) : path;
+}
+
+export const KoiProfiles = {
+  /**
+   * The group's profiles, in its order, as Koi draws them. Empty while
+   * profiles are off or before the first new one.
+   *
+   * @returns {Promise<Array<{id: number, name: string, current: boolean,
+   *   picture: string}>>}
+   */
+  async profiles() {
+    // Idempotent, as Firefox's own callers rely on (CustomIconManager). It
+    // stays uninitialized while profiles are off and until the first one is
+    // created.
+    await SelectableProfileService.init();
+    if (!SelectableProfileService.initialized) {
+      return [];
+    }
+    const current = SelectableProfileService.currentProfile;
+    return (await SelectableProfileService.getAllProfiles()).map(profile => ({
+      id: profile.id,
+      name: profile.name,
+      current: profile.id == current?.id,
+      picture: picture(profile),
+    }));
+  },
+
+  /**
+   * Brings a running profile's window forward, or starts it.
+   *
+   * @param {number} id
+   */
+  async launch(id) {
+    SelectableProfileService.launchInstance(
+      await SelectableProfileService.getProfile(id)
+    );
+  },
 };

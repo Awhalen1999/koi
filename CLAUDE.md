@@ -739,7 +739,8 @@ named.
 
 - **Two rows, in Firefox's order** (2026-11-09; koi-chrome.css,
   koi-chrome.js). The tab row is the window's, on the glass: traffic lights,
-  the board button, tabs, +, then Agent Connect, downloads and the menu. The
+  the board button, tabs, +, then Agent Connect, downloads, the menu and,
+  with two profiles or more, the profile pill. The
   toolbar is the page's: back, forward, reload, the address field, then what
   acts on the page (Developer tools, extensions). Buttons are placed through
   CustomizableUI, imported from
@@ -984,9 +985,10 @@ named.
 - **Profiles, Chrome's way** (2026-12-03; src/koi/profiles/): each profile
   is its own copy of Koi with its own Dock tile, on Firefox's selectable
   profiles. KoiProfiles.sys.mjs bends SelectableProfileService by wrapping
-  it, not patching it: the startup chooser stays off. Firefox's app menu
-  and account menu rows are hidden; a private window never moves its tabs
-  to another profile.
+  it, not patching it: the startup chooser stays off. With two profiles or
+  more, the tab row ends in the profile's pill, which opens Koi's
+  switcher. Firefox's app menu and account menu rows are hidden; a private
+  window never moves its tabs to another profile.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.

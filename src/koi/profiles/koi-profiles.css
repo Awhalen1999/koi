@@ -2,7 +2,9 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Profiles (koi-profiles.js). */
+/* Profiles (koi-profiles.js): the pill at the tab row's end and the
+ * switcher it opens, drawn from the panel kit (koi-theme.css, Panels;
+ * koi-panels.css paints the surface and the rows). */
 
 /* Firefox's profile entries in the app menu and the account menu: the pill
  * is Koi's way in. The menu bar's Profiles menu stays. Firefox toggles
@@ -13,4 +15,147 @@
 #PanelUI-fxa-menu-profile-buttons,
 #PanelUI-fxa-menu-profiles-separator {
   display: none !important;
+}
+
+/* A picture is round. Firefox's glyph pictures draw their disk in
+ * context-fill and the glyph in context-stroke. */
+#koi-profiles-pill > .toolbarbutton-icon,
+.koi-profiles-picture,
+.koi-profiles-other > .toolbarbutton-icon {
+  border-radius: 50%;
+  object-fit: cover;
+  -moz-context-properties: fill, stroke;
+  fill: var(--koi-fill-hover);
+  stroke: var(--koi-fg);
+}
+
+/* The pill: the private pill's metrics (koi-chrome.css), the picture at the
+ * start, on LIFT. */
+#koi-profiles-pill {
+  appearance: none;
+  align-self: center;
+  gap: var(--koi-space-6);
+  margin-inline: var(--toolbarbutton-padding-outer);
+  height: var(--koi-pill-small);
+  padding-inline: var(--koi-space-4) var(--koi-inset);
+  border-radius: var(--koi-radius-small);
+  background-color: var(--koi-fill-lift);
+  color: var(--koi-fg);
+  font-size: var(--koi-text-12);
+  font-weight: 500;
+
+  &:hover,
+  &[open] {
+    background-color: var(--koi-fill-hover);
+  }
+
+  & > .toolbarbutton-icon {
+    width: var(--koi-icon-16);
+    height: var(--koi-icon-16);
+  }
+
+  & > .toolbarbutton-text {
+    display: flex;
+    margin: 0;
+    padding: 0;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+/* The switcher ------------------------------------------------------------ */
+
+#koi-profiles-panel {
+  font-size: var(--koi-text-13);
+  line-height: var(--koi-line-13);
+}
+
+.koi-profiles-body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--koi-panel-width);
+  padding: var(--koi-panel-padding);
+}
+
+.koi-profiles-head {
+  display: flex;
+  align-items: center;
+  gap: var(--koi-space-12);
+  padding: var(--koi-space-8) var(--koi-inset) var(--koi-space-12);
+}
+
+.koi-profiles-picture {
+  flex: none;
+  width: var(--koi-tile);
+  height: var(--koi-tile);
+}
+
+.koi-profiles-who {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.koi-profiles-title {
+  overflow: hidden;
+  font-size: var(--koi-text-15);
+  line-height: var(--koi-line-15);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.koi-profiles-note {
+  color: var(--koi-fg-2);
+  font-size: var(--koi-text-12);
+  line-height: var(--koi-line-12);
+}
+
+.koi-profiles-heading {
+  padding: var(--koi-space-6) var(--koi-inset);
+  color: var(--koi-fg-3);
+  font-size: var(--koi-text-12);
+  line-height: var(--koi-line-12);
+  font-weight: 600;
+}
+
+.koi-profiles-others {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Rows are a ROW tall whatever their icon, and line up with the head and
+ * the heading. */
+#koi-profiles-panel toolbarbutton.subviewbutton {
+  min-height: var(--koi-row);
+  margin-inline: 0;
+  padding-block: 0;
+}
+
+/* Every row's icon takes a 24px column: a profile's picture fills it, a
+ * glyph sits in its middle. */
+.koi-profiles-other > .toolbarbutton-icon {
+  width: var(--koi-icon-24);
+  height: var(--koi-icon-24);
+}
+
+:is(.koi-profiles-new, .koi-profiles-edit) > .toolbarbutton-icon {
+  box-sizing: content-box;
+  width: var(--koi-icon-16);
+  height: var(--koi-icon-16);
+  padding-inline: var(--koi-space-4);
+  -moz-context-properties: fill;
+  fill: var(--koi-fg-2);
+}
+
+.koi-profiles-new {
+  list-style-image: url("chrome://browser/content/koi-icons/plus.svg");
+}
+
+.koi-profiles-edit {
+  list-style-image: url("chrome://browser/content/koi-folders/icons/pen.svg");
 }
