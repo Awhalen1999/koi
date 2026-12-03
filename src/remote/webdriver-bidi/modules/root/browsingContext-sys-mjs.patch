@@ -1,0 +1,23 @@
+diff --git a/remote/webdriver-bidi/modules/root/browsingContext.sys.mjs b/remote/webdriver-bidi/modules/root/browsingContext.sys.mjs
+index e9b5e4c84f398c884228df1fbb11eb4c8fef6dc8..60969a27c095500b2a243a98040681188f3c782a 100644
+--- a/remote/webdriver-bidi/modules/root/browsingContext.sys.mjs
++++ b/remote/webdriver-bidi/modules/root/browsingContext.sys.mjs
+@@ -789,6 +789,8 @@ class BrowsingContextModule extends RootBiDiModule {
+         const tab = await lazy.TabManager.addTab({
+           focus: !background,
+           referenceTab,
++          // Koi: for Koi's addTab.
++          session: this._session,
+           userContextId: userContext,
+         });
+         browser = lazy.TabManager.getBrowserForTab(tab);
+@@ -980,7 +982,9 @@ class BrowsingContextModule extends RootBiDiModule {
+         }
+         default: {
+           // Return all top-level browsing contexts.
++          // Koi: the session's.
+           contexts = lazy.TabManager.getBrowsers({
++            session: this._session,
+             userContext: this._sessionUserContext,
+           }).map(browser => browser.browsingContext);
+         }

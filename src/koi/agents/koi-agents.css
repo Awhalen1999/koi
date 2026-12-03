@@ -55,14 +55,15 @@
   }
 }
 
-/* The agent's folder (KoiAgentTabs.sys.mjs): a folder (koi-folders.css) in
- * the agent's blue, its chip the glyph on its tile, as on the toolbar and
- * the prompt, with the live dot while an agent is connected ([koi-live],
- * koi-agents.js). Firefox sets --tab-group-color inline (tabgroup.mjs), so
- * the agent's colour takes it with !important, and the tray, chip and drag
- * states follow koi-folders.css as any folder's do. */
+/* The agents' folders (KoiAgentTabs.sys.mjs): folders (koi-folders.css) in
+ * their agents' colours, the first agent's blue the agent blue (Firefox
+ * sets --tab-group-color to var(--tab-group-<colour>) inline, tabgroup.mjs),
+ * each chip the glyph on a tile of its colour, as on the toolbar and the
+ * prompt, with the live dot while its agent is connected ([koi-live],
+ * koi-agents.js). The tray, chip and drag states follow koi-folders.css as
+ * any folder's do. */
 #tabbrowser-tabs[orient="horizontal"] tab-group[koi-agent] {
-  --tab-group-color: var(--koi-agent) !important;
+  --tab-group-blue: var(--koi-agent);
 
   & .tab-group-label {
     color: var(--koi-fg);
@@ -72,7 +73,7 @@
       height: var(--koi-icon-16);
       vertical-align: -4px;
       border-radius: var(--koi-radius-favicon);
-      background: var(--koi-agent) url("chrome://browser/content/koi-agents/koi-agent.svg") center / var(--koi-icon-10) no-repeat;
+      background: var(--tab-group-color) url("chrome://browser/content/koi-agents/koi-agent.svg") center / var(--koi-icon-10) no-repeat;
       -moz-context-properties: fill;
       fill: var(--koi-fg);
       mask: none;

@@ -175,6 +175,9 @@
     // which asks again next time; others are still let in on the Allow.
     const disconnect = () =>
       KoiAgents.agents.forEach(agent => KoiAgents.disconnect(agent.key));
+    // Sharing goes to the agent connected last; with none connected, to a
+    // folder the next one let in takes.
+    const shareKey = () => KoiAgents.agents.at(-1)?.key ?? "";
     const prompt = fragment.getElementById("koi-agents-prompt");
     const toggle = panel.querySelector(".koi-agents-switch");
     const title = panel.querySelector(".koi-agents-title");
@@ -274,7 +277,7 @@
     });
     shareButton.addEventListener("click", () => {
       const tab = gBrowser.selectedTab;
-      KoiAgentTabs.share(tab, !KoiAgentTabs.is(tab));
+      KoiAgentTabs.share(tab, KoiAgentTabs.is(tab) ? null : shareKey());
       render();
     });
 
@@ -314,7 +317,7 @@
       } else if (action == "koi-agents-open-panel") {
         panel.openPopup(button, "bottomright topright");
       } else if (action == "koi-agents-share-current") {
-        KoiAgentTabs.share(gBrowser.selectedTab);
+        KoiAgentTabs.share(gBrowser.selectedTab, shareKey());
       } else if (action == "koi-agents-close-tabs") {
         KoiAgentTabs.closeAll();
       } else if (action == "koi-agents-disconnect-item") {
@@ -327,14 +330,14 @@
     // the menu out from a list of its items on first show and refuses one it
     // does not know (MenuSectionLayout), so the item is added after that and
     // taken out again when the menu closes. In the "Add Tab to Folder" list
-    // the folder comes first, in the agent's blue.
+    // the agents' folders come first, in their colours.
     const tabMenu = document.getElementById("tabContextMenu");
     const shareItem = document.createXULElement("menuitem");
     shareItem.addEventListener("command", () => {
       const tabs = TabContextMenu.contextTabs;
-      const on = !tabs.every(KoiAgentTabs.is, KoiAgentTabs);
+      const on = !tabs.every(tab => KoiAgentTabs.is(tab));
       for (const tab of tabs) {
-        KoiAgentTabs.share(tab, on);
+        KoiAgentTabs.share(tab, on ? shareKey() : null);
       }
     });
     tabMenu.addEventListener("popupshowing", event => {
@@ -345,7 +348,7 @@
         return;
       }
       const tabs = TabContextMenu.contextTabs;
-      const back = tabs.every(KoiAgentTabs.is, KoiAgentTabs);
+      const back = tabs.every(tab => KoiAgentTabs.is(tab));
       shareItem.setAttribute(
         "label",
         back ? "Take Back from Agent" : "Share with Agent"
@@ -360,14 +363,18 @@
     document
       .getElementById("context_moveTabToGroupPopupMenu")
       .addEventListener("popupshowing", event => {
-        const group = KoiAgentTabs.group(window);
-        const item =
-          group && event.target.querySelector(`[tab-group-id="${group.id}"]`);
-        if (item) {
-          document
-            .getElementById("open-tab-groups-separator-upper")
-            .after(item);
-          item.style.setProperty("--tab-group-color", "var(--koi-agent)");
+        const separator = document.getElementById(
+          "open-tab-groups-separator-upper"
+        );
+        for (const group of KoiAgentTabs.groups(window).toReversed()) {
+          const item = event.target.querySelector(
+            `[tab-group-id="${group.id}"]`
+          );
+          if (item) {
+            separator.after(item);
+            // As in the folder (koi-agents.css).
+            item.style.setProperty("--tab-group-blue", "var(--koi-agent)");
+          }
         }
       });
 
@@ -678,8 +685,8 @@
     // While an agent is connected its tabs are made active the way the tab
     // on screen is (docShellIsActive; BrowsingContext.isActive alone leaves
     // frames paused, since a tab that renders no layers gets no refresh
-    // ticks). That costs a rendered layer per agent tab, only while an agent
-    // is connected. The tab switcher turns a tab off when the user leaves
+    // ticks). That costs a rendered layer per agent tab, only while its
+    // agent is connected. The tab switcher turns a tab off when the user leaves
     // it, so this runs again after each switch (TabSwitchDone).
     const awake = new WeakSet();
     // Smooth scrolls never move in a background tab, so an awake tab's are
@@ -693,14 +700,15 @@
         // A document the actor does not run in (about:blank, a chrome page).
       }
     };
-    const wake = connected => {
+    // live: the keys of the agents connected.
+    const wake = live => {
       for (const tab of gBrowser.tabs) {
         const browser = tab.linkedBrowser;
         if (!browser?.browsingContext) {
           continue;
         }
         // Read the tab's own state: the switcher may have turned it off.
-        if (connected && !tab.selected && KoiAgentTabs.is(tab)) {
+        if (!tab.selected && live.has(KoiAgentTabs.keyOf(tab))) {
           if (!awake.has(tab)) {
             awake.add(tab);
             scrolling(tab, true);
@@ -757,10 +765,15 @@
       const onAgentTab = KoiAgentTabs.is(gBrowser.selectedTab);
       label.hidden = !connected || !onAgentTab;
       toggle.toggleAttribute("pressed", enabled);
-      const group = KoiAgentTabs.group(window);
-      showButton.hidden = !group;
-      group?.toggleAttribute("koi-live", connected);
-      wake(connected);
+      showButton.hidden = !KoiAgentTabs.group(window);
+      const live = new Set(KoiAgents.agents.map(agent => agent.key));
+      for (const group of KoiAgentTabs.groups(window)) {
+        group.toggleAttribute(
+          "koi-live",
+          live.has(group.getAttribute("koi-agent"))
+        );
+      }
+      wake(live);
       shareButton.textContent = onAgentTab ? "Take Back" : "Share";
       let state = "off";
       if (connected) {

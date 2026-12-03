@@ -838,7 +838,7 @@ named.
   bounces and a macOS notification, the only one Koi sends, brings Koi
   forward to the prompt. Several agents can be connected at once
   (2026-12-03; Firefox's engine holds several sessions, `src/remote/`),
-  sharing the one folder for now; one that asks while the prompt is up
+  each in a folder of its own; one that asks while the prompt is up
   waits for its answer. An "Agent" label sits at the end of the
   address field while one is connected. Firefox's banners and red
   address-bar stripes are off. The panel adds Koi to Claude Code (`claude mcp add`, user scope)
@@ -847,24 +847,29 @@ named.
   and given its console and network tools without the developer preset's
   rarely used ones, and
   Capabilities-sys-mjs.patch so it sees Gecko's version rather than Koi's own version
-  (it disables version-gated tools). **The agent works in a folder of its
-  own** (KoiAgentTabs.sys.mjs): a tab group marked
-  `koi-agent`, named after its agent's git repository (KoiAgentOrigin.sys.mjs),
-  one per window, made at the end of the strip and moved like
-  any folder, in the agent's blue with the tile glyph and a live dot while
-  connected. The agent lists only its tabs (the ones it opens, their
-  children, and tabs the user shares); new ones open in the background in
-  the folder, Take Back ungroups a tab (Firefox sets it down after the
-  folder), and selecting a tab or raising a window is a no-op for the agent,
+  (it disables version-gated tools). **Each agent works in a folder of its
+  own** (KoiAgentTabs.sys.mjs): a tab group whose `koi-agent` attribute
+  holds the agent's key (its connector's process), named after its agent's
+  git repository (KoiAgentOrigin.sys.mjs), one per agent per window, made
+  at the end of the strip and moved like any folder, the first agent's in
+  the agent's blue and the next in Koi's folder colours, with the tile
+  glyph and a live dot while its agent is connected. An agent lists only
+  its tabs (the ones it opens, their
+  children, and tabs the user shares with it; one shared while no agent is
+  connected waits in a folder the next agent takes); new ones open in the background in
+  its folder, Take Back ungroups a tab (Firefox sets it down after the
+  folder), and selecting a tab or raising a window is a no-op for agents,
   so the user's view and keyboard focus never change. Its chip has a small
-  native menu instead of the editor; Allow agents off releases it into an
-  ordinary folder, as does a restart (the attribute is not persisted). A
+  native menu instead of the editor; Allow agents off releases the folders
+  into ordinary ones, as do a restart (the attribute is not persisted) and
+  an agent's connector quitting (an idle drop keeps the folder). A
   pinned-last folder with new tabs placed before it was built and taken out:
   simpler to let it sit like any folder. Firefox's
   remote code is bent through its exported objects (TabManager,
   windowManager, browser.Context), and one hook patched into it
-  (`TabManager.isTabForSession`, src/remote/): **the agent reaches only its
-  folder**, as KoiAgentTabs.sys.mjs's header details. **What it does is shown**
+  (`TabManager.isTabForSession`, src/remote/): **an agent reaches only its
+  own folder**, neither the user's tabs nor another agent's, as
+  KoiAgentTabs.sys.mjs's header details. **What it does is shown**
   (KoiAgentSteps.sys.mjs): every command passes through
   `GeckoDriver.prototype.getCommandHandler` (Marionette) or
   `WebDriverSession.prototype.execute` (BiDi), both wrapped, so no patch;
@@ -896,7 +901,7 @@ named.
   Firefox leaves them after a crash or kill, and only one Koi can listen).
   Testing traps: the `--marionette` harness marks the launch as
   automation (agent tabs are not installed; call `KoiAgentTabs.install()`
-  from the harness), blocks a runtime Marionette, orphans its own session
+  from the harness, with a function from a session to its agent's key), blocks a runtime Marionette, orphans its own session
   once the Remote Agent starts, and meets Koi's prompt on its own later
   connections, even after access is off (Firefox keeps routing them through
   WebDriver BiDi). Script the run in one harness call with chrome timers

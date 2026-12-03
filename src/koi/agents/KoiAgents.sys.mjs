@@ -39,9 +39,10 @@
  *     the connector drops it (30 idle minutes) or the user disconnects.
  *   - Steps: what the agent does, in words, and the moment it acts
  *     (KoiAgentSteps.sys.mjs).
- *   - Tabs: the agent works in a folder of its own, in the background, and
- *     sees only its tabs (KoiAgentTabs.sys.mjs). Allow agents off releases
- *     the folder into an ordinary one.
+ *   - Tabs: each agent works in a folder of its own, in the background, and
+ *     sees only its tabs (KoiAgentTabs.sys.mjs). Its connector gone a moment
+ *     after its session ended (GONE_MS; an idle drop keeps it), or Allow
+ *     agents off, releases its folders into ordinary ones.
  *
  * Windows listen on "koi-agents" (state changed) and answer the prompt
  * through window.gKoiAgents.ask(). */
@@ -51,6 +52,7 @@ import { KoiAgentOrigin } from "chrome://browser/content/koi-agents/KoiAgentOrig
 import { KoiAgentSteps } from "chrome://browser/content/koi-agents/KoiAgentSteps.sys.mjs";
 import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs";
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
+import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { RemoteAgent } from "chrome://remote/content/components/RemoteAgent.sys.mjs";
 import {
   ConnectionPrompt,
@@ -62,6 +64,11 @@ const SHOWN_PREF = "koi.agents.shown";
 const MARIONETTE_PORT_PREF = "marionette.port";
 const REMOTE_AGENT_PORT = 9222;
 const DENY_MS = 60 * 1000;
+// How long after an agent's session ends Koi looks for its connector: one
+// that quits drops the connection a moment before it exits.
+const GONE_MS = 5 * 1000;
+// Agents' colours: blue for the first, then Koi's folder colours in turn.
+const COLORS = ["cyan", "orange", "yellow", "pink", "green", "red"];
 
 // What an agent runs to reach Koi. The connector is pinned to the release
 // Koi was tested with, since a new one can rename or drop tools; bump it
@@ -117,7 +124,7 @@ const notify = () => Services.obs.notifyObservers(null, "koi-agents");
 // Read before Koi's own start, which would also set it.
 const LAUNCHED_FOR_AUTOMATION = RemoteControlServers.enabled;
 if (!LAUNCHED_FOR_AUTOMATION) {
-  KoiAgentTabs.install();
+  KoiAgentTabs.install(session => KoiAgents.agentOf(session)?.key ?? null);
   KoiAgentSteps.install();
 }
 
@@ -129,7 +136,7 @@ let queue = Promise.resolve();
 // the agents disconnected, which ask again, and when Don't Allow refused one.
 const askAgain = new Set();
 const deniedAt = new Map();
-// The agents let in, by key: {key, name}.
+// The agents let in, by key: {key, name, color}.
 const agents = new Map();
 // The origin Firefox passes to show() and keeps on the session it makes
 // (Session.sys.mjs) -> the key of the agent let in on it.
@@ -140,11 +147,15 @@ let untraced = 0;
 const sessions = () => RemoteAgent.webDriverBiDi?.sessions ?? [];
 
 // Lets an agent in on a session: its entry gets a name no other connected
-// agent has ("demo 2"), and its folder takes the name.
+// agent has ("demo 2"), its folders take the name, and tabs shared while no
+// agent was connected are its.
 function admit(asker, origin) {
   let agent = agents.get(asker.key);
   if (!agent) {
-    agent = { key: asker.key };
+    const color = agents.size
+      ? COLORS[(agents.size - 1) % COLORS.length]
+      : "blue";
+    agent = { key: asker.key, color };
     agents.set(agent.key, agent);
   }
   const taken = KoiAgents.agents
@@ -155,17 +166,40 @@ function admit(asker, origin) {
     agent.name = `${asker.name} ${n}`;
   }
   askers.set(origin, agent.key);
-  KoiAgentTabs.rename(agent.name);
+  KoiAgentTabs.rename(agent.key, agent.name, agent.color);
+  for (const tab of KoiAgentTabs.tabsOf("")) {
+    KoiAgentTabs.share(tab, agent.key);
+  }
   return ConnectionPromptResult.ALLOW;
 }
 
-RemoteControlServers.addListener(() => {
-  const { connected } = KoiAgents;
-  if (connected != !!connectedAt) {
-    connectedAt = connected ? Date.now() : 0;
+const isConnected = key => KoiAgents.agents.some(agent => agent.key == key);
+
+// An agent that never comes back: its connector quit (not an idle drop), or
+// it was untraced and cannot be recognised.
+async function releaseIfGone(key) {
+  if (!isConnected(key) && !(await KoiAgentOrigin.alive(key))) {
+    KoiAgentTabs.release(key);
+    notify();
   }
-  notify();
-});
+}
+
+// Firefox announces a session before WebDriverBiDi lists it
+// (WebDriverBiDi.sys.mjs createSession), so this looks a moment later.
+RemoteControlServers.addListener(() =>
+  Promise.resolve().then(() => {
+    const { connected } = KoiAgents;
+    if (connected != !!connectedAt) {
+      connectedAt = connected ? Date.now() : 0;
+    }
+    for (const key of agents.keys()) {
+      if (!isConnected(key) && KoiAgentTabs.tabsOf(key).length) {
+        setTimeout(() => releaseIfGone(key).catch(console.error), GONE_MS);
+      }
+    }
+    notify();
+  })
+);
 
 const firefoxShow = ConnectionPrompt.show;
 ConnectionPrompt.show = async function (origin = {}) {
@@ -356,11 +390,11 @@ export const KoiAgents = {
   /**
    * The agent a session belongs to.
    *
-   * @param {WebDriverSession} session
+   * @param {WebDriverSession} [session]
    * @returns {object|undefined}
    */
   agentOf(session) {
-    return agents.get(askers.get(session.origin));
+    return agents.get(askers.get(session?.origin));
   },
 
   /**

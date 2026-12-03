@@ -97,4 +97,15 @@ export const KoiAgentOrigin = {
       return null;
     }
   },
+
+  /**
+   * Whether an agent's connector still runs, so it can come back.
+   *
+   * @param {string} key An agent's key (lookup).
+   * @returns {Promise<boolean>} False for an untraced agent too.
+   */
+  async alive(key) {
+    const pid = key.match(/^pid:(\d+)$/)?.[1];
+    return !!pid && !!(await run(PS, "-o", "pid=", "-p", pid)).trim();
+  },
 };

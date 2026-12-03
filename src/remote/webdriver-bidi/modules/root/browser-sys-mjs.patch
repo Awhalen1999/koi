@@ -1,0 +1,14 @@
+diff --git a/remote/webdriver-bidi/modules/root/browser.sys.mjs b/remote/webdriver-bidi/modules/root/browser.sys.mjs
+index 8dc78914e15b27b8ab43a4d11e432e4bd3dea2bf..370b8ec7644a4252f635bf50a1f4681b8fc5c19f 100644
+--- a/remote/webdriver-bidi/modules/root/browser.sys.mjs
++++ b/remote/webdriver-bidi/modules/root/browser.sys.mjs
+@@ -193,7 +193,8 @@ class BrowserModule extends RootBiDiModule {
+     }
+ 
+     // Close all open top-level browsing contexts by not prompting for beforeunload.
+-    for (const tab of lazy.TabManager.allTabs) {
++    // Koi: the session's.
++    for (const tab of lazy.TabManager.getTabsForSession(session)) {
+       lazy.TabManager.removeTab(tab, { skipPermitUnload: true });
+     }
+   }
