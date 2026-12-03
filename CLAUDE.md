@@ -276,7 +276,10 @@ update brings its linter's new rules with it, so lint after every bump.
   EnterprisePoliciesEnabled -bool true` and `AppUpdateURL
   http://127.0.0.1:8000/update.xml`, serve the newer build's `koi.mar` and an
   `update.xml` pointed at it with `python3 -m http.server`, and open About
-  Koi. Building the newer one means bumping `displayVersion` and putting it
+  Koi. After the restart, About Koi on the new version must say it is up to
+  date: offering itself again means the executable's build ID and
+  `update.xml`'s disagree (release.sh pins `MOZ_BUILD_DATE` for that), and
+  every installed copy would download it forever. Building the newer one means bumping `displayVersion` and putting it
   back. A file not signed with the update key fails as `failed: 19`
   (CERT_VERIFY_ERROR) in `~/Library/Caches/Koi/updates/…/last-update.log`.
 - `npm start` pipes through `scripts/koi-log.mjs`: red/yellow = chrome JS
@@ -365,7 +368,9 @@ first: the update deletes it. Wait for the baseline commit before touching
 7. Connect an agent once, in the VM: Agent Connect leans on Mozilla
    internals that KoiAgents.sys.mjs's header names.
 8. `npm run release` once and install it in the VM: release-only configure
-   options and Safe Browsing (misc.yaml) only show there.
+   options, Safe Browsing (misc.yaml) and the Mozilla update tooling
+   release.sh calls only show there (161 added an argument to
+   `make_full_update.sh`).
 
 ---
 

@@ -19,6 +19,11 @@ UPDATE="$PWD/dist/koi.mar"
 MANIFEST="$PWD/dist/update.xml"
 KEY=~/.koi-keys/mar/private_key.pem
 export KOI_RELEASE=1
+# One build ID for the whole run (build/variables.py). Unpinned, `mach
+# package` stamps application.ini later than the executable was built, the
+# app reports the executable's ID, and update.xml (read from application.ini)
+# then offers every installed copy its own build again, forever.
+export MOZ_BUILD_DATE=$(date +%Y%m%d%H%M%S)
 
 for f in ~/.koi-keys/safebrowsing.dat "$KEY"; do
   [ -f "$f" ] || { echo "Missing $f" >&2; exit 1; }
@@ -61,9 +66,10 @@ spctl -a -t open --context context:primary-signature -v "$DMG"
 
 # The update file is the same signed app in a MAR. signmar reads the key from
 # an NSS database, which takes it with a certificate, so a throwaway one wraps
-# it. Then it is checked against the certificate Koi's updater embeds.
+# it. Then it is checked against the certificate Koi's updater embeds. The
+# packager takes the app's lowercase name last.
 MAR=objdir-release/dist/host/bin/mar MOZ_PRODUCT_VERSION="$VERSION" MAR_CHANNEL_ID=release \
-  ./tools/update-packaging/make_full_update.sh -q "$TMP/koi.mar" "$TMP/dmg/Koi.app"
+  ./tools/update-packaging/make_full_update.sh -q "$TMP/koi.mar" "$TMP/dmg/Koi.app" koi
 BIN=objdir-release/dist/bin
 mkdir "$TMP/nss"
 "$BIN/certutil" -N -d "$TMP/nss" --empty-password
