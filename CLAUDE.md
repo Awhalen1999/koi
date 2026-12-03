@@ -81,7 +81,8 @@ moz.build in `src/koi/`; shared JS goes another way (below).
   koi-agents.js: three six-line copies still cost less than the
   indirection. The trigger is a helper worth sharing that is more than a
   few lines.
-- **`src/koi/about/` is the content-page dir**, with rules no chrome dir has:
+- **`src/koi/about/` is the content-page dir** (the profile pages are in
+  `src/koi/profiles/`), with rules no chrome dir has:
   its own `default-src chrome:` CSP, chrome:// assets (koi-theme.css
   included) reachable only because `content browser` is
   `contentaccessible=yes`, and `light-dark()` following the *chrome* scheme
@@ -987,8 +988,10 @@ named.
   profiles. KoiProfiles.sys.mjs bends SelectableProfileService by wrapping
   it, not patching it: the startup chooser stays off. With two profiles or
   more, the tab row ends in the profile's pill, which opens Koi's
-  switcher. Firefox's app menu and account menu rows are hidden; a private
-  window never moves its tabs to another profile.
+  switcher. Koi's Edit Profile page, which offers the user's Chrome
+  pictures, takes Firefox's place under Firefox's URLs (jar.inc.mn's
+  overrides). Firefox's app menu and account menu rows are hidden; a
+  private window never moves its tabs to another profile.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.

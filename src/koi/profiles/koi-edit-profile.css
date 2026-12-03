@@ -1,0 +1,197 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* about:editprofile and about:newprofile (koi-edit-profile.html), on
+ * koi-theme.css's tokens: the solid, with no glow, and one narrow column. */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--koi-solid);
+  color: var(--koi-fg);
+  font: var(--koi-text-13) / var(--koi-line-13) var(--koi-font-sans);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+  padding: var(--koi-space-32) 0;
+
+  /* Until the profile arrives. */
+  &[hidden] {
+    display: none;
+  }
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--koi-accent);
+  outline-offset: 2px;
+}
+
+/* A photo, or Firefox's glyph, which takes its colours from here
+ * (context-fill, context-stroke), as in the tab row's pill. */
+.picture,
+.pick img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.picture {
+  width: 64px;
+  height: 64px;
+  -moz-context-properties: fill, stroke;
+  fill: var(--koi-fill-hover);
+  stroke: var(--koi-fg);
+}
+
+h1 {
+  margin: var(--koi-space-12) 0 var(--koi-space-4);
+  font-size: var(--koi-text-24);
+  line-height: 30px;
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0 0 18px;
+  color: var(--koi-fg-2);
+  text-align: center;
+}
+
+.field {
+  display: block;
+  align-self: stretch;
+  margin-bottom: 14px;
+}
+
+.label {
+  display: block;
+  margin: 0 0 var(--koi-space-8) 2px;
+  color: var(--koi-fg-3);
+  font-size: var(--koi-text-12);
+  line-height: var(--koi-line-12);
+  font-weight: 600;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--koi-tile-small);
+  padding: 0 var(--koi-inset);
+  border: 0;
+  border-radius: var(--koi-radius-pill);
+  background: var(--koi-fill-lift);
+  box-shadow: inset 0 0 0 0.5px var(--koi-rule);
+  color: inherit;
+  font: inherit;
+}
+
+.error,
+.note {
+  display: block;
+  margin: var(--koi-space-8) 0 0 2px;
+  font-size: var(--koi-text-11);
+  line-height: 14px;
+}
+
+.error {
+  color: var(--koi-danger);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.note {
+  color: var(--koi-fg-3);
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--koi-space-12);
+  padding-left: 2px;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--koi-space-6);
+  width: 60px;
+  color: var(--koi-fg-2);
+  font-size: var(--koi-text-11);
+  line-height: 14px;
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &.on {
+    color: var(--koi-fg);
+  }
+
+  & img,
+  & .add {
+    width: var(--koi-tile);
+    height: var(--koi-tile);
+  }
+
+  &.on img {
+    box-shadow:
+      0 0 0 2px var(--koi-solid),
+      0 0 0 4px var(--koi-fg);
+  }
+}
+
+.add {
+  border-radius: 50%;
+  background:
+    url("chrome://browser/content/koi-icons/plus.svg") center / var(--koi-icon-16) no-repeat,
+    var(--koi-fill-lift);
+  -moz-context-properties: fill;
+  fill: var(--koi-fg-2);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--koi-space-8);
+  align-self: stretch;
+  margin-top: 10px;
+
+  & button {
+    height: var(--koi-tile-small);
+    border-radius: var(--koi-radius-pill);
+    font-weight: 500;
+  }
+
+  & .delete {
+    background: var(--koi-fill-lift);
+    color: var(--koi-danger);
+
+    &:hover {
+      background: var(--koi-fill-hover);
+    }
+  }
+
+  & .done {
+    background: var(--koi-fg);
+    color: var(--koi-solid);
+    font-weight: 600;
+  }
+}

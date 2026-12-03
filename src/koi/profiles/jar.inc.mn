@@ -8,3 +8,13 @@
         content/browser/koi-profiles/koi-profiles.css           (../../koi/profiles/koi-profiles.css)
         content/browser/koi-profiles/koi-profiles.js            (../../koi/profiles/koi-profiles.js)
         content/browser/koi-profiles/KoiProfiles.sys.mjs        (../../koi/profiles/KoiProfiles.sys.mjs)
+        content/browser/koi-profiles/KoiProfilesPage.sys.mjs    (../../koi/profiles/KoiProfilesPage.sys.mjs)
+        content/browser/koi-profiles/koi-edit-profile.css       (../../koi/profiles/koi-edit-profile.css)
+        content/browser/koi-profiles/koi-edit-profile.html      (../../koi/profiles/koi-edit-profile.html)
+        content/browser/koi-profiles/koi-edit-profile.js        (../../koi/profiles/koi-edit-profile.js)
+
+# Koi's page in place of Firefox's, under Firefox's URL: about:editprofile and
+# about:newprofile keep their flags and their messages (AboutRedirector.cpp,
+# RemotePageAccessManager.sys.mjs).
+% override chrome://browser/content/profiles/edit-profile.html chrome://browser/content/koi-profiles/koi-edit-profile.html
+% override chrome://browser/content/profiles/new-profile.html chrome://browser/content/koi-profiles/koi-edit-profile.html

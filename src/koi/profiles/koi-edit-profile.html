@@ -1,0 +1,61 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<!-- about:editprofile and about:newprofile, in place of Firefox's pages
+   - (jar.inc.mn's overrides). -->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome:; object-src 'none'; img-src blob: chrome:"
+    />
+    <title>Edit Profile</title>
+    <link id="favicon" rel="icon" />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/koi-styles/koi-theme.css"
+    />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/koi-profiles/koi-edit-profile.css"
+    />
+    <script
+      defer
+      src="chrome://browser/content/koi-profiles/koi-edit-profile.js"
+    ></script>
+  </head>
+
+  <body>
+    <main id="page" hidden>
+      <img id="picture" class="picture" alt="" />
+      <h1 id="title"></h1>
+      <p class="sub">Its own logins, history and tabs.</p>
+
+      <label class="field">
+        <span class="label">Name</span>
+        <input id="name" type="text" autocomplete="off" spellcheck="false" />
+        <span id="error" class="error"></span>
+      </label>
+
+      <div class="field">
+        <span class="label">Picture</span>
+        <div id="pictures" class="pictures">
+          <button id="choose" class="pick">
+            <span class="add"></span>Choose…
+          </button>
+        </div>
+        <p id="note" class="note" hidden>From your Chrome profiles</p>
+        <input id="file" type="file" accept="image/*" hidden />
+      </div>
+
+      <div class="actions">
+        <button id="delete" class="delete">Delete Profile</button>
+        <button id="done" class="done">Done</button>
+      </div>
+    </main>
+  </body>
+</html>

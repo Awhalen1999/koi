@@ -8,11 +8,13 @@
  * database and badges the Dock, and the menu bar's Profiles menu is
  * Firefox's. This module bends SPS to Koi once per process by wrapping its
  * exported instance, not by patching it, and reads the group for Koi's
- * pill and switcher:
+ * pill, switcher and pages:
  *
  *   - The startup chooser stays off. Firefox turns it on when the second
  *     profile is created (bug 1933911); in Koi, a single-profile user's
  *     start does not change.
+ *   - Koi's profile page gets the user's Chrome pictures through an actor
+ *     (KoiProfilesPage.sys.mjs).
  *   - A profile's picture is the file Firefox keeps for a custom one, read
  *     by URL (a blob URL per read would leak), or Firefox's glyph, which
  *     takes its colours from the page (context-fill, context-stroke). */
@@ -23,6 +25,14 @@ const setShowSelector = SelectableProfileService.setShowProfileSelectorWindow;
 SelectableProfileService.setShowProfileSelectorWindow = function (show) {
   return show ? Promise.resolve() : setShowSelector.call(this, show);
 };
+
+const PAGE = "chrome://browser/content/koi-profiles/KoiProfilesPage.sys.mjs";
+ChromeUtils.registerWindowActor("KoiProfilesPage", {
+  parent: { esModuleURI: PAGE },
+  child: { esModuleURI: PAGE, events: { DOMDocElementInserted: {} } },
+  matches: ["about:editprofile", "about:newprofile"],
+  remoteTypes: ["privilegedabout"],
+});
 
 function picture(profile) {
   const path = profile.getAvatarPath(48);
