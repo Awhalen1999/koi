@@ -2,19 +2,21 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* Koi's profile page (koi-edit-profile.html) offers the picture of each of
- * the user's Chrome profiles. The page runs in the privileged about process,
- * which cannot read Chrome's folder, so this actor hands it
- * KoiChromePictures(): the parent reads the pictures, the child passes them
- * on. Everything else the page does goes through Firefox's own messages
- * (ProfilesParent.sys.mjs). Registered by KoiProfiles.sys.mjs for
- * about:editprofile and about:newprofile. */
+/* Koi's profile page (koi-edit-profile.html) needs two things Firefox's
+ * messages (ProfilesParent.sys.mjs) don't carry: the picture of each of the
+ * user's Chrome profiles, and the profile's colour. The page runs in the
+ * privileged about process, which can reach neither Chrome's folder nor
+ * KoiProfiles, so this actor hands it functions that ask the parent.
+ * Registered by KoiProfiles.sys.mjs for about:editprofile and
+ * about:newprofile. */
 
-// Parent-only, loaded on first use: the child never needs it.
+// Parent-only, loaded on first use: KoiProfiles's setup must not run in the
+// page's process.
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ChromeMigrationUtils:
     "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs",
+  KoiProfiles: "chrome://browser/content/koi-profiles/KoiProfiles.sys.mjs",
 });
 
 // Local State names the file of a signed-in profile's Google picture; older
@@ -56,6 +58,8 @@ async function chromePictures() {
 // What the page can call, by name; each runs in the parent.
 const FUNCTIONS = {
   KoiChromePictures: chromePictures,
+  KoiProfileColors: () => lazy.KoiProfiles.colors(),
+  KoiSetProfileColor: name => lazy.KoiProfiles.setColor(name),
 };
 
 /** Runs the page's functions in the parent process. */

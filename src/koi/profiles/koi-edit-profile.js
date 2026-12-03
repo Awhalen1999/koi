@@ -8,10 +8,11 @@
  * soon as it is picked. A picked picture becomes the profile's own copy, so
  * a Chrome picture counts as a profile's while the bytes match: it shows as
  * picked, and a new profile starts with the first one no other profile has.
- * Firefox redraws the Dock badge itself (SelectableProfileService's
- * updateProfile). ProfilesChild exports the RPM functions and
- * KoiProfilesPage.sys.mjs KoiChromePictures, both before this runs. */
-/* global RPMSendQuery, RPMSendAsyncMessage, KoiChromePictures */
+ * The colour works the same way. Firefox redraws the Dock badge itself
+ * (SelectableProfileService's updateProfile). ProfilesChild exports the RPM
+ * functions and KoiProfilesPage.sys.mjs the Koi ones, both before this runs. */
+/* global RPMSendQuery, RPMSendAsyncMessage, KoiChromePictures,
+   KoiProfileColors, KoiSetProfileColor */
 
 const NEW = document.documentURI.startsWith("about:newprofile");
 // The new-profile page deletes without asking, so Firefox sends an older
@@ -24,6 +25,7 @@ const PICTURE_SIZE = 256;
 
 const $ = id => document.getElementById(id);
 const picks = new Map(); // a Chrome picture's button: its bytes
+const swatches = new Map(); // a colour's name, or null for None: its button
 
 const bytesOf = async file => new Uint8Array(await file.arrayBuffer());
 const same = (a, b) => a.length == b.length && a.every((x, i) => x == b[i]);
@@ -110,6 +112,43 @@ function addChromePictures(pictures) {
   markPicked();
 }
 
+function showColor(name) {
+  for (const [swatch, button] of swatches) {
+    button.classList.toggle("on", swatch == name);
+    button.setAttribute("aria-pressed", swatch == name);
+  }
+  if (name) {
+    $("page").dataset.color = name;
+    $("page").style.setProperty(
+      "--koi-profile-color",
+      `var(--koi-folder-${name})`
+    );
+  } else {
+    delete $("page").dataset.color;
+  }
+}
+
+function setColor(name) {
+  showColor(name);
+  return KoiSetProfileColor(name);
+}
+
+function addColors({ names, current }) {
+  for (const name of [null, ...names]) {
+    const button = document.createElement("button");
+    button.className = name ? "swatch" : "swatch none";
+    button.title = name ? name[0].toUpperCase() + name.slice(1) : "None";
+    button.setAttribute("aria-label", button.title);
+    if (name) {
+      button.style.setProperty("--koi-swatch", `var(--koi-folder-${name})`);
+    }
+    button.addEventListener("click", () => setColor(name));
+    $("colors").append(button);
+    swatches.set(name, button);
+  }
+  showColor(current);
+}
+
 function nameProblem(name) {
   if (!name) {
     return "Enter a name";
@@ -141,6 +180,14 @@ async function init() {
     .filter(other => other.id != content.currentProfile.id)
     .map(other => other.name);
   show(content.currentProfile);
+  const colors = await KoiProfileColors();
+  addColors(colors);
+  if (NEW && !colors.current) {
+    const free = colors.names.find(name => !colors.taken.includes(name));
+    if (free) {
+      setColor(free);
+    }
+  }
   $("title").textContent = profile.name;
   $("name").value = profile.name;
   $("page").hidden = false;

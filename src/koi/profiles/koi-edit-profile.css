@@ -59,6 +59,12 @@ button {
   -moz-context-properties: fill, stroke;
   fill: var(--koi-fill-hover);
   stroke: var(--koi-fg);
+
+  /* In a coloured profile, the colour with Koi's dark ink, as the pill. */
+  [data-color] & {
+    fill: var(--koi-profile-color);
+    stroke: var(--koi-solid);
+  }
 }
 
 h1 {
@@ -165,6 +171,39 @@ input {
     var(--koi-fill-lift);
   -moz-context-properties: fill;
   fill: var(--koi-fg-2);
+}
+
+/* None, then Koi's folder colours (KoiProfiles.sys.mjs). */
+.colors {
+  display: flex;
+  gap: 10px;
+  padding-left: 2px;
+}
+
+.swatch {
+  width: var(--koi-icon-24);
+  height: var(--koi-icon-24);
+  border-radius: 50%;
+  background: var(--koi-swatch);
+
+  &.on {
+    box-shadow:
+      0 0 0 2px var(--koi-solid),
+      0 0 0 4px var(--koi-fg);
+  }
+}
+
+/* None is Koi's plain look: an empty ring. */
+.swatch.none {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--koi-fg-3);
+
+  &.on {
+    box-shadow:
+      inset 0 0 0 1.5px var(--koi-fg-3),
+      0 0 0 2px var(--koi-solid),
+      0 0 0 4px var(--koi-fg);
+  }
 }
 
 .actions {

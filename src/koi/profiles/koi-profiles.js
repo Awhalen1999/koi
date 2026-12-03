@@ -8,6 +8,8 @@
  *   - The switcher, from the panel kit: this profile at its head, the
  *     others as rows that bring their window forward or start them, then
  *     New Profile… and Edit Profile….
+ *   - The window tinted in the profile's colour, as a private window is in
+ *     violet. A private window stays violet: privacy outranks the profile.
  *   - A private window never sends its tabs to another profile. */
 /* global MozXULElement, delayedStartupPromise, gProfiles, PrivateBrowsingUtils, switchToTabHavingURI */
 
@@ -52,11 +54,21 @@
       .querySelector("#TabsToolbar > .private-browsing-indicator-with-label")
       .after(pill);
 
+    const color = (element, profile) => {
+      element.toggleAttribute("koi-profile-color", !!profile?.color);
+      element.style.setProperty(
+        "--koi-profile-color",
+        profile?.color ? `var(--koi-folder-${profile.color})` : ""
+      );
+    };
+    const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
+
     const row = profile => {
       const button = document.createXULElement("toolbarbutton");
       button.className = "subviewbutton koi-profiles-other";
       button.setAttribute("label", profile.name);
       button.setAttribute("image", profile.picture);
+      color(button, profile);
       button.addEventListener("command", () => {
         panel.hidePopup();
         KoiProfiles.launch(profile.id);
@@ -73,6 +85,9 @@
         return;
       }
       const current = profiles.find(profile => profile.current);
+      if (!isPrivate) {
+        color(document.documentElement, current);
+      }
       pill.hidden = !current || profiles.length < 2;
       if (pill.hidden) {
         panel.hidePopup();
@@ -80,6 +95,8 @@
       }
       pill.setAttribute("label", current.name);
       pill.setAttribute("image", current.picture);
+      color(pill, current);
+      color(picture, current);
       picture.src = current.picture;
       title.textContent = current.name;
       const windows = [...Services.wm.getEnumerator("navigator:browser")]

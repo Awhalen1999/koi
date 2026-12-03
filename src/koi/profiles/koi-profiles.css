@@ -17,6 +17,13 @@
   display: none !important;
 }
 
+/* A coloured profile (koi-profile-color, set with its --koi-profile-color by
+ * koi-profiles.js) tints its windows by the private window's recipe
+ * (koi-theme.css). A private window never gets the attribute. */
+:root[koi-profile-color] {
+  --koi-window-tint: oklch(from var(--koi-profile-color) 0.2 0.06 h);
+}
+
 /* A picture is round. Firefox's glyph pictures draw their disk in
  * context-fill and the glyph in context-stroke. */
 #koi-profiles-pill > .toolbarbutton-icon,
@@ -63,6 +70,27 @@
   &[hidden] {
     display: none;
   }
+}
+
+/* A coloured profile's pill is Koi's coloured label (the agent's label):
+ * the colour as a film behind its own ink. */
+#koi-profiles-pill[koi-profile-color] {
+  background-color: color-mix(in srgb, var(--koi-profile-color) var(--koi-tint), transparent);
+  color: var(--koi-profile-color);
+
+  &:hover,
+  &[open] {
+    background-color: color-mix(in srgb, var(--koi-profile-color) var(--koi-tint-strong), transparent);
+  }
+}
+
+/* A glyph picture takes its profile's colour, with Koi's dark ink on it, as
+ * Firefox draws it in the Dock and the menu bar. */
+#koi-profiles-pill[koi-profile-color] > .toolbarbutton-icon,
+.koi-profiles-picture[koi-profile-color],
+.koi-profiles-other[koi-profile-color] > .toolbarbutton-icon {
+  fill: var(--koi-profile-color);
+  stroke: var(--koi-solid);
 }
 
 /* The switcher ------------------------------------------------------------ */

@@ -972,8 +972,8 @@ named.
   `about:crashes` are compiled out (`#ifdef MOZ_NORMANDY` /
   `MOZ_CRASHREPORTER`); hiding a page that exists would need a C++ flag, so
   nothing is hidden.
-- **Private windows are violet**, the chrome's one colour besides the
-  accent (`--koi-private`), so one is never mistaken for a normal window:
+- **Private windows are violet** (`--koi-private`), a colour no profile
+  takes, so one is never mistaken for a normal window:
   the window takes the glass recipe in violet, the whole window at the
   normal strengths, so it reads as well as a normal one (koi-shell.css),
   the tab row ends in a violet "Private" pill (koi-chrome.css), and every
@@ -990,8 +990,11 @@ named.
   more, the tab row ends in the profile's pill, which opens Koi's
   switcher. Koi's Edit Profile page, which offers the user's Chrome
   pictures, takes Firefox's place under Firefox's URLs (jar.inc.mn's
-  overrides). Firefox's app menu and account menu rows are hidden; a
-  private window never moves its tabs to another profile.
+  overrides). A profile's colour (a folder colour; not purple or gray,
+  which read as private) tints its windows by the private recipe and lives
+  in its theme fields, so Firefox's Dock badge draws it too. Firefox's app
+  menu and account menu rows are hidden; a private window never moves its
+  tabs to another profile.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.
