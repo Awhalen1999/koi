@@ -1,0 +1,27 @@
+diff --git a/remote/shared/TabManager.sys.mjs b/remote/shared/TabManager.sys.mjs
+index 060f1acf3d5a6b33bf9476f8565bf9cb2f28ec4d..5ffc00e8d6eff126775021013583a6f17d23f56a 100644
+--- a/remote/shared/TabManager.sys.mjs
++++ b/remote/shared/TabManager.sys.mjs
+@@ -214,6 +214,22 @@ class TabManagerClass {
+     return tab.linkedBrowser.documentGlobal;
+   }
+ 
++  // Koi: whether a WebDriver session may reach a tab (null: a browsing
++  // context in no tab): get its events, handle its dialogs, address it by
++  // handle and keep its network data. Koi narrows it by replacing this.
++  isTabForSession(_tab, _session) {
++    return true;
++  }
++
++  // Koi: isTabForSession for a browsing context, by its tab.
++  isBrowsingContextForSession(browsingContext, session) {
++    const browser = browsingContext?.top.embedderElement;
++    const tab =
++      browser &&
++      this.getTabBrowser(browser.documentGlobal)?.getTabForBrowser(browser);
++    return this.isTabForSession(tab ?? null, session);
++  }
++
+   /**
+    * Check if the given argument is a valid canonical browsing context and was not
+    * discarded.

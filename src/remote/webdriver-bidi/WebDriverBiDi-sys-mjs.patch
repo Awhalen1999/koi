@@ -1,0 +1,14 @@
+diff --git a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
+index 60e0e648ba168639e2468107d99092712aa6cb5c..0ab08d4e67be4208781d9129e4ebb90a8ed5419c 100644
+--- a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
++++ b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
+@@ -169,7 +169,8 @@ export class WebDriverBiDi {
+ 
+     if (this.#session.bidi) {
+       this.#userPromptHandlerManager = new lazy.UserPromptHandlerManager(
+-        this.#session.userPromptHandler
++        this.#session.userPromptHandler,
++        this.#session
+       );
+ 
+       // Creating a WebDriver BiDi session too early can cause issues with

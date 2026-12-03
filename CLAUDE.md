@@ -859,7 +859,9 @@ named.
   pinned-last folder with new tabs placed before it was built and taken out:
   simpler to let it sit like any folder. Firefox's
   remote code is bent through its exported objects (TabManager,
-  windowManager, browser.Context), no patch. **What it does is shown**
+  windowManager, browser.Context), and one hook patched into it
+  (`TabManager.isTabForSession`, src/remote/): **the agent reaches only its
+  folder**, as KoiAgentTabs.sys.mjs's header details. **What it does is shown**
   (KoiAgentSteps.sys.mjs): every command passes through
   `GeckoDriver.prototype.getCommandHandler` (Marionette) or
   `WebDriverSession.prototype.execute` (BiDi), both wrapped, so no patch;
@@ -889,7 +891,7 @@ named.
   agent tab, where Firefox would bring them forward. On start, Koi deletes
   every connector port file but its own (`~/.firefox-devtools-mcp/instances`;
   Firefox leaves them after a crash or kill, and only one Koi can listen).
-  A workspace, not a lock: a tab's handle still reaches it. Testing traps: the `--marionette` harness marks the launch as
+  Testing traps: the `--marionette` harness marks the launch as
   automation (agent tabs are not installed; call `KoiAgentTabs.install()`
   from the harness), blocks a runtime Marionette, orphans its own session
   once the Remote Agent starts, and meets Koi's prompt on its own later

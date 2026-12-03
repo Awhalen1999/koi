@@ -16,10 +16,13 @@
  * the last session is an ordinary one too.
  *
  * Firefox's remote code reaches tabs through a few exported objects, which
- * Koi bends here with no patch:
+ * Koi bends here:
  *   - TabManager.allTabs (TabManager.sys.mjs) is what the agent lists
- *     (WebDriver:GetWindowHandles, browsingContext.getTree) and what BiDi
- *     events are gathered from, so it holds the folder's tabs only.
+ *     (WebDriver:GetWindowHandles, browsingContext.getTree), so it holds the
+ *     folder's tabs only.
+ *   - TabManager.isTabForSession, a hook Koi patches into Firefox
+ *     (src/remote/), says yes for the folder's tabs only: a session gets no
+ *     events, dialogs, handles or network data from the user's tabs.
  *   - browser.Context.switchToTab (marionette/browser.sys.mjs) with no index
  *     is how a new session takes "the current tab"; it takes an agent tab
  *     instead, opening one if the window has none.
@@ -34,9 +37,11 @@
  *     opens a tab in front or brings one forward, which with selection a
  *     no-op would wait forever, so create always asks for the background
  *     and activate is answered at once.
- * A workspace, not a lock: a tab's handle still reaches it. Install also
- * registers KoiAgentPage, the agent tabs' page helper (instant scrolling,
- * and the element an action touches).
+ *   - A cache bypass for the whole browser (network.setCacheBehavior with
+ *     no contexts) would reach every tab the user opens after it, so it
+ *     is refused: an agent bypasses the cache per tab.
+ * Install also registers KoiAgentPage, the agent tabs' page helper (instant
+ * scrolling, and the element an action touches).
  *
  * Installed by KoiAgents.sys.mjs, never when Koi was launched for
  * automation. koi-agents.js draws the folder's chip, menu and live dot. */
@@ -44,6 +49,7 @@
 import { BrowserWindowTracker } from "resource:///modules/BrowserWindowTracker.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { TabManager } from "chrome://remote/content/shared/TabManager.sys.mjs";
+import { error } from "chrome://remote/content/shared/webdriver/Errors.sys.mjs";
 import { WebDriverSession } from "chrome://remote/content/shared/webdriver/Session.sys.mjs";
 import { windowManager } from "chrome://remote/content/shared/WindowManager.sys.mjs";
 import { browser } from "chrome://remote/content/marionette/browser.sys.mjs";
@@ -162,6 +168,7 @@ export const KoiAgentTabs = {
     });
 
     Object.defineProperty(TabManager, "allTabs", { get: () => this.all });
+    TabManager.isTabForSession = tab => this.is(tab);
 
     const { addTab } = TabManager;
     TabManager.addTab = async function (options = {}) {
@@ -186,6 +193,15 @@ export const KoiAgentTabs = {
       }
       if (module == "browsingContext" && command == "create") {
         params = { ...params, background: true };
+      }
+      if (
+        module == "network" &&
+        command == "setCacheBehavior" &&
+        !params.contexts
+      ) {
+        return Promise.reject(
+          new error.UnsupportedOperationError("Koi bypasses the cache per tab")
+        );
       }
       return execute.call(this, module, command, params);
     };
