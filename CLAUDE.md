@@ -981,6 +981,12 @@ named.
   the page still loads in the privileged about process, where
   `RPMIsWindowPrivate()` lets it say "This isn't a private window" when
   opened elsewhere.
+- **Profiles, Chrome's way** (2026-12-03; src/koi/profiles/): each profile
+  is its own copy of Koi with its own Dock tile, on Firefox's selectable
+  profiles. KoiProfiles.sys.mjs bends SelectableProfileService by wrapping
+  it, not patching it: the startup chooser stays off. Firefox's app menu
+  and account menu rows are hidden; a private window never moves its tabs
+  to another profile.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.
@@ -1100,7 +1106,7 @@ named.
   names Mozilla's service.
 - **What is switched off** (`prefs/firefox/`): split view and vertical tabs
   locked off, the trust panel off, the "Firefox Suggest" label, trending
-  searches, the auto-opening downloads panel, CFR, UITour, profiles, every
+  searches, the auto-opening downloads panel, CFR, UITour, every
   AI feature and Nimbus rollouts (2026-11-28, telemetry.yaml: with studies
   already off, Koi changes only with a release). Firefox's tab hover
   previews stay, on trial.

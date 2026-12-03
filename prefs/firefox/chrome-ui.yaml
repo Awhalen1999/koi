@@ -66,10 +66,6 @@
 - name: browser.download.alwaysOpenPanel
   value: false
 
-# Firefox's profile switcher (an app menu row, a menu-bar Profiles menu).
-- name: browser.profiles.enabled
-  value: false
-
 # The downloads button stays in row one rather than appearing with the first
 # download; a control arriving mid-session is a thing popping up.
 - name: browser.download.autohideButton

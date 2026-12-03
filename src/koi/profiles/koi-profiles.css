@@ -1,0 +1,16 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Profiles (koi-profiles.js). */
+
+/* Firefox's profile entries in the app menu and the account menu: the pill
+ * is Koi's way in. The menu bar's Profiles menu stays. Firefox toggles
+ * [hidden] on these itself, hence the importance. */
+#appMenu-profiles-button,
+#appMenu-create-profile-button,
+#PanelUI-fxa-menu-profiles-header-label,
+#PanelUI-fxa-menu-profile-buttons,
+#PanelUI-fxa-menu-profiles-separator {
+  display: none !important;
+}

@@ -1,0 +1,10 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Included through koi-assets.jar.inc.mn into browser/base/jar.mn, so source
+# paths are relative to browser/base/. Rules: src/koi/common/jar.inc.mn.
+
+        content/browser/koi-profiles/koi-profiles.css           (../../koi/profiles/koi-profiles.css)
+        content/browser/koi-profiles/koi-profiles.js            (../../koi/profiles/koi-profiles.js)
+        content/browser/koi-profiles/KoiProfiles.sys.mjs        (../../koi/profiles/KoiProfiles.sys.mjs)
