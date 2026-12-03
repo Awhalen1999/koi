@@ -12,7 +12,7 @@
  *
  *   - The startup chooser stays off. Firefox turns it on when the second
  *     profile is created (bug 1933911); in Koi, a single-profile user's
- *     start does not change.
+ *     start does not change, and only Koi's own switch may turn it on.
  *   - Koi's profile page gets the user's Chrome pictures through an actor
  *     (KoiProfilesPage.sys.mjs).
  *   - A profile's picture is the file Firefox keeps for a custom one, read
@@ -33,6 +33,8 @@ const THEME_PREFIX = "koi-";
 // "None": Firefox's default theme, as a new profile has it.
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 
+// Firefox's own setter: Koi's chooser switch is the one caller allowed to
+// turn the chooser on.
 const setShowSelector = SelectableProfileService.setShowProfileSelectorWindow;
 SelectableProfileService.setShowProfileSelectorWindow = function (show) {
   return show ? Promise.resolve() : setShowSelector.call(this, show);
@@ -131,6 +133,16 @@ export const KoiProfiles = {
       };
     }
     await SelectableProfileService.currentProfile.setThemeAsync(theme);
+  },
+
+  /**
+   * Turns the startup chooser on or off: the Choose a Profile window's
+   * switch (koi-choose-profile.mjs).
+   *
+   * @param {boolean} show
+   */
+  setChooserAtStartup(show) {
+    return setShowSelector.call(SelectableProfileService, show);
   },
 
   /**

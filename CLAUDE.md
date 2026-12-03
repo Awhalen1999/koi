@@ -986,15 +986,16 @@ named.
 - **Profiles, Chrome's way** (2026-12-03; src/koi/profiles/): each profile
   is its own copy of Koi with its own Dock tile, on Firefox's selectable
   profiles. KoiProfiles.sys.mjs bends SelectableProfileService by wrapping
-  it, not patching it: the startup chooser stays off. With two profiles or
-  more, the tab row ends in the profile's pill, which opens Koi's
-  switcher. Koi's Edit Profile page, which offers the user's Chrome
-  pictures, takes Firefox's place under Firefox's URLs (jar.inc.mn's
-  overrides). A profile's colour (a folder colour; not purple or gray,
-  which read as private) tints its windows by the private recipe and lives
-  in its theme fields, so Firefox's Dock badge draws it too. Firefox's app
-  menu and account menu rows are hidden; a private window never moves its
-  tabs to another profile.
+  it, not patching it: the startup chooser stays off until the switch in
+  Koi's Choose a Profile window turns it on. With two profiles or more,
+  the tab row ends in the profile's pill, which opens Koi's switcher.
+  Koi's Edit Profile page, which offers the user's Chrome pictures, and
+  its Choose a Profile window take Firefox's place under Firefox's URLs
+  (jar.inc.mn's overrides). A profile's colour (a folder colour; not
+  purple or gray, which read as private) tints its windows by the private
+  recipe and lives in its theme fields, so Firefox's Dock badge draws it
+  too. Firefox's app menu and account menu rows are hidden; a private
+  window never moves its tabs to another profile.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.
