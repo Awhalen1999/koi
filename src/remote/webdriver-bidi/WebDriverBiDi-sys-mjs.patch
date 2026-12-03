@@ -1,8 +1,17 @@
 diff --git a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
-index 60e0e648ba168639e2468107d99092712aa6cb5c..0ab08d4e67be4208781d9129e4ebb90a8ed5419c 100644
+index 60e0e648ba168639e2468107d99092712aa6cb5c..2ab982829bd128d8138008dd83cf5e0fc2c490ba 100644
 --- a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
 +++ b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
-@@ -169,7 +169,8 @@ export class WebDriverBiDi {
+@@ -12,6 +12,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
+   ConnectionPromptResult:
+     "chrome://remote/content/shared/webdriver/ConnectionPrompt.sys.mjs",
+   error: "chrome://remote/content/shared/webdriver/Errors.sys.mjs",
++  hasActiveWebDriverSession:
++    "chrome://remote/content/shared/webdriver/Session.sys.mjs",
+   Log: "chrome://remote/content/shared/Log.sys.mjs",
+   RecommendedPreferences:
+     "chrome://remote/content/shared/RecommendedPreferences.sys.mjs",
+@@ -169,7 +171,8 @@ export class WebDriverBiDi {
  
      if (this.#session.bidi) {
        this.#userPromptHandlerManager = new lazy.UserPromptHandlerManager(
@@ -12,3 +21,24 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..0ab08d4e67be4208781d9129e4ebb90a
        );
  
        // Creating a WebDriver BiDi session too early can cause issues with
+@@ -202,15 +205,17 @@ export class WebDriverBiDi {
+       lazy.logger.debug(`Unregistered session handler: ${this.#session.path}`);
+     }
+ 
+-    // For multiple session check first if the last session was closed.
+-    lazy.cleanupCacheBypassState();
+-
+     if (this.#userPromptHandlerManager) {
+       this.#userPromptHandlerManager.destroy();
+     }
+ 
+     this.#session.destroy();
+     this.#session = null;
++
++    // Koi: only after the last session.
++    if (!lazy.hasActiveWebDriverSession()) {
++      lazy.cleanupCacheBypassState();
++    }
+   }
+ 
+   /**

@@ -1,8 +1,42 @@
 diff --git a/remote/marionette/driver.sys.mjs b/remote/marionette/driver.sys.mjs
-index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..f8158cccf938abd4417b5f4c387616fcab7b8b3c 100644
+index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..29135e4ffb65b80a890ef6c0986578541ca2163b 100644
 --- a/remote/marionette/driver.sys.mjs
 +++ b/remote/marionette/driver.sys.mjs
-@@ -4451,6 +4451,15 @@ export class GeckoDriver {
+@@ -320,7 +320,9 @@ class ActionsHelper {
+   }
+ 
+   #getActor(browsingContext) {
+-    return lazy.getMarionetteCommandsActorProxy(() => browsingContext);
++    return lazy.getMarionetteCommandsActorProxy(() => browsingContext, {
++      session: this.#driver.currentSession,
++    });
+   }
+ }
+ 
+@@ -863,11 +865,11 @@ export class GeckoDriver {
+ 
+     // Always unregister actors after all other observers
+     // and listeners have been removed.
+-    lazy.unregisterCommandsActor();
++    lazy.unregisterCommandsActor(this.currentSession);
+     // MarionetteEvents actors are only disabled to avoid IPC errors if there are
+     // in flight events being forwarded from the content process to the parent
+     // process.
+-    lazy.disableEventsActor();
++    lazy.disableEventsActor(this.currentSession);
+ 
+     if (lazy.RemoteAgent.webDriverBiDi) {
+       lazy.RemoteAgent.webDriverBiDi.deleteSession();
+@@ -2756,7 +2758,7 @@ export class GeckoDriver {
+       }
+ 
+       lazy.registerCommandsActor(this.currentSession);
+-      lazy.enableEventsActor();
++      lazy.enableEventsActor(this.currentSession);
+ 
+       Services.obs.addObserver(this.#observer, TOPIC_BROWSER_READY);
+     } catch (e) {
+@@ -4451,6 +4453,15 @@ export class GeckoDriver {
        const tabBrowser = lazy.TabManager.getTabBrowser(win);
        if (tabBrowser && tabBrowser.tabs) {
          for (let i = 0; i < tabBrowser.tabs.length; ++i) {
@@ -18,7 +52,16 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..f8158cccf938abd4417b5f4c387616fc
            let contentBrowser = lazy.TabManager.getBrowserForTab(
              tabBrowser.tabs[i]
            );
-@@ -4527,6 +4536,16 @@ export class GeckoDriver {
+@@ -4486,7 +4497,7 @@ export class GeckoDriver {
+ 
+     return lazy.getMarionetteCommandsActorProxy(
+       () => this.getBrowsingContext(options),
+-      { skipPrivilegeCheck }
++      { session: this.currentSession, skipPrivilegeCheck }
+     );
+   }
+ 
+@@ -4527,6 +4538,16 @@ export class GeckoDriver {
    #handleOpenModalDialog(_eventName, data) {
      const { contentBrowser, prompt } = data;
  

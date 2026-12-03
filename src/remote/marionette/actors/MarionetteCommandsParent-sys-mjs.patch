@@ -1,0 +1,76 @@
+diff --git a/remote/marionette/actors/MarionetteCommandsParent.sys.mjs b/remote/marionette/actors/MarionetteCommandsParent.sys.mjs
+index b609d8c42b925faaa0d71a92c36aaf6b6a36df3c..335f1758eb878bcb0b770ed59b3fa270657c22cb 100644
+--- a/remote/marionette/actors/MarionetteCommandsParent.sys.mjs
++++ b/remote/marionette/actors/MarionetteCommandsParent.sys.mjs
+@@ -20,9 +20,13 @@ ChromeUtils.defineLazyGetter(lazy, "logger", () =>
+   lazy.Log.get(lazy.Log.TYPES.MARIONETTE)
+ );
+ 
+-// Because Marionette supports a single session only we store it globally
+-// so that the parent actor can access it.
++// Koi: several sessions share the actor, each with its own element
++// references. The proxy stores the session of the command it forwards here,
++// and sendQuery reads it before its first await.
+ let webDriverSession = null;
++// Koi: the sessions using the actor, registered for the first and
++// unregistered after the last.
++const webDriverSessions = new Set();
+ 
+ export class MarionetteCommandsParent extends JSWindowActorParent {
+   #deferredDialogOpened;
+@@ -387,6 +391,8 @@ export class MarionetteCommandsParent extends JSWindowActorParent {
+  *     A function that returns the reference to the browsing context for which
+  *     the query should run.
+  * @param {object=} options
++ * @param {WebDriverSession} options.session
++ *     (Koi) The session the command runs for.
+  * @param {boolean=} options.skipPrivilegeCheck
+  *     If true, the command is allowed to be forwarded to a privileged content
+  *     browsing context even without system access. Defaults to false, which
+@@ -403,7 +409,7 @@ export function getMarionetteCommandsActorProxy(
+   browsingContextFn,
+   options = {}
+ ) {
+-  const { skipPrivilegeCheck = false } = options;
++  const { session, skipPrivilegeCheck = false } = options;
+ 
+   const MAX_ATTEMPTS = 10;
+ 
+@@ -468,6 +474,7 @@ export function getMarionetteCommandsActorProxy(
+                   "MarionetteCommands"
+                 );
+ 
++              webDriverSession = session;
+               const result = await actor[methodName](...args);
+               return result;
+             } catch (e) {
+@@ -515,6 +522,11 @@ export function getMarionetteCommandsActorProxy(
+  *     The current WebDriver session.
+  */
+ export function registerCommandsActor(session) {
++  webDriverSessions.add(session);
++  if (webDriverSessions.size > 1) {
++    return;
++  }
++
+   try {
+     ChromeUtils.registerWindowActor("MarionetteCommands", {
+       parent: {
+@@ -537,11 +549,14 @@ export function registerCommandsActor(session) {
+       throw e;
+     }
+   }
+-
+-  webDriverSession = session;
+ }
+ 
+-export function unregisterCommandsActor() {
++export function unregisterCommandsActor(session) {
++  webDriverSessions.delete(session);
++  if (webDriverSessions.size) {
++    return;
++  }
++
+   webDriverSession = null;
+ 
+   ChromeUtils.unregisterWindowActor("MarionetteCommands");

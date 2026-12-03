@@ -1,0 +1,32 @@
+diff --git a/remote/shared/webdriver/Session.sys.mjs b/remote/shared/webdriver/Session.sys.mjs
+index 75d9a901fd530ca32c0c2484d3d3de7aed2efde8..ce090cffde95d7294bc0eb30efbb26c93acaf5c1 100644
+--- a/remote/shared/webdriver/Session.sys.mjs
++++ b/remote/shared/webdriver/Session.sys.mjs
+@@ -343,14 +343,23 @@ export class WebDriverSession {
+ 
+     // Stop the tracking of browsing contexts when no WebDriver
+     // session exists anymore.
+-    lazy.NavigableManager.stopTracking();
+-    lazy.windowManager.stopTracking();
++    // Koi: only then, as other sessions still use tracking and the actor.
++    if (!webDriverSessions.size) {
++      lazy.NavigableManager.stopTracking();
++      lazy.windowManager.stopTracking();
+ 
+-    lazy.unregisterProcessDataActor();
++      lazy.unregisterProcessDataActor();
++    }
+ 
+     this.#navigableSeenNodes = null;
+ 
+-    if (this.acceptInsecureCerts) {
++    // Koi: certificate checks stay off while another session ignores them.
++    if (
++      this.acceptInsecureCerts &&
++      !Array.from(webDriverSessions.values()).some(
++        session => session.acceptInsecureCerts
++      )
++    ) {
+       lazy.Certificates.enableSecurityChecks();
+     }
+ 
