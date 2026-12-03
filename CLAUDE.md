@@ -836,8 +836,10 @@ named.
   (40 seconds unanswered, just inside the connector's 45-second wait) refuses
   just that connection. With Koi in the background, the Dock icon
   bounces and a macOS notification, the only one Koi sends, brings Koi
-  forward to the prompt. Firefox refuses a second agent before asking, so
-  agents take turns. An "Agent" label sits at the end of the
+  forward to the prompt. Several agents can be connected at once
+  (2026-12-03; Firefox's engine holds several sessions, `src/remote/`),
+  sharing the one folder for now; one that asks while the prompt is up
+  waits for its answer. An "Agent" label sits at the end of the
   address field while one is connected. Firefox's banners and red
   address-bar stripes are off. The panel adds Koi to Claude Code (`claude mcp add`, user scope)
   or copies the command for any other agent; the connector is

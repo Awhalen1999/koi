@@ -1,5 +1,5 @@
 diff --git a/remote/marionette/driver.sys.mjs b/remote/marionette/driver.sys.mjs
-index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b34dc5dc12 100644
+index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..058d7a29563d422f29ff0ec7a7bcbd966290fa4f 100644
 --- a/remote/marionette/driver.sys.mjs
 +++ b/remote/marionette/driver.sys.mjs
 @@ -320,7 +320,9 @@ class ActionsHelper {
@@ -23,21 +23,60 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
    #actionsHelper;
    #browsers = {};
    #context;
-@@ -863,11 +868,11 @@ export class GeckoDriver {
+@@ -456,10 +461,15 @@ export class GeckoDriver {
+ 
+   /**
+    * The current WebDriver Session.
++   *
++   * Koi: this connection's own; null once WebDriver BiDi ended it.
+    */
+   get currentSession() {
+-    if (lazy.RemoteAgent.webDriverBiDi) {
+-      return lazy.RemoteAgent.webDriverBiDi.session;
++    if (
++      lazy.RemoteAgent.webDriverBiDi &&
++      !lazy.RemoteAgent.webDriverBiDi.sessions.includes(this.#currentSession)
++    ) {
++      return null;
+     }
+ 
+     return this.#currentSession;
+@@ -835,7 +845,9 @@ export class GeckoDriver {
+    * @see https://w3c.github.io/webdriver/#delete-session
+    */
+   deleteSession() {
+-    if (!this.currentSession) {
++    // Koi: also after WebDriver BiDi ended the session, to undo this
++    // connection's part of it.
++    if (!this.#currentSession) {
+       return;
+     }
+ 
+@@ -863,18 +875,18 @@ export class GeckoDriver {
  
      // Always unregister actors after all other observers
      // and listeners have been removed.
 -    lazy.unregisterCommandsActor();
-+    lazy.unregisterCommandsActor(this.currentSession);
++    lazy.unregisterCommandsActor(this.#currentSession);
      // MarionetteEvents actors are only disabled to avoid IPC errors if there are
      // in flight events being forwarded from the content process to the parent
      // process.
 -    lazy.disableEventsActor();
-+    lazy.disableEventsActor(this.currentSession);
++    lazy.disableEventsActor(this.#currentSession);
  
      if (lazy.RemoteAgent.webDriverBiDi) {
-       lazy.RemoteAgent.webDriverBiDi.deleteSession();
-@@ -2644,6 +2649,8 @@ export class GeckoDriver {
+-      lazy.RemoteAgent.webDriverBiDi.deleteSession();
++      lazy.RemoteAgent.webDriverBiDi.deleteSession(this.#currentSession);
+     } else {
+-      this.currentSession.destroy();
+-      this.#currentSession = null;
++      this.#currentSession.destroy();
+     }
++    this.#currentSession = null;
+   }
+ 
+   /**
+@@ -2644,15 +2656,20 @@ export class GeckoDriver {
      }
  
      const { parameters: capabilities } = cmd;
@@ -46,18 +85,23 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
  
      try {
        if (lazy.RemoteAgent.webDriverBiDi) {
-@@ -2651,7 +2658,9 @@ export class GeckoDriver {
+         // If the WebDriver BiDi protocol is active always use the Remote Agent
          // to handle the WebDriver session.
-         await lazy.RemoteAgent.webDriverBiDi.createSession(
-           capabilities,
+-        await lazy.RemoteAgent.webDriverBiDi.createSession(
+-          capabilities,
 -          this.#sessionConfigFlags
-+          this.#sessionConfigFlags,
-+          undefined,
-+          origin
-         );
+-        );
++        this.#currentSession =
++          await lazy.RemoteAgent.webDriverBiDi.createSession(
++            capabilities,
++            this.#sessionConfigFlags,
++            undefined,
++            origin
++          );
        } else {
          // If it's not the case then Marionette itself needs to handle it, and
-@@ -2664,7 +2673,7 @@ export class GeckoDriver {
+         // has to nullify the "webSocketUrl" capability.
+@@ -2664,7 +2681,7 @@ export class GeckoDriver {
          if (!lazy.Marionette.isBrowserAutomationRunning) {
            this.#sessionCreationPending = true;
            try {
@@ -66,7 +110,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
              if (promptResult === lazy.ConnectionPromptResult.DENY) {
                throw new lazy.error.SessionNotCreatedError(
                  "The connection was denied by the user"
-@@ -2678,7 +2687,10 @@ export class GeckoDriver {
+@@ -2678,7 +2695,10 @@ export class GeckoDriver {
          this.#currentSession = new lazy.WebDriverSession(
            capabilities,
            this.#sessionConfigFlags,
@@ -78,7 +122,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
          );
          this.#currentSession.capabilities.delete("webSocketUrl");
        }
-@@ -2756,7 +2768,7 @@ export class GeckoDriver {
+@@ -2756,7 +2776,7 @@ export class GeckoDriver {
        }
  
        lazy.registerCommandsActor(this.currentSession);
@@ -87,7 +131,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
  
        Services.obs.addObserver(this.#observer, TOPIC_BROWSER_READY);
      } catch (e) {
-@@ -4451,6 +4463,15 @@ export class GeckoDriver {
+@@ -4451,6 +4471,15 @@ export class GeckoDriver {
        const tabBrowser = lazy.TabManager.getTabBrowser(win);
        if (tabBrowser && tabBrowser.tabs) {
          for (let i = 0; i < tabBrowser.tabs.length; ++i) {
@@ -103,7 +147,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
            let contentBrowser = lazy.TabManager.getBrowserForTab(
              tabBrowser.tabs[i]
            );
-@@ -4486,7 +4507,7 @@ export class GeckoDriver {
+@@ -4486,7 +4515,7 @@ export class GeckoDriver {
  
      return lazy.getMarionetteCommandsActorProxy(
        () => this.getBrowsingContext(options),
@@ -112,7 +156,7 @@ index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..28a45af83c1cdc426776535af77c65b3
      );
    }
  
-@@ -4527,6 +4548,16 @@ export class GeckoDriver {
+@@ -4527,6 +4556,16 @@ export class GeckoDriver {
    #handleOpenModalDialog(_eventName, data) {
      const { contentBrowser, prompt } = data;
  

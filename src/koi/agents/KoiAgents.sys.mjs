@@ -29,12 +29,12 @@
  *     Koi quits or Allow agents goes off: the connector drops its session
  *     after 30 idle minutes and takes a new one on its next call, which
  *     would otherwise ask mid-task. Disconnect is per agent: that agent asks
- *     again next time. Firefox allows one session and refuses a second
- *     before asking (WebDriverBiDi.sys.mjs createSession), so agents take
- *     turns. After Don't Allow, Koi refuses that agent without asking for
- *     DENY_MS: it may retry at once. A prompt that ends unanswered (40
- *     seconds, or its window closed) refuses only that connection. Untraced
- *     sessions share one Disconnect and one Don't Allow.
+ *     again next time. Several agents can be connected at once; one that
+ *     asks while the prompt is up waits for its answer (WebDriverBiDi.sys.mjs
+ *     createSession). After Don't Allow, Koi refuses that agent without
+ *     asking for DENY_MS: it may retry at once. A prompt that ends
+ *     unanswered (40 seconds, or its window closed) refuses only that
+ *     connection. Untraced sessions share one Disconnect and one Don't Allow.
  *   - Connected is any session on the servers. It ends when the agent quits,
  *     the connector drops it (30 idle minutes) or the user disconnects.
  *   - Steps: what the agent does, in words, and the moment it acts
@@ -136,8 +136,8 @@ const agents = new Map();
 const askers = new WeakMap();
 let untraced = 0;
 
-// The open sessions: Firefox holds one at a time.
-const sessions = () => [RemoteAgent.webDriverBiDi?.session].filter(Boolean);
+// The open sessions, several at once.
+const sessions = () => RemoteAgent.webDriverBiDi?.sessions ?? [];
 
 // Lets an agent in on a session: its entry gets a name no other connected
 // agent has ("demo 2"), and its folder takes the name.
@@ -293,7 +293,7 @@ export const KoiAgents = {
     return this.listening && RemoteControlServers.hasActiveSession;
   },
 
-  /** True once an agent was allowed, until Koi quits or it is disconnected. */
+  /** True once an agent was allowed, until Koi quits or agents go off. */
   get allowed() {
     return allowed;
   },
@@ -373,7 +373,7 @@ export const KoiAgents = {
     askAgain.add(key.startsWith("untraced:") ? "untraced" : key);
     for (const session of sessions()) {
       if (this.agentOf(session)?.key == key) {
-        RemoteAgent.webDriverBiDi.deleteSession();
+        RemoteAgent.webDriverBiDi.deleteSession(session);
       }
     }
   },
