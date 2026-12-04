@@ -249,6 +249,20 @@ export const KoiAgentTabs = {
    *   a session's agent, or null (KoiAgents.sys.mjs).
    */
   install(sessionKey) {
+    // What install bends: if a Firefox update renamed one, its rule would
+    // be gone without a word, so install refuses first, changing nothing.
+    for (const [owner, ...names] of [
+      [TabManager, "allTabs", "addTab", "selectTab"],
+      [WebDriverSession.prototype, "execute"],
+      [browser.Context.prototype, "switchToTab", "openTab", "focusWindow"],
+      [GeckoDriver.prototype, "getBrowsingContext"],
+    ]) {
+      const gone = names.find(name => !(name in owner));
+      if (gone) {
+        throw new Error(`Agent folders need Firefox's ${gone}, which is gone`);
+      }
+    }
+
     ChromeUtils.registerWindowActor("KoiAgentPage", {
       parent: {
         esModuleURI: "chrome://browser/content/koi-agents/KoiAgentPage.sys.mjs",

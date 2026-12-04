@@ -127,10 +127,17 @@ const notify = () => Services.obs.notifyObservers(null, "koi-agents");
 // already runs for it, and Koi's would put its sessions behind the prompt.
 // Read before Koi's own start, which would also set it.
 const LAUNCHED_FOR_AUTOMATION = RemoteControlServers.enabled;
+// Set when KoiAgentTabs.install refused: the servers stay down.
+let installFailed = false;
 if (!LAUNCHED_FOR_AUTOMATION) {
   const sessionKey = session => KoiAgents.agentOf(session)?.key ?? null;
-  KoiAgentTabs.install(sessionKey);
-  KoiAgentSteps.install(sessionKey);
+  try {
+    KoiAgentTabs.install(sessionKey);
+    KoiAgentSteps.install(sessionKey);
+  } catch (e) {
+    console.error(e);
+    installFailed = true;
+  }
 }
 
 let allowed = false;
@@ -271,6 +278,10 @@ async function prunePortFiles() {
 }
 
 async function startServers() {
+  if (installFailed) {
+    problem = "error";
+    return;
+  }
   if (!portFree(REMOTE_AGENT_PORT)) {
     problem = "port";
     return;

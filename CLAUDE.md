@@ -366,7 +366,9 @@ first: the update deletes it. Wait for the baseline commit before touching
    new shortcut takes one of Koi's (Decisions, Shortcuts).
 6. `npm run lint`, and fix what the new linter rules find.
 7. Connect an agent once, in the VM: Agent Connect leans on Mozilla
-   internals that KoiAgents.sys.mjs's header names.
+   internals that KoiAgents.sys.mjs's header names. "Couldn't start" in
+   the Agents panel right at launch means KoiAgentTabs.install found one
+   of them renamed (the Browser Console names it).
 8. `npm run release` once and install it in the VM: release-only configure
    options, Safe Browsing (misc.yaml) and the Mozilla update tooling
    release.sh calls only show there (161 added an argument to
