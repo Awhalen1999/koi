@@ -11,29 +11,31 @@
  *     for: it shows the button, and stays on while Allow agents is.
  *   - Its own button in the tab row, before downloads, on every page. It
  *     opens a setting, so it has no pressed state.
- *   - The agents panel (the panel kit, koi-agents.css): the agent's status
- *     and the actions for it, the Allow agents switch, sharing this tab, then
- *     Claude Code added in one click (its own `claude mcp add`) and Copy for
- *     any other agent.
+ *   - The agents panel (the panel kit, koi-agents.css): the agents' status
+ *     and the actions for them (one agent as the head, with Show Folder and
+ *     Disconnect; several as a row each, with its own Disconnect), the Allow
+ *     agents switch, sharing this tab, then Claude Code added in one click
+ *     (its own `claude mcp add`) and Copy for any other agent.
  *   - Koi's prompt before a connection (gKoiAgents.ask, called by the
  *     module): Allow or Don't Allow. An Allow holds until Koi quits, the
  *     agent is disconnected or Allow agents goes off (KoiAgents.sys.mjs). It
  *     stays up until answered or UNANSWERED_MS; with Koi in the background,
  *     a macOS notification says it is waiting.
- *   - "Agent" at the end of the address field on the agent's tabs while one
- *     is connected; it opens the steps.
- *   - The steps (kept by KoiAgentSteps.sys.mjs): its last six, or all, each
- *     opening the tab it happened in, from the label or the folder chip's
- *     menu. While it acts on the tab on screen, the page card takes a ring
- *     and an input action a tag where it lands, for a beat.
- *   - The agent's folder (KoiAgentTabs.sys.mjs), drawn by koi-agents.css: a
- *     folder like any other, except that its chip has a menu of its own
- *     instead of Firefox's editor (nothing to edit) and shows the live dot
- *     while an agent is connected. The panel counts its tabs and shows the
- *     folder; "Share with Agent" in the tab menu moves a tab in or back out,
- *     and the folder leads the "Add Tab to Folder" list. While an agent is
- *     connected its tabs stay awake, and tabs its pages open stay in the
- *     background.
+ *   - The agent's name at the end of the address field on its tabs while it
+ *     is connected, in its colour; it opens its steps.
+ *   - An agent's steps (kept by KoiAgentSteps.sys.mjs): its last six, or
+ *     all, each opening the tab it happened in, from the label or its folder
+ *     chip's menu. While it acts on the tab on screen, the page card takes a
+ *     ring and an input action a tag where it lands, for a beat.
+ *   - Each agent's folder (KoiAgentTabs.sys.mjs), drawn by koi-agents.css: a
+ *     folder like any other, except that its chip has a menu of its own,
+ *     acting on its agent, instead of Firefox's editor (nothing to edit) and
+ *     shows the live dot while its agent is connected. The panel counts its
+ *     tabs and shows the folder; "Share with Agent" in the tab menu moves a
+ *     tab in or back out (a "Share with" submenu when there is more than one
+ *     agent to share with), and the agents' folders lead the "Add Tab to
+ *     Folder" list. While an agent is connected its tabs stay awake, and tabs
+ *     its pages open stay in the background.
  * Built after delayed startup, once koi-devmode.js has placed its switch. */
 
 (() => {
@@ -89,6 +91,7 @@
             <html:button class="koi-agents-disconnect">Disconnect</html:button>
             <html:button class="koi-agents-retry koi-agents-primary">Try Again</html:button>
           </html:div>
+          <html:div class="koi-agents-list"/>
           <html:moz-toggle class="koi-agents-switch" label="Allow agents" inputlayout="inline-end"/>
           <html:span class="koi-agents-caption">Koi asks the first time an agent connects, and stays ready until you turn this off.</html:span>
           <html:div class="koi-agents-row koi-agents-this-tab">
@@ -160,10 +163,14 @@
         <menuseparator/>
         <menuitem class="koi-agents-disconnect-item" label="Disconnect Agent"/>
       </menupopup>
+      <menupopup id="koi-agents-share-menu"/>
     `);
     const panel = fragment.getElementById("koi-agents-panel");
     const folderMenu = fragment.getElementById("koi-agents-folder-menu");
+    const shareMenu = fragment.getElementById("koi-agents-share-menu");
     const steps = fragment.getElementById("koi-agents-steps");
+    const stepsTile = steps.querySelector(".koi-agents-tile");
+    const stepsTitle = steps.querySelector(".koi-agents-title");
     const stepsNote = steps.querySelector(".koi-agents-note");
     const stepsList = steps.querySelector(".koi-steps-list");
     const stepsKept = steps.querySelector(".koi-steps-kept");
@@ -171,13 +178,44 @@
     const stepsMore = steps.querySelector(".koi-steps-more");
     const stepsCloseTabs = steps.querySelector(".koi-steps-close-tabs");
     const stepsDisconnect = steps.querySelector(".koi-steps-disconnect");
-    // The panel, the folder and the steps disconnect the connected agent,
-    // which asks again next time; others are still let in on the Allow.
-    const disconnect = () =>
-      KoiAgents.agents.forEach(agent => KoiAgents.disconnect(agent.key));
-    // Sharing goes to the agent connected last; with none connected, to a
-    // folder the next one let in takes.
-    const shareKey = () => KoiAgents.agents.at(-1)?.key ?? "";
+    // The agents a tab can be shared with from this window, key -> name:
+    // those with a folder in it, then the others connected.
+    const targets = () => {
+      const found = new Map(
+        KoiAgentTabs.groups(window).map(group => [
+          group.getAttribute("koi-agent"),
+          group.label,
+        ])
+      );
+      for (const agent of KoiAgents.agents) {
+        if (!found.has(agent.key)) {
+          found.set(agent.key, agent.name);
+        }
+      }
+      return found;
+    };
+    // The one agent to share with, or with none a folder the next agent let
+    // in takes.
+    const onlyTarget = names => [...names.keys()][0] ?? "";
+    // A menu of the agents to share with: the tab menu's submenu, and the
+    // panel's when "Share" has more than one.
+    const fillTargets = (popup, names) =>
+      popup.replaceChildren(
+        ...[...names].map(([key, name]) => {
+          const item = document.createXULElement("menuitem");
+          item.setAttribute("label", name);
+          item.setAttribute("value", key);
+          return item;
+        })
+      );
+    // An agent's colour on a node, as on its folder: the agent blue for the
+    // first, a folder colour for the others (KoiAgents.sys.mjs).
+    const paint = (node, color) => {
+      const value = color == "blue" ? "" : `var(--koi-folder-${color})`;
+      node.style.setProperty("--koi-agent", value);
+      node.style.setProperty("--koi-agent-ink", value);
+    };
+    const liveAgent = key => KoiAgents.agents.find(agent => agent.key == key);
     const prompt = fragment.getElementById("koi-agents-prompt");
     const toggle = panel.querySelector(".koi-agents-switch");
     const title = panel.querySelector(".koi-agents-title");
@@ -187,6 +225,7 @@
     const copyButton = panel.querySelector(".koi-agents-copy");
     const showButton = panel.querySelector(".koi-agents-show");
     const shareButton = panel.querySelector(".koi-agents-share");
+    const list = panel.querySelector(".koi-agents-list");
     document.getElementById("mainPopupSet").append(fragment);
 
     const label = el("button", "", "Agent");
@@ -225,11 +264,11 @@
 
     // The panel ------------------------------------------------------------
 
-    // What the connected agent is doing, read when shown; it does not tick
+    // What a connected agent is doing, read when shown; it does not tick
     // while a panel is open.
-    const working = () => {
-      const minutes = Math.floor((Date.now() - KoiAgents.connectedAt) / 60000);
-      const tabs = KoiAgentTabs.all.length;
+    const working = agent => {
+      const minutes = Math.floor((Date.now() - agent.connectedAt) / 60000);
+      const tabs = KoiAgentTabs.tabsOf(agent.key).length;
       if (!minutes) {
         return "Connected just now";
       }
@@ -237,6 +276,24 @@
         return `Connected for ${minutes} min`;
       }
       return `Working in ${tabs} ${tabs == 1 ? "tab" : "tabs"} for ${minutes} min`;
+    };
+
+    // An agent's row, while several are connected: its colour, name and
+    // work, and its own Disconnect, after which it asks again next time.
+    const agentRow = agent => {
+      const row = el("div", "koi-agents-row koi-agents-double");
+      const mark = el("span", "koi-agents-icon koi-agents-mark");
+      paint(mark, agent.color);
+      const who = el("span", "koi-agents-who");
+      who.append(
+        el("span", "", agent.name),
+        el("span", "koi-agents-sub", working(agent))
+      );
+      const off = el("button", "", "Disconnect");
+      off.setAttribute("aria-label", `Disconnect ${agent.name}`);
+      off.addEventListener("click", () => KoiAgents.disconnect(agent.key));
+      row.append(mark, who, off);
+      return row;
     };
 
     const setClaude = status => {
@@ -265,11 +322,14 @@
     panel
       .querySelector(".koi-agents-retry")
       .addEventListener("click", () => KoiAgents.sync());
+    // The head's actions are the one connected agent's (several have rows).
     panel
       .querySelector(".koi-agents-disconnect")
-      .addEventListener("click", () => disconnect());
+      .addEventListener("click", () =>
+        KoiAgents.agents.forEach(agent => KoiAgents.disconnect(agent.key))
+      );
     showButton.addEventListener("click", () => {
-      const group = KoiAgentTabs.group(window);
+      const group = KoiAgentTabs.group(window, KoiAgents.agents[0]?.key);
       if (group) {
         group.collapsed = false;
         gBrowser.selectedTab = group.tabs[0];
@@ -277,7 +337,20 @@
     });
     shareButton.addEventListener("click", () => {
       const tab = gBrowser.selectedTab;
-      KoiAgentTabs.share(tab, KoiAgentTabs.is(tab) ? null : shareKey());
+      const names = targets();
+      if (!KoiAgentTabs.is(tab) && names.size > 1) {
+        fillTargets(shareMenu, names);
+        shareMenu.openPopup(shareButton, "after_end");
+        return;
+      }
+      KoiAgentTabs.share(tab, KoiAgentTabs.is(tab) ? null : onlyTarget(names));
+      render();
+    });
+    shareMenu.addEventListener("command", event => {
+      KoiAgentTabs.share(
+        gBrowser.selectedTab,
+        event.target.getAttribute("value")
+      );
       render();
     });
 
@@ -287,59 +360,73 @@
     const isAgentChip = node =>
       gBrowser.isTabGroupLabel(node) && node.group.hasAttribute("koi-agent");
 
-    // The chip: Koi's menu instead of Firefox's editor. Capture, ahead of
-    // Firefox's listener on the label.
+    // The chip: Koi's menu instead of Firefox's editor, acting on the chip's
+    // agent. Capture, ahead of Firefox's listener on the label.
+    let chipGroup = null;
     strip.addEventListener(
       "contextmenu",
       event => {
         if (isAgentChip(event.target)) {
           event.preventDefault();
           event.stopPropagation();
+          chipGroup = event.target.group;
           folderMenu.openPopupAtScreen(event.screenX, event.screenY, true);
         }
       },
       true
     );
     folderMenu.addEventListener("popupshowing", () => {
+      const key = chipGroup.getAttribute("koi-agent");
       folderMenu.querySelector(".koi-agents-show-steps").disabled =
-        !KoiAgentSteps.list.length;
+        !KoiAgentSteps.list(key).length;
       folderMenu.querySelector(".koi-agents-share-current").disabled =
-        KoiAgentTabs.is(gBrowser.selectedTab);
+        KoiAgentTabs.is(gBrowser.selectedTab, key);
       folderMenu.querySelector(".koi-agents-disconnect-item").disabled =
-        !KoiAgents.connected;
+        !liveAgent(key);
     });
     folderMenu.addEventListener("command", event => {
       const action = event.target.className;
+      const key = chipGroup.getAttribute("koi-agent");
       if (action == "koi-agents-show-steps") {
-        const chip =
-          KoiAgentTabs.group(window)?.querySelector(".tab-group-label");
-        openSteps(chip ?? button);
+        openSteps(chipGroup.labelElement, chipGroup);
       } else if (action == "koi-agents-open-panel") {
         panel.openPopup(button, "bottomright topright");
       } else if (action == "koi-agents-share-current") {
-        KoiAgentTabs.share(gBrowser.selectedTab, shareKey());
+        KoiAgentTabs.share(gBrowser.selectedTab, key);
       } else if (action == "koi-agents-close-tabs") {
-        KoiAgentTabs.closeAll();
+        KoiAgentTabs.closeAll(key);
       } else if (action == "koi-agents-disconnect-item") {
-        disconnect();
+        KoiAgents.disconnect(key);
       }
     });
 
-    // The tab menu: "Share with Agent" after "Add Tab to Folder", present
-    // while Allow agents is on and the window is not private. Firefox lays
-    // the menu out from a list of its items on first show and refuses one it
-    // does not know (MenuSectionLayout), so the item is added after that and
-    // taken out again when the menu closes. In the "Add Tab to Folder" list
-    // the agents' folders come first, in their colours.
+    // The tab menu: "Share with Agent" after "Add Tab to Folder", or a
+    // "Share with" submenu when there is more than one agent to share with,
+    // present while Allow agents is on and the window is not private.
+    // Firefox lays the menu out from a list of its items on first show and
+    // refuses one it does not know (MenuSectionLayout), so the item is added
+    // after that and taken out again when the menu closes. In the "Add Tab to
+    // Folder" list the agents' folders come first, in their colours.
     const tabMenu = document.getElementById("tabContextMenu");
     const shareItem = document.createXULElement("menuitem");
-    shareItem.addEventListener("command", () => {
-      const tabs = TabContextMenu.contextTabs;
-      const on = !tabs.every(tab => KoiAgentTabs.is(tab));
-      for (const tab of tabs) {
-        KoiAgentTabs.share(tab, on ? shareKey() : null);
+    const shareSubmenu = document.createXULElement("menu");
+    shareSubmenu.setAttribute("label", "Share with");
+    const sharePopup = shareSubmenu.appendChild(
+      document.createXULElement("menupopup")
+    );
+    const shareTabs = key => {
+      for (const tab of TabContextMenu.contextTabs) {
+        KoiAgentTabs.share(tab, key);
       }
-    });
+    };
+    const takingBack = () =>
+      TabContextMenu.contextTabs.every(tab => KoiAgentTabs.is(tab));
+    shareItem.addEventListener("command", () =>
+      shareTabs(takingBack() ? null : onlyTarget(targets()))
+    );
+    sharePopup.addEventListener("command", event =>
+      shareTabs(event.target.getAttribute("value"))
+    );
     tabMenu.addEventListener("popupshowing", event => {
       if (event.target != tabMenu) {
         return;
@@ -347,17 +434,24 @@
       if (!KoiAgents.enabled || PrivateBrowsingUtils.isWindowPrivate(window)) {
         return;
       }
-      const tabs = TabContextMenu.contextTabs;
-      const back = tabs.every(tab => KoiAgentTabs.is(tab));
-      shareItem.setAttribute(
-        "label",
-        back ? "Take Back from Agent" : "Share with Agent"
-      );
-      document.getElementById("context_moveTabToGroup").after(shareItem);
+      const back = takingBack();
+      const names = targets();
+      let entry = shareItem;
+      if (!back && names.size > 1) {
+        fillTargets(sharePopup, names);
+        entry = shareSubmenu;
+      } else {
+        shareItem.setAttribute(
+          "label",
+          back ? "Take Back from Agent" : "Share with Agent"
+        );
+      }
+      document.getElementById("context_moveTabToGroup").after(entry);
     });
     tabMenu.addEventListener("popuphidden", event => {
       if (event.target == tabMenu) {
         shareItem.remove();
+        shareSubmenu.remove();
       }
     });
     document
@@ -392,14 +486,19 @@
       setTimeout(() => (copyButton.textContent = "Copy"), 1500);
     });
 
-    label.addEventListener("click", () => openSteps(label));
+    label.addEventListener("click", () =>
+      openSteps(label, gBrowser.selectedTab.group)
+    );
 
     // The steps --------------------------------------------------------------
-    // Newest first: the last RECENT, or all of them. Read when the panel
-    // opens and again as steps arrive while it is open; times do not tick.
+    // One agent's, newest first: the last RECENT, or all of them. Read when
+    // the panel opens and again as steps arrive while it is open; times do
+    // not tick.
 
     const RECENT = 6;
     let showAll = false;
+    // The agent whose steps show, from its folder: {key, name, color}.
+    let stepsOf = null;
     const ago = at => {
       const seconds = Math.round((Date.now() - at) / 1000);
       if (seconds < 5) {
@@ -454,11 +553,14 @@
       return row;
     };
     const renderSteps = () => {
-      const all = KoiAgentSteps.list;
-      const { connected } = KoiAgents;
-      steps.toggleAttribute("connected", connected);
-      stepsNote.textContent = connected
-        ? working()
+      const { key, name, color } = stepsOf;
+      const all = KoiAgentSteps.list(key);
+      const agent = liveAgent(key);
+      steps.toggleAttribute("connected", !!agent);
+      stepsTitle.textContent = name;
+      paint(stepsTile, color);
+      stepsNote.textContent = agent
+        ? working(agent)
         : `Disconnected after ${all.length} ${all.length == 1 ? "step" : "steps"}`;
       const shown = (showAll ? all : all.slice(-RECENT)).toReversed();
       stepsList.replaceChildren(...shown.map(stepRow));
@@ -467,11 +569,16 @@
       stepsKept.hidden = !showAll;
       stepsMore.hidden = !showAll && all.length <= RECENT;
       stepsMore.textContent = showAll ? "Recent" : `All ${all.length} Steps`;
-      stepsCloseTabs.hidden = !KoiAgentTabs.all.length;
-      stepsDisconnect.hidden = !connected;
+      stepsCloseTabs.hidden = !KoiAgentTabs.tabsOf(key).length;
+      stepsDisconnect.hidden = !agent;
     };
-    const openSteps = anchor => {
+    const openSteps = (anchor, group) => {
       showAll = false;
+      stepsOf = {
+        key: group.getAttribute("koi-agent"),
+        name: group.label,
+        color: group.color,
+      };
       panel.hidePopup();
       steps.openPopup(anchor, "bottomright topright");
     };
@@ -484,8 +591,12 @@
       showAll = !showAll;
       renderSteps();
     });
-    stepsCloseTabs.addEventListener("click", () => KoiAgentTabs.closeAll());
-    stepsDisconnect.addEventListener("click", () => disconnect());
+    stepsCloseTabs.addEventListener("click", () =>
+      KoiAgentTabs.closeAll(stepsOf.key)
+    );
+    stepsDisconnect.addEventListener("click", () =>
+      KoiAgents.disconnect(stepsOf.key)
+    );
     const stepsObserver = {
       observe: () => steps.state == "open" && renderSteps(),
     };
@@ -755,18 +866,23 @@
     // Rendering. The window follows the module's state; it holds none.
 
     const render = () => {
-      const { enabled, shown, listening, connected, problem } = KoiAgents;
+      const { enabled, shown, listening, agents, problem } = KoiAgents;
       // Turned off under an open prompt: the agent is refused.
       if (!listening) {
         prompt.hidePopup();
       }
       button.hidden = !shown;
       menuToggle.toggleAttribute("pressed", shown);
-      const onAgentTab = KoiAgentTabs.is(gBrowser.selectedTab);
-      label.hidden = !connected || !onAgentTab;
+      const tab = gBrowser.selectedTab;
+      const tabAgent = liveAgent(KoiAgentTabs.keyOf(tab));
+      label.hidden = !tabAgent;
+      if (tabAgent) {
+        label.textContent = tabAgent.name;
+        paint(label, tabAgent.color);
+      }
       toggle.toggleAttribute("pressed", enabled);
-      showButton.hidden = !KoiAgentTabs.group(window);
-      const live = new Set(KoiAgents.agents.map(agent => agent.key));
+      showButton.hidden = !KoiAgentTabs.group(window, agents[0]?.key);
+      const live = new Set(agents.map(agent => agent.key));
       for (const group of KoiAgentTabs.groups(window)) {
         group.toggleAttribute(
           "koi-live",
@@ -774,17 +890,22 @@
         );
       }
       wake(live);
-      shareButton.textContent = onAgentTab ? "Take Back" : "Share";
+      shareButton.textContent = KoiAgentTabs.is(tab) ? "Take Back" : "Share";
       let state = "off";
-      if (connected) {
+      if (agents.length) {
         state = "connected";
       } else if (enabled) {
         state = problem ?? "ready";
       }
       panel.setAttribute("state", state);
+      const several = agents.length > 1;
+      panel.toggleAttribute("several", several);
+      list.replaceChildren(...(several ? agents.map(agentRow) : []));
       title.textContent = HEADS[state][0];
-      if (connected) {
-        note.textContent = working();
+      if (several) {
+        note.textContent = `${agents.length} agents`;
+      } else if (agents.length) {
+        note.textContent = working(agents[0]);
       } else if (state == "ready" && KoiAgents.allowed) {
         note.textContent = "Allowed until you quit Koi.";
       } else {

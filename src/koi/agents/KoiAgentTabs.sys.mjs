@@ -24,7 +24,9 @@
  *     (src/remote/), says yes for the session's agent's tabs only. A session
  *     lists only those (WebDriver:GetWindowHandles, browsingContext.getTree,
  *     a subscription to every tab) and gets no events, dialogs, handles or
- *     network data from the user's tabs or another agent's.
+ *     network data from the user's tabs or another agent's. Marionette finds
+ *     the tab a session is on through GeckoDriver.getBrowsingContext, which
+ *     asks it too: a tab that left the folder is "no such window" at once.
  *     TabManager.allTabs holds every agent's tabs.
  *   - browser.Context.switchToTab (marionette/browser.sys.mjs) with no index
  *     is how a new session takes "the current tab"; it takes one of its
@@ -57,6 +59,7 @@ import { error } from "chrome://remote/content/shared/webdriver/Errors.sys.mjs";
 import { WebDriverSession } from "chrome://remote/content/shared/webdriver/Session.sys.mjs";
 import { windowManager } from "chrome://remote/content/shared/WindowManager.sys.mjs";
 import { browser } from "chrome://remote/content/marionette/browser.sys.mjs";
+import { GeckoDriver } from "chrome://remote/content/marionette/driver.sys.mjs";
 
 const ATTR = "koi-agent";
 
@@ -168,11 +171,6 @@ export const KoiAgentTabs = {
     );
   },
 
-  /** Every agent's tabs. */
-  get all() {
-    return this.tabsOf();
-  },
-
   /**
    * Opens a tab in an agent's folder in a window, in the background. Never
    * in a private window: the frontmost normal one takes it.
@@ -266,7 +264,7 @@ export const KoiAgentTabs = {
       safeForUntrustedWebProcess: true,
     });
 
-    Object.defineProperty(TabManager, "allTabs", { get: () => this.all });
+    Object.defineProperty(TabManager, "allTabs", { get: () => this.tabsOf() });
     TabManager.isTabForSession = (tab, session) =>
       this.is(tab, sessionKey(session));
 
@@ -327,5 +325,20 @@ export const KoiAgentTabs = {
       );
     };
     prototype.focusWindow = async () => {};
+
+    const { getBrowsingContext } = GeckoDriver.prototype;
+    GeckoDriver.prototype.getBrowsingContext = function (options = {}) {
+      const context = getBrowsingContext.call(this, options);
+      if (
+        context &&
+        (options.context ?? this.context) == "content" &&
+        !TabManager.isBrowsingContextForSession(context, this.currentSession)
+      ) {
+        throw new error.NoSuchWindowError(
+          "The current window is out of the session's reach"
+        );
+      }
+      return context;
+    };
   },
 };

@@ -35,9 +35,10 @@
  *     asking for DENY_MS: it may retry at once. A prompt that ends
  *     unanswered (40 seconds, or its window closed) refuses only that
  *     connection. Untraced sessions share one Disconnect and one Don't Allow.
- *   - Connected is any session on the servers. It ends when the agent quits,
- *     the connector drops it (30 idle minutes) or the user disconnects.
- *   - Steps: what the agent does, in words, and the moment it acts
+ *   - An agent is connected while it has a session on the servers
+ *     (KoiAgents.agents). That ends when it quits, the connector drops the
+ *     session (30 idle minutes) or the user disconnects it.
+ *   - Steps: what each agent does, in words, and the moment it acts
  *     (KoiAgentSteps.sys.mjs).
  *   - Tabs: each agent works in a folder of its own, in the background, and
  *     sees only its tabs (KoiAgentTabs.sys.mjs). Its connector gone a moment
@@ -124,11 +125,11 @@ const notify = () => Services.obs.notifyObservers(null, "koi-agents");
 // Read before Koi's own start, which would also set it.
 const LAUNCHED_FOR_AUTOMATION = RemoteControlServers.enabled;
 if (!LAUNCHED_FOR_AUTOMATION) {
-  KoiAgentTabs.install(session => KoiAgents.agentOf(session)?.key ?? null);
-  KoiAgentSteps.install();
+  const sessionKey = session => KoiAgents.agentOf(session)?.key ?? null;
+  KoiAgentTabs.install(sessionKey);
+  KoiAgentSteps.install(sessionKey);
 }
 
-let connectedAt = 0;
 let allowed = false;
 let problem = null;
 let queue = Promise.resolve();
@@ -136,7 +137,7 @@ let queue = Promise.resolve();
 // the agents disconnected, which ask again, and when Don't Allow refused one.
 const askAgain = new Set();
 const deniedAt = new Map();
-// The agents let in, by key: {key, name, color}.
+// The agents let in, by key: {key, name, color, connectedAt}.
 const agents = new Map();
 // The origin Firefox passes to show() and keeps on the session it makes
 // (Session.sys.mjs) -> the key of the agent let in on it.
@@ -165,6 +166,7 @@ function admit(asker, origin) {
   for (let n = 2; taken.includes(agent.name); n++) {
     agent.name = `${asker.name} ${n}`;
   }
+  agent.connectedAt = Date.now();
   askers.set(origin, agent.key);
   KoiAgentTabs.rename(agent.key, agent.name, agent.color);
   for (const tab of KoiAgentTabs.tabsOf("")) {
@@ -188,10 +190,6 @@ async function releaseIfGone(key) {
 // (WebDriverBiDi.sys.mjs createSession), so this looks a moment later.
 RemoteControlServers.addListener(() =>
   Promise.resolve().then(() => {
-    const { connected } = KoiAgents;
-    if (connected != !!connectedAt) {
-      connectedAt = connected ? Date.now() : 0;
-    }
     for (const key of agents.keys()) {
       if (!isConnected(key) && KoiAgentTabs.tabsOf(key).length) {
         setTimeout(() => releaseIfGone(key).catch(console.error), GONE_MS);
@@ -322,19 +320,9 @@ export const KoiAgents = {
     return RemoteControlServers.runningDynamically;
   },
 
-  /** True while an agent's session is open. */
-  get connected() {
-    return this.listening && RemoteControlServers.hasActiveSession;
-  },
-
   /** True once an agent was allowed, until Koi quits or agents go off. */
   get allowed() {
     return allowed;
-  },
-
-  /** When the agent connected (ms since epoch), or 0. */
-  get connectedAt() {
-    return connectedAt;
   },
 
   /**

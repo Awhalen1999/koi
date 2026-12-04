@@ -839,10 +839,11 @@ named.
   forward to the prompt. Several agents can be connected at once
   (2026-12-03; Firefox's engine holds several sessions, `src/remote/`),
   each in a folder of its own; one that asks while the prompt is up
-  waits for its answer. An "Agent" label sits at the end of the
-  address field while one is connected. Firefox's banners and red
-  address-bar stripes are off. The panel adds Koi to Claude Code (`claude mcp add`, user scope)
-  or copies the command for any other agent; the connector is
+  waits for its answer. An agent's name sits at the end of the address
+  field on its tabs while it is connected, in its colour. Firefox's banners
+  and red address-bar stripes are off. The panel lists the connected agents,
+  each with its own Disconnect, adds Koi to Claude Code (`claude mcp add`,
+  user scope) or copies the command for any other agent; the connector is
   pinned to a tested release (KoiAgents.sys.mjs, SERVER; bump after testing)
   and given its console and network tools without the developer preset's
   rarely used ones, and
@@ -859,8 +860,10 @@ named.
   connected waits in a folder the next agent takes); new ones open in the background in
   its folder, Take Back ungroups a tab (Firefox sets it down after the
   folder), and selecting a tab or raising a window is a no-op for agents,
-  so the user's view and keyboard focus never change. Its chip has a small
-  native menu instead of the editor; Allow agents off releases the folders
+  so the user's view and keyboard focus never change. "Share with Agent"
+  and the panel's Share list the agents when there are several. Its chip
+  has a small native menu, acting on its own agent, instead of the editor;
+  Allow agents off releases the folders
   into ordinary ones, as do a restart (the attribute is not persisted) and
   an agent's connector quitting (an idle drop keeps the folder). A
   pinned-last folder with new tabs placed before it was built and taken out:
@@ -869,18 +872,21 @@ named.
   windowManager, browser.Context), and one hook patched into it
   (`TabManager.isTabForSession`, src/remote/): **an agent reaches only its
   own folder**, neither the user's tabs nor another agent's, as
-  KoiAgentTabs.sys.mjs's header details. **What it does is shown**
+  KoiAgentTabs.sys.mjs's header details. A tab that leaves the folder is
+  out of reach at once: Koi wraps `GeckoDriver.prototype.getBrowsingContext`
+  to ask the hook, as a patch would push driver-sys-mjs.patch past the size
+  limit. **What it does is shown**
   (KoiAgentSteps.sys.mjs): every command passes through
   `GeckoDriver.prototype.getCommandHandler` (Marionette) or
   `WebDriverSession.prototype.execute` (BiDi), both wrapped, so no patch;
   housekeeping is skipped and a successful action becomes a step in words
-  ("Clicked “Place order”", named by the page helper before it lands). The
-  "Agent" label and the folder chip's "Show Steps" open the last six or
-  all (500 kept in memory until quit, a fresh list per connection, a step
-  opens its tab); while it acts on the tab on screen, the page card takes
-  a ring and an input action a tag where it lands, drawn by the chrome over
-  the page, for a beat. Testing trap: a harness session's NewSession clears
-  the steps too, so copy them out before reading. A background tab is hidden to its page: Firefox
+  ("Clicked “Place order”", named by the page helper before it lands). Each
+  agent's steps are its own (by key: 500 kept in memory until quit, from
+  its first connection on, kept across its reconnects); its label and its
+  folder chip's "Show Steps" open the last six or all, and a step opens its
+  tab. While it acts on the tab on screen, the page card takes a ring and an
+  input action a tag where it lands, drawn by the chrome over the page, for
+  a beat. A background tab is hidden to its page: Firefox
   pauses its animation frames entirely and throttles its timers, which froze
   scrolling and transitions and kept state out of screenshots. So while an
   agent is connected its tabs are made active as the visible tab is
@@ -900,8 +906,10 @@ named.
   every connector port file but its own (`~/.firefox-devtools-mcp/instances`;
   Firefox leaves them after a crash or kill, and only one Koi can listen).
   Testing traps: the `--marionette` harness marks the launch as
-  automation (agent tabs are not installed; call `KoiAgentTabs.install()`
-  from the harness, with a function from a session to its agent's key), blocks a runtime Marionette, orphans its own session
+  automation (agent tabs and steps are not installed; call
+  `KoiAgentTabs.install()` and `KoiAgentSteps.install()` from the harness,
+  each with a function from a session to its agent's key, and read
+  `KoiAgentSteps.list(key)` with that key), blocks a runtime Marionette, orphans its own session
   once the Remote Agent starts, and meets Koi's prompt on its own later
   connections, even after access is off (Firefox keeps routing them through
   WebDriver BiDi). Script the run in one harness call with chrome timers
