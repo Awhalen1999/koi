@@ -865,7 +865,8 @@ named.
   has a small native menu, acting on its own agent, instead of the editor;
   Allow agents off releases the folders
   into ordinary ones, as do a restart (the attribute is not persisted) and
-  an agent's connector quitting (an idle drop keeps the folder). A
+  an agent's connector quitting (an idle drop keeps the folder; Koi looks
+  again every minute while it waits). A
   pinned-last folder with new tabs placed before it was built and taken out:
   simpler to let it sit like any folder. Firefox's
   remote code is bent through its exported objects (TabManager,

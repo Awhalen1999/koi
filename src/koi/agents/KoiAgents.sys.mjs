@@ -42,8 +42,8 @@
  *     (KoiAgentSteps.sys.mjs).
  *   - Tabs: each agent works in a folder of its own, in the background, and
  *     sees only its tabs (KoiAgentTabs.sys.mjs). Its connector gone a moment
- *     after its session ended (GONE_MS; an idle drop keeps it), or Allow
- *     agents off, releases its folders into ordinary ones.
+ *     after its session ended or later (GONE_MS, POLL_MS; an idle drop keeps
+ *     it), or Allow agents off, releases its folders into ordinary ones.
  *
  * Windows listen on "koi-agents" (state changed) and answer the prompt
  * through window.gKoiAgents.ask(). */
@@ -53,7 +53,7 @@ import { KoiAgentOrigin } from "chrome://browser/content/koi-agents/KoiAgentOrig
 import { KoiAgentSteps } from "chrome://browser/content/koi-agents/KoiAgentSteps.sys.mjs";
 import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs";
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
-import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
+import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { RemoteAgent } from "chrome://remote/content/components/RemoteAgent.sys.mjs";
 import {
   ConnectionPrompt,
@@ -68,6 +68,9 @@ const DENY_MS = 60 * 1000;
 // How long after an agent's session ends Koi looks for its connector: one
 // that quits drops the connection a moment before it exits.
 const GONE_MS = 5 * 1000;
+// How often Koi looks again while a disconnected agent keeps folders: its
+// connector can quit long after an idle drop or a Disconnect, unannounced.
+const POLL_MS = 60 * 1000;
 // Agents' colours: blue for the first, then Koi's folder colours in turn.
 const COLORS = ["cyan", "orange", "yellow", "pink", "green", "red"];
 
@@ -177,6 +180,13 @@ function admit(asker, origin) {
 
 const isConnected = key => KoiAgents.agents.some(agent => agent.key == key);
 
+// The agents with folders but no session: an idle drop, a Disconnect, or a
+// connector that quit.
+const waiting = () =>
+  [...agents.keys()].filter(
+    key => !isConnected(key) && KoiAgentTabs.tabsOf(key).length
+  );
+
 // An agent that never comes back: its connector quit (not an idle drop), or
 // it was untraced and cannot be recognised.
 async function releaseIfGone(key) {
@@ -186,14 +196,25 @@ async function releaseIfGone(key) {
   }
 }
 
+let looking;
+function lookForGone(delay) {
+  clearTimeout(looking);
+  looking = setTimeout(async () => {
+    await Promise.all(
+      waiting().map(key => releaseIfGone(key).catch(console.error))
+    );
+    if (waiting().length) {
+      lookForGone(POLL_MS);
+    }
+  }, delay);
+}
+
 // Firefox announces a session before WebDriverBiDi lists it
 // (WebDriverBiDi.sys.mjs createSession), so this looks a moment later.
 RemoteControlServers.addListener(() =>
   Promise.resolve().then(() => {
-    for (const key of agents.keys()) {
-      if (!isConnected(key) && KoiAgentTabs.tabsOf(key).length) {
-        setTimeout(() => releaseIfGone(key).catch(console.error), GONE_MS);
-      }
+    if (waiting().length) {
+      lookForGone(GONE_MS);
     }
     notify();
   })
