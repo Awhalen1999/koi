@@ -78,9 +78,7 @@ tab-group > .tab-group-label-container,
   box-shadow:
     var(--tab-margin-overflow-clip) 0 var(--koi-folder-tint),
     calc(-1 * var(--tab-margin-overflow-clip)) 0 var(--koi-folder-tint);
-  transition:
-    background-color var(--koi-fade),
-    box-shadow var(--koi-settle);
+  transition: box-shadow var(--koi-settle);
 
   & > .tab-background {
     margin-block: 0 var(--koi-folder-foot, 0);
@@ -92,9 +90,13 @@ tab-group > .tab-group-label-container,
 
   /* The selected tab's fill is see-through (koi-theme.css, BAR): a tint
    * behind it would colour the tab and show where it joins the toolbar. Its
-   * piece keeps the hairlines that join it to the tray. */
+   * piece keeps the hairlines and the corners beside its rounded top. */
   & > .tab-stack {
-    background-color: transparent;
+    background:
+      radial-gradient(circle at 100% 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) left top /
+        var(--tab-border-radius) var(--tab-border-radius) no-repeat,
+      radial-gradient(circle at 0 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) right top /
+        var(--tab-border-radius) var(--tab-border-radius) no-repeat;
   }
 }
 
@@ -157,7 +159,6 @@ tab-group > .tab-group-label-container,
   border-start-start-radius: var(--tab-border-radius);
   border-end-start-radius: var(--tab-border-radius);
   justify-content: center;
-  transition: background-color var(--koi-fade);
 }
 
 /* While a drag is on. Firefox's states, set on the strip by drag-and-drop.js:
@@ -180,9 +181,11 @@ tab-group > .tab-group-label-container,
 /* The tray comes apart into tiles: every piece rounds its corners and drops
  * the hairlines joining it to its neighbours. Firefox lifts the held tab
  * out of the row and slides the others with transforms; a tile moves whole
- * with its tab, where a joined tray would part or overlap at its seams. On
- * the drop the corners square at once and the hairlines grow back over
- * SETTLE, so the tiles close up into one tray. The second selector is the
+ * with its tab, where a joined tray would part or overlap at its seams.
+ * Only here does the tint fade (FADE); at rest a change of selection or
+ * colour is instant (koi-theme.css, Motion). On the drop the corners and
+ * the tint change at once and the hairlines grow back over SETTLE, so the
+ * tiles close up into one tray. The second selector is the
  * pieces rule's, so the held tab's and a target's tiles outrank their
  * pieces. */
 #tabbrowser-tabs[orient="horizontal"][movingtab]
@@ -192,6 +195,9 @@ tab-group > .tab-group-label-container,
   > .tab-stack {
   border-radius: var(--tab-border-radius);
   box-shadow: none;
+  transition:
+    background-color var(--koi-fade),
+    box-shadow var(--koi-settle);
 }
 
 /* The held tab is its pill alone, at full width: carried, over a plain tab,
@@ -358,7 +364,6 @@ tab-group > .tab-group-label-container,
   padding-block: 0;
   padding-inline: calc(var(--koi-space-8) - var(--tab-margin-overflow-clip)) var(--koi-space-8);
   background-color: var(--koi-folder-tint);
-  transition: background-color var(--koi-fade);
 
   & > .tab-group-overflow-count {
     margin: 0;
