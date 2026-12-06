@@ -15,10 +15,15 @@
  *     nothing.
  *   - Ports: Marionette takes a free port and writes it to
  *     ~/.firefox-devtools-mcp/instances/<pid>.port, where the connector's
- *     --lookup-marionette-port finds it. The Remote Agent always takes 9222
- *     (RemoteAgent.sys.mjs has no pref for it). Either server force-quits the
- *     app when its port is taken (Marionette.sys.mjs init, RemoteAgent.sys.mjs
- *     #listen), so 9222 is checked first and Marionette is given port 0.
+ *     --lookup-marionette-port finds it. The Remote Agent takes 9222, or any
+ *     free port when another app (another profile's Koi) has it: the
+ *     connector learns its port from Marionette. Either server force-quits
+ *     the app when its port is taken (Marionette.sys.mjs init,
+ *     RemoteAgent.sys.mjs #listen), so 9222 is checked first and Marionette
+ *     is given port 0.
+ *   - Profiles: each profile's Koi has servers and a port file of its own.
+ *     The connector takes the newest file, so Koi touches its own as one of
+ *     its windows comes to the front: an agent joins the profile last used.
  *   - Who: an agent is the connector behind a connection, named after the
  *     git repository it works in (KoiAgentOrigin.sys.mjs); its folder takes
  *     that name. A session Koi cannot trace (a BiDi-only client, a failed
@@ -107,6 +112,8 @@ const CLAUDE_PATHS = [
   "/usr/local/bin",
 ];
 const CLAUDE_CONFIG = PathUtils.join(HOME, ".claude.json");
+// Where Marionette writes the port files (RemoteControlServers.sys.mjs).
+const PORT_FILES = PathUtils.join(HOME, ".firefox-devtools-mcp", "instances");
 
 function portFree(port) {
   const socket = Cc["@mozilla.org/network/server-socket;1"].createInstance(
@@ -262,16 +269,17 @@ ConnectionPrompt.show = async function (origin = {}) {
 
 // Firefox removes its port file when the servers stop or Koi quits
 // (Marionette.sys.mjs uninit), but not after a crash or a kill, and the
-// connector's lookup may then find a dead port. Only one Koi listens at a
-// time (9222 is exclusive), so once Koi's own servers are up every other
-// file is stale.
+// connector's lookup fails when the newest file is such a one. Another
+// profile's Koi listens on the port in its file; nothing does on a stale
+// one's.
 async function prunePortFiles() {
-  const folder = PathUtils.join(HOME, ".firefox-devtools-mcp", "instances");
-  const own = `${Services.appinfo.processID}.port`;
-  for (const path of await IOUtils.getChildren(folder, {
+  for (const path of await IOUtils.getChildren(PORT_FILES, {
     ignoreAbsent: true,
   })) {
-    if (path.endsWith(".port") && PathUtils.filename(path) != own) {
+    if (
+      path.endsWith(".port") &&
+      portFree(Number(await IOUtils.readUTF8(path)))
+    ) {
       await IOUtils.remove(path, { ignoreAbsent: true });
     }
   }
@@ -282,10 +290,6 @@ async function startServers() {
     problem = "error";
     return;
   }
-  if (!portFree(REMOTE_AGENT_PORT)) {
-    problem = "port";
-    return;
-  }
   // Marionette saves the port it bound into its pref (server.sys.mjs
   // TCPListener.start), so the profile's own value goes back afterwards.
   const savedPort = Services.prefs.prefHasUserValue(MARIONETTE_PORT_PREF)
@@ -293,6 +297,12 @@ async function startServers() {
     : null;
   Services.prefs.setIntPref(MARIONETTE_PORT_PREF, 0);
   try {
+    // RemoteControlServers.start() would take 9222 only, and leaves a
+    // running Remote Agent alone.
+    await RemoteAgent.startAtRuntime({
+      isBrowserAutomation: false,
+      port: portFree(REMOTE_AGENT_PORT) ? REMOTE_AGENT_PORT : 0,
+    });
     await RemoteControlServers.start();
     problem = null;
     prunePortFiles().catch(console.error);
@@ -357,12 +367,22 @@ export const KoiAgents = {
     return allowed;
   },
 
-  /**
-   * Why the servers are down although enabled: "port" (9222 is taken) or
-   * "error".
-   */
+  /** "error" while the servers are down although enabled. */
   get problem() {
     return problem;
+  },
+
+  /**
+   * Makes this profile's Koi the one an agent starting now joins: the
+   * connector takes the newest port file. koi-agents.js calls it as one of
+   * its windows comes to the front.
+   */
+  claimNewAgents() {
+    if (this.listening) {
+      IOUtils.setModificationTime(
+        PathUtils.join(PORT_FILES, `${Services.appinfo.processID}.port`)
+      ).catch(console.error);
+    }
   },
 
   /** @param {boolean} on Turns Allow agents on or off. */

@@ -53,7 +53,6 @@
     off: ["Agents", "Let coding agents work in your tabs."],
     ready: ["Waiting for an agent", "Koi asks before one connects."],
     connected: ["Connected", ""],
-    port: ["Couldn’t start", "Another app is using port 9222."],
     error: ["Couldn’t start", "Koi couldn’t open the connection."],
   };
 
@@ -926,6 +925,7 @@
       strip.addEventListener(type, render);
     }
     gBrowser.addEventListener("TabSwitchDone", render);
+    addEventListener("activate", () => KoiAgents.claimNewAgents());
     addEventListener(
       "unload",
       () => {

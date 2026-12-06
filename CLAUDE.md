@@ -906,8 +906,10 @@ named.
   `window.open`) stay in the background too: koi-agents.js wraps the
   window's `gBrowser.addTab` to set `inBackground` when the opener is an
   agent tab, where Firefox would bring them forward. On start, Koi deletes
-  every connector port file but its own (`~/.firefox-devtools-mcp/instances`;
-  Firefox leaves them after a crash or kill, and only one Koi can listen).
+  the connector port files nothing listens on (`~/.firefox-devtools-mcp/instances`;
+  Firefox leaves them after a crash or kill). Each profile's Koi listens on
+  ports of its own and touches its file as one of its windows comes to the
+  front: the connector takes the newest.
   Testing traps: the `--marionette` harness marks the launch as
   automation (agent tabs and steps are not installed; call
   `KoiAgentTabs.install()` and `KoiAgentSteps.install()` from the harness,
@@ -922,8 +924,8 @@ named.
   runs frame callbacks for an occluded window, so captures are stale and a
   wait on requestAnimationFrame never ends. Run test Python with `-I`: a
   helper named enum.py once shadowed the stdlib.
-  A second instance cannot listen while the real Koi has Allow agents on:
-  9222 is taken, and it shows "Port 9222 in use".
+  A second instance with Allow agents on listens too, and its port file is
+  then the newest: an agent started meanwhile joins it, not the real Koi.
 - **The board is a plain grid** (⇧⌘E, koi-board.js): every tab as a card,
   folders flattened. Decks for folders and a hold-a-tab peek were weighed
   and declined (2026-10-31); an untriggered peek mode was taken out.

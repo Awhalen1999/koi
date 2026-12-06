@@ -200,7 +200,7 @@
     background-color: var(--koi-live);
   }
 
-  #koi-agents-panel:is([state="port"], [state="error"]) &::after {
+  #koi-agents-panel[state="error"] &::after {
     content: "";
     background-color: var(--koi-danger);
   }
@@ -216,7 +216,7 @@
   padding: 0 calc(var(--koi-inset) - var(--koi-panel-padding)) var(--koi-space-8);
 }
 
-/* [state] is off, ready, connected, port or error; [several] is more than
+/* [state] is off, ready, connected or error; [several] is more than
  * one agent connected, each with a row in place of the head's actions
  * (koi-agents.js render). */
 #koi-agents-panel {
@@ -225,7 +225,7 @@
   &:not([state="off"]) .koi-agents-caption,
   &:not([state="ready"], [state="connected"]) .koi-agents-this-tab,
   &:not([state="connected"]) :is(.koi-agents-show, .koi-agents-disconnect),
-  &:not([state="port"], [state="error"]) .koi-agents-retry {
+  &:not([state="error"]) .koi-agents-retry {
     display: none;
   }
 }
