@@ -151,6 +151,11 @@ tab-group > .tab-group-label-container,
 #tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-label-container {
   /* The chip never shrinks: a full strip narrows the tabs, not the names. */
   flex: none;
+  /* And the strip measures it whole. The label clips its name, so the
+   * chip's own minimum is only its padding; a strip measured from those
+   * (arrowscrollbox.js) seems to fit, so it hides its end, the selected tab
+   * and the + with it, and does not scroll. */
+  min-width: max-content;
   height: var(--tab-min-height);
   margin-block: var(--tab-margin-block);
   margin-inline-start: var(--tab-margin-overflow-clip);
