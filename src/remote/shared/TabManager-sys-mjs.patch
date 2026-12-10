@@ -1,0 +1,77 @@
+diff --git a/remote/shared/TabManager.sys.mjs b/remote/shared/TabManager.sys.mjs
+index 060f1acf3d5a6b33bf9476f8565bf9cb2f28ec4d..ffeb4b95a1ecd954c5295c42fe5c3ddbcf483792 100644
+--- a/remote/shared/TabManager.sys.mjs
++++ b/remote/shared/TabManager.sys.mjs
+@@ -46,6 +46,8 @@ class TabManagerClass {
+    * By default excludes browsers for unloaded tabs.
+    *
+    * @param {object=} options
++   * @param {WebDriverSession=} options.session
++   *     (Koi) Pass a session to only retrieve browsers of tabs it may reach.
+    * @param {boolean=} options.unloaded
+    *     Pass true to also retrieve browsers for unloaded tabs. Defaults to
+    *     false.
+@@ -57,14 +59,17 @@ class TabManagerClass {
+    *     no windows and tabs can be found.
+    */
+   getBrowsers(options = {}) {
+-    const { unloaded = false, userContext = null } = options;
++    const { session = null, unloaded = false, userContext = null } = options;
+ 
+-    const tabs =
++    let tabs =
+       userContext === null
+         ? this.allTabs
+         : lazy.UserContextManager.getTabsForUserContext(
+             lazy.UserContextManager.getInternalIdById(userContext)
+           );
++    if (session) {
++      tabs = tabs.filter(tab => this.isTabForSession(tab, session));
++    }
+ 
+     return tabs
+       .map(tab => this.getBrowserForTab(tab))
+@@ -112,6 +117,8 @@ class TabManagerClass {
+    *     The reference tab after which the new tab will be added. If no
+    *     reference tab is provided, the new tab will be added after all the
+    *     other tabs.
++   * @param {WebDriverSession=} options.session
++   *     (Koi) The session the tab is opened for.
+    * @param {string=} options.userContextId
+    *     A user context id from UserContextManager.
+    * @param {window=} options.window
+@@ -207,6 +214,11 @@ class TabManagerClass {
+     return [];
+   }
+ 
++  // Koi: the tabs a WebDriver session lists: those it may reach.
++  getTabsForSession(session) {
++    return this.allTabs.filter(tab => this.isTabForSession(tab, session));
++  }
++
+   getWindowForTab(tab) {
+     // This works both with Firefox Desktop and Mobile.
+     // Other accessors (eg `.documentGlobal` or `.browser.documentGlobal`) fail
+@@ -214,6 +226,22 @@ class TabManagerClass {
+     return tab.linkedBrowser.documentGlobal;
+   }
+ 
++  // Koi: whether a WebDriver session may reach a tab (null: a browsing
++  // context in no tab): get its events, handle its dialogs, address it by
++  // handle and keep its network data. Koi narrows it by replacing this.
++  isTabForSession(_tab, _session) {
++    return true;
++  }
++
++  // Koi: isTabForSession for a browsing context, by its tab.
++  isBrowsingContextForSession(browsingContext, session) {
++    const browser = browsingContext?.top.embedderElement;
++    const tab =
++      browser &&
++      this.getTabBrowser(browser.documentGlobal)?.getTabForBrowser(browser);
++    return this.isTabForSession(tab ?? null, session);
++  }
++
+   /**
+    * Check if the given argument is a valid canonical browsing context and was not
+    * discarded.

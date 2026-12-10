@@ -1,0 +1,26 @@
+diff --git a/remote/webdriver-bidi/modules/root/network.sys.mjs b/remote/webdriver-bidi/modules/root/network.sys.mjs
+index b33e5c0b6ba9882f5f1075ef0c0febd3a341f91f..985bdd03599876bd60e0643b1de229d1c0e8991b 100644
+--- a/remote/webdriver-bidi/modules/root/network.sys.mjs
++++ b/remote/webdriver-bidi/modules/root/network.sys.mjs
+@@ -37,6 +37,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
+     "chrome://remote/content/shared/messagehandler/sessiondata/SessionData.sys.mjs",
+   SessionDataMethod:
+     "chrome://remote/content/shared/messagehandler/sessiondata/SessionData.sys.mjs",
++  TabManager: "chrome://remote/content/shared/TabManager.sys.mjs",
+   truncate: "chrome://remote/content/shared/Format.sys.mjs",
+   updateCacheBehavior:
+     "chrome://remote/content/shared/NetworkCacheManager.sys.mjs",
+@@ -2353,6 +2354,13 @@ class NetworkModule extends RootBiDiModule {
+    *     otherwise.
+    */
+   #matchCollectorForNavigable(collector, navigable) {
++    // Koi: nothing from a tab the session may not reach.
++    if (
++      !lazy.TabManager.isBrowsingContextForSession(navigable, this._session)
++    ) {
++      return false;
++    }
++
+     if (collector.contexts.size) {
+       const navigableId =
+         lazy.NavigableManager.getIdForBrowsingContext(navigable);

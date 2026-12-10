@@ -1,0 +1,37 @@
+diff --git a/remote/marionette/server.sys.mjs b/remote/marionette/server.sys.mjs
+index fa707e4db3c14eb2007c63a076144f3eae1eacb0..d323fd02e5384443a5ec4464fd27fc354c945309 100644
+--- a/remote/marionette/server.sys.mjs
++++ b/remote/marionette/server.sys.mjs
+@@ -143,21 +143,8 @@ export class TCPListener {
+     let output = clientSocket.openOutputStream(0, 0, 0);
+     let transport = new lazy.DebuggerTransport(input, output);
+ 
+-    // Only allow a single active WebDriver session at a time
+-    const hasActiveSession = [...this.conns].find(
+-      conn => !!conn.driver.currentSession
+-    );
+-    if (hasActiveSession) {
+-      lazy.logger.warn(
+-        "Connection attempt denied because an active session has been found"
+-      );
+-
+-      // Ideally we should stop the server to listen for new connection
+-      // attempts, but the current architecture doesn't allow us to do that.
+-      // As such just close the transport if no further connections are allowed.
+-      transport.close();
+-      return;
+-    }
++    // Koi: every connection is let in, as several sessions can be active at
++    // once, one per connection (GeckoDriver.currentSession).
+ 
+     let conn = new TCPConnection(
+       this.nextConnID++,
+@@ -165,6 +152,8 @@ export class TCPListener {
+       this.driverFactory.bind(this)
+     );
+     conn.onclose = this.onConnectionClosed.bind(this);
++    // Koi: who connects, for the connection prompt (GeckoDriver.clientPort).
++    conn.driver.clientPort = clientSocket.port;
+     this.conns.add(conn);
+ 
+     lazy.logger.debug(

@@ -25,8 +25,9 @@
  * channel so it arrives first, and never awaited before it: the agent waits
  * for nothing.
  *
- * Steps are kept in memory for the life of the app, at most MAX, and start
- * over with each connection. Nothing is written to disk. */
+ * Each agent's steps (by its key, KoiAgents.sys.mjs) are kept in memory for
+ * the life of the app, at most MAX: they start with its first connection
+ * and carry on across its reconnects. Nothing is written to disk. */
 
 import { GeckoDriver } from "chrome://remote/content/marionette/driver.sys.mjs";
 import { NavigableManager } from "chrome://remote/content/shared/NavigableManager.sys.mjs";
@@ -67,7 +68,8 @@ const KEYS = {
   "\uE017": "Delete",
 };
 
-let steps = [];
+// Each agent's steps by key, newest last.
+const steps = new Map();
 
 const changed = () => Services.obs.notifyObservers(null, "koi-agent-steps");
 
@@ -85,24 +87,29 @@ function place(url) {
   }
 }
 
-// Adds a step, and tells the tab's window, which shows the page ring and,
-// for an input action, the tag at the element if the tab is on screen.
-function record(icon, text, context, touchOf = null) {
-  const browserId = context?.top.browserId ?? 0;
-  const last = steps.at(-1);
-  if (last?.text == text && last.browserId == browserId) {
-    last.count++;
-    last.at = Date.now();
-  } else {
-    steps.push({ icon, text, browserId, count: 1, at: Date.now() });
-    if (steps.length > MAX) {
-      steps.shift();
+// What adds a step to an agent's, and tells the tab's window, which shows
+// the page ring and, for an input action, the tag at the element if the tab
+// is on screen.
+function recorder(key) {
+  return (icon, text, context, touchOf = null) => {
+    const list = steps.get(key) ?? [];
+    steps.set(key, list);
+    const browserId = context?.top.browserId ?? 0;
+    const last = list.at(-1);
+    if (last?.text == text && last.browserId == browserId) {
+      last.count++;
+      last.at = Date.now();
+    } else {
+      list.push({ icon, text, browserId, count: 1, at: Date.now() });
+      if (list.length > MAX) {
+        list.shift();
+      }
     }
-  }
-  changed();
-  const browser = context?.top.embedderElement;
-  const tab = browser?.documentGlobal.gBrowser?.getTabForBrowser(browser);
-  tab?.documentGlobal.gKoiAgents?.touched(tab, touchOf);
+    changed();
+    const browser = context?.top.embedderElement;
+    const tab = browser?.documentGlobal.gBrowser?.getTabForBrowser(browser);
+    tab?.documentGlobal.gKoiAgents?.touched(tab, touchOf);
+  };
 }
 
 const contextOf = id =>
@@ -142,8 +149,8 @@ function readActions(actions = []) {
 }
 
 // The step a command will make if it succeeds, as a function to call then,
-// or null for housekeeping.
-function plan(name, params, context) {
+// or null for housekeeping; `record` adds it to its agent's (recorder).
+function plan(name, params, context, record) {
   switch (name) {
     case "WebDriver:Navigate":
     case "browsingContext.navigate":
@@ -200,13 +207,13 @@ function plan(name, params, context) {
       return () => record(ICONS.type, "Chose a file to upload", context);
     case "WebDriver:PerformActions":
     case "input.performActions":
-      return touch(readActions(params.actions), context);
+      return touch(readActions(params.actions), context, record);
   }
   return null;
 }
 
 // An input action: its words, and the element's name and box from the page.
-function touch(action, context) {
+function touch(action, context, record) {
   if (!action) {
     return null;
   }
@@ -242,31 +249,31 @@ function touch(action, context) {
   };
 }
 
-function run(name, params, context, command) {
-  const step = plan(name, params, context);
+function run(name, params, context, key, command) {
+  const step = plan(name, params, context, recorder(key));
   const result = command();
   if (step) {
     result.then(step, () => {});
-  }
-  if (name == "WebDriver:NewSession" || name == "session.new") {
-    result.then(
-      () => {
-        steps = [];
-        changed();
-      },
-      () => {}
-    );
   }
   return result;
 }
 
 export const KoiAgentSteps = {
-  /** Newest last; the panel reads, never writes. */
-  get list() {
-    return steps;
+  /**
+   * An agent's steps, newest last; the panel reads, never writes.
+   *
+   * @param {string} key The agent's (KoiAgents.sys.mjs).
+   * @returns {Array<object>}
+   */
+  list(key) {
+    return steps.get(key) ?? [];
   },
 
-  install() {
+  /**
+   * @param {function(WebDriverSession=): (string|null)} sessionKey The key of
+   *   a session's agent, or null (KoiAgents.sys.mjs).
+   */
+  install(sessionKey) {
     const { getCommandHandler } = GeckoDriver.prototype;
     GeckoDriver.prototype.getCommandHandler = function (name) {
       const handler = getCommandHandler.call(this, name);
@@ -282,8 +289,12 @@ export const KoiAgentSteps = {
         } catch {
           // No session or window yet (NewSession), or a closed one.
         }
-        return run(name, cmd.parameters ?? {}, context, () =>
-          Promise.resolve(handler.call(this, cmd))
+        return run(
+          name,
+          cmd.parameters ?? {},
+          context,
+          sessionKey(this.currentSession),
+          () => Promise.resolve(handler.call(this, cmd))
         );
       };
     };
@@ -291,8 +302,12 @@ export const KoiAgentSteps = {
     const { execute } = WebDriverSession.prototype;
     WebDriverSession.prototype.execute = function (module, command, params) {
       const context = contextOf(params?.context ?? params?.target?.context);
-      return run(`${module}.${command}`, params ?? {}, context, () =>
-        execute.call(this, module, command, params)
+      return run(
+        `${module}.${command}`,
+        params ?? {},
+        context,
+        sessionKey(this),
+        () => execute.call(this, module, command, params)
       );
     };
   },

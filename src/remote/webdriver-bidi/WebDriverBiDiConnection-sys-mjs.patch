@@ -1,0 +1,29 @@
+diff --git a/remote/webdriver-bidi/WebDriverBiDiConnection.sys.mjs b/remote/webdriver-bidi/WebDriverBiDiConnection.sys.mjs
+index 2bcbcb5608ab68963af152b1721fab0fe2328dd6..688a11cccaf438ce31b1a77330e2600c53752e2f 100644
+--- a/remote/webdriver-bidi/WebDriverBiDiConnection.sys.mjs
++++ b/remote/webdriver-bidi/WebDriverBiDiConnection.sys.mjs
+@@ -48,8 +48,8 @@ export class WebDriverBiDiConnection extends WebSocketConnection {
+   endSession() {
+     // TODO Bug 1838269. Implement session ending logic
+     // for the case of classic + bidi session.
+-    // We currently only support one session, see Bug 1720707.
+-    lazy.RemoteAgent.webDriverBiDi.deleteSession();
++    // Koi: this connection's session, one of several.
++    lazy.RemoteAgent.webDriverBiDi.deleteSession(this.session);
+   }
+ 
+   /**
+@@ -205,11 +205,12 @@ export class WebDriverBiDiConnection extends WebSocketConnection {
+       if (module === "session" && command === "new") {
+         const processedCapabilities = lazy.processCapabilities(params);
+ 
+-        result = await lazy.RemoteAgent.webDriverBiDi.createSession(
++        const session = await lazy.RemoteAgent.webDriverBiDi.createSession(
+           processedCapabilities,
+           this.#sessionConfigFlags,
+           this
+         );
++        result = { sessionId: session.id, capabilities: session.capabilities };
+ 
+         // Until the spec (see: https://github.com/w3c/webdriver/issues/1834)
+         // is updated to specify what should be the default value for bidi session,

@@ -1,0 +1,40 @@
+diff --git a/remote/marionette/actors/MarionetteEventsParent.sys.mjs b/remote/marionette/actors/MarionetteEventsParent.sys.mjs
+index 66b48d2cd9649d98596e05ffd752ff73d1d97ad8..78edcb0a72ea0f5eedffb493abfc693f19115b9b 100644
+--- a/remote/marionette/actors/MarionetteEventsParent.sys.mjs
++++ b/remote/marionette/actors/MarionetteEventsParent.sys.mjs
+@@ -89,11 +89,20 @@ function registerEventsActor() {
+   }
+ }
+ 
++// Koi: the sessions using the events, enabled for the first and disabled
++// after the last.
++const webDriverSessions = new Set();
++
+ /**
+  * Enable MarionetteEvents actors to start forwarding page load events from the
+  * child actor to the parent actor. Register the MarionetteEvents actor if necessary.
+  */
+-export function enableEventsActor() {
++export function enableEventsActor(session) {
++  webDriverSessions.add(session);
++  if (webDriverSessions.size > 1) {
++    return;
++  }
++
+   // sharedData is replicated across processes and will be checked by
+   // MarionetteEventsChild before forward events to the parent actor.
+   Services.ppmm.sharedData.set("MARIONETTE_EVENTS_ENABLED", true);
+@@ -107,7 +116,12 @@ export function enableEventsActor() {
+  * Disable MarionetteEvents actors to stop forwarding page load events from the
+  * child actor to the parent actor.
+  */
+-export function disableEventsActor() {
++export function disableEventsActor(session) {
++  webDriverSessions.delete(session);
++  if (webDriverSessions.size) {
++    return;
++  }
++
+   Services.ppmm.sharedData.set("MARIONETTE_EVENTS_ENABLED", false);
+   Services.ppmm.sharedData.flush();
+ }

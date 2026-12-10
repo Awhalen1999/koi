@@ -1,0 +1,28 @@
+diff --git a/remote/shared/messagehandler/transports/RootTransport.sys.mjs b/remote/shared/messagehandler/transports/RootTransport.sys.mjs
+index 685ab43a6acfe0e139500c5d80ea274987485494..955e24decd2727461d2a793e9f88bc955eb295aa 100644
+--- a/remote/shared/messagehandler/transports/RootTransport.sys.mjs
++++ b/remote/shared/messagehandler/transports/RootTransport.sys.mjs
+@@ -8,6 +8,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
+   ContextDescriptorType:
+     "chrome://remote/content/shared/messagehandler/MessageHandler.sys.mjs",
+   error: "chrome://remote/content/shared/messagehandler/Errors.sys.mjs",
++  getWebDriverSessionByInternalSessionId:
++    "chrome://remote/content/shared/webdriver/Session.sys.mjs",
+   isBrowsingContextCompatible:
+     "chrome://remote/content/shared/BrowsingContextUtils.sys.mjs",
+   isInitialDocument:
+@@ -250,7 +252,13 @@ export class RootTransport {
+     let browsingContexts = [];
+ 
+     // Fetch all tab related browsing contexts for top-level windows.
+-    for (const { browsingContext } of lazy.TabManager.getBrowsers()) {
++    // Koi: the session's.
++    const session = lazy.getWebDriverSessionByInternalSessionId(
++      this._messageHandler.internalSessionId
++    );
++    for (const { browsingContext } of lazy.TabManager.getBrowsers({
++      session,
++    })) {
+       if (
+         lazy.isBrowsingContextCompatible(browsingContext, {
+           browserId,

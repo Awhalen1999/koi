@@ -15,36 +15,52 @@
  *     nothing.
  *   - Ports: Marionette takes a free port and writes it to
  *     ~/.firefox-devtools-mcp/instances/<pid>.port, where the connector's
- *     --lookup-marionette-port finds it. The Remote Agent always takes 9222
- *     (RemoteAgent.sys.mjs has no pref for it). Either server force-quits the
- *     app when its port is taken (Marionette.sys.mjs init, RemoteAgent.sys.mjs
- *     #listen), so 9222 is checked first and Marionette is given port 0.
+ *     --lookup-marionette-port finds it. The Remote Agent takes 9222, or any
+ *     free port when another app (another profile's Koi) has it: the
+ *     connector learns its port from Marionette. Either server force-quits
+ *     the app when its port is taken (Marionette.sys.mjs init,
+ *     RemoteAgent.sys.mjs #listen), so 9222 is checked first and Marionette
+ *     is given port 0.
+ *   - Profiles: each profile's Koi has servers and a port file of its own.
+ *     The connector takes the newest file, so Koi touches its own as one of
+ *     its windows comes to the front: an agent joins the profile last used.
+ *   - Who: an agent is the connector behind a connection, named after the
+ *     git repository it works in (KoiAgentOrigin.sys.mjs); its folder takes
+ *     that name. A session Koi cannot trace (a BiDi-only client, a failed
+ *     lookup) is an agent of its own, named "Agent".
  *   - Asking: Firefox asks before any session it was not launched for
  *     (ConnectionPrompt.sys.mjs), in a modal window; its show() is replaced
- *     by Koi's prompt. Once allowed, connections are let in without asking
- *     until Koi quits, the user disconnects or Allow agents goes off: the
- *     connector drops its session after 30 idle minutes and takes a new one
- *     on its next call, which would otherwise ask mid-task. Firefox allows
- *     one session and refuses a second before asking (WebDriverBiDi.sys.mjs
- *     createSession), so agents take turns. After Don't Allow, Koi refuses
- *     without asking for DENY_MS: an agent may retry at once. A prompt that
- *     ends unanswered (40 seconds, or its window closed) refuses only that connection.
- *   - Connected is any session on the servers. It ends when the agent quits,
- *     the connector drops it (30 idle minutes) or the user disconnects.
- *   - Steps: what the agent does, in words, and the moment it acts
+ *     by Koi's prompt. One Allow lets every agent in without asking until
+ *     Koi quits or Allow agents goes off: the connector drops its session
+ *     after 30 idle minutes and takes a new one on its next call, which
+ *     would otherwise ask mid-task. Disconnect is per agent: that agent asks
+ *     again next time. Several agents can be connected at once; one that
+ *     asks while the prompt is up waits for its answer. After Don't Allow,
+ *     Koi refuses that agent without asking for DENY_MS: it may retry at
+ *     once. A prompt that ends unanswered (40 seconds, or its window
+ *     closed) refuses only that connection. Untraced sessions share one
+ *     Disconnect and one Don't Allow.
+ *   - An agent is connected while it has a session on the servers
+ *     (KoiAgents.agents). That ends when it quits, the connector drops the
+ *     session (30 idle minutes) or the user disconnects it.
+ *   - Steps: what each agent does, in words, and the moment it acts
  *     (KoiAgentSteps.sys.mjs).
- *   - Tabs: the agent works in a folder of its own, in the background, and
- *     sees only its tabs (KoiAgentTabs.sys.mjs). Allow agents off releases
- *     the folder into an ordinary one.
+ *   - Tabs: each agent works in a folder of its own, in the background, and
+ *     sees only its tabs (KoiAgentTabs.sys.mjs). Its connector gone a moment
+ *     after its session ended or later (GONE_MS, POLL_MS; an idle drop keeps
+ *     it), or Allow agents off, releases its folders into ordinary ones.
  *
  * Windows listen on "koi-agents" (state changed) and answer the prompt
  * through window.gKoiAgents.ask(). */
 
 import { BrowserWindowTracker } from "resource:///modules/BrowserWindowTracker.sys.mjs";
+import { KoiAgentOrigin } from "chrome://browser/content/koi-agents/KoiAgentOrigin.sys.mjs";
 import { KoiAgentSteps } from "chrome://browser/content/koi-agents/KoiAgentSteps.sys.mjs";
 import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs";
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
+import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { RemoteAgent } from "chrome://remote/content/components/RemoteAgent.sys.mjs";
+import { WebDriverBiDi } from "chrome://remote/content/webdriver-bidi/WebDriverBiDi.sys.mjs";
 import {
   ConnectionPrompt,
   ConnectionPromptResult,
@@ -55,6 +71,14 @@ const SHOWN_PREF = "koi.agents.shown";
 const MARIONETTE_PORT_PREF = "marionette.port";
 const REMOTE_AGENT_PORT = 9222;
 const DENY_MS = 60 * 1000;
+// How long after an agent's session ends Koi looks for its connector: one
+// that quits drops the connection a moment before it exits.
+const GONE_MS = 5 * 1000;
+// How often Koi looks again while a disconnected agent keeps folders: its
+// connector can quit long after an idle drop or a Disconnect, unannounced.
+const POLL_MS = 60 * 1000;
+// Agents' colours: blue for the first, then Koi's folder colours in turn.
+const COLORS = ["cyan", "orange", "yellow", "pink", "green", "red"];
 
 // What an agent runs to reach Koi. The connector is pinned to the release
 // Koi was tested with, since a new one can rename or drop tools; bump it
@@ -89,6 +113,8 @@ const CLAUDE_PATHS = [
   "/usr/local/bin",
 ];
 const CLAUDE_CONFIG = PathUtils.join(HOME, ".claude.json");
+// Where Marionette writes the port files (RemoteControlServers.sys.mjs).
+const PORT_FILES = PathUtils.join(HOME, ".firefox-devtools-mcp", "instances");
 
 function portFree(port) {
   const socket = Cc["@mozilla.org/network/server-socket;1"].createInstance(
@@ -109,70 +135,199 @@ const notify = () => Services.obs.notifyObservers(null, "koi-agents");
 // already runs for it, and Koi's would put its sessions behind the prompt.
 // Read before Koi's own start, which would also set it.
 const LAUNCHED_FOR_AUTOMATION = RemoteControlServers.enabled;
+// Set when KoiAgentTabs.install refused: the servers stay down.
+let installFailed = false;
 if (!LAUNCHED_FOR_AUTOMATION) {
-  KoiAgentTabs.install();
-  KoiAgentSteps.install();
+  const sessionKey = session => KoiAgents.agentOf(session)?.key ?? null;
+  try {
+    KoiAgentTabs.install(sessionKey);
+    KoiAgentSteps.install(sessionKey);
+  } catch (e) {
+    console.error(e);
+    installFailed = true;
+  }
 }
 
-let connectedAt = 0;
 let allowed = false;
-let deniedAt = -Infinity;
 let problem = null;
 let queue = Promise.resolve();
+// The user's answers by agent key ("untraced" for all untraced sessions):
+// the agents disconnected, which ask again, and when Don't Allow refused one.
+const askAgain = new Set();
+const deniedAt = new Map();
+// The agents let in, by key: {key, name, color, connectedAt, pid,
+// answerKey}.
+const agents = new Map();
+// The origin Firefox passes to show() -> the key of the agent let in on it,
+// and the session it then makes -> that key.
+const askers = new WeakMap();
+const bySession = new WeakMap();
+let untraced = 0;
 
-RemoteControlServers.addListener(() => {
-  const { connected } = KoiAgents;
-  if (connected != !!connectedAt) {
-    connectedAt = connected ? Date.now() : 0;
+// The open sessions, several at once.
+const sessions = () => RemoteAgent.webDriverBiDi?.sessions ?? [];
+
+// Lets an agent in on a session: its entry gets a name no other connected
+// agent has ("demo 2"), its folders take the name, and tabs shared while no
+// agent was connected are its.
+function admit(asker, origin) {
+  let agent = agents.get(asker.key);
+  if (!agent) {
+    const color = agents.size
+      ? COLORS[(agents.size - 1) % COLORS.length]
+      : "blue";
+    agent = {
+      key: asker.key,
+      color,
+      pid: asker.pid,
+      answerKey: asker.answerKey,
+    };
+    agents.set(agent.key, agent);
   }
-  notify();
-});
+  const taken = KoiAgents.agents
+    .filter(other => other != agent)
+    .map(other => other.name);
+  agent.name = asker.name;
+  for (let n = 2; taken.includes(agent.name); n++) {
+    agent.name = `${asker.name} ${n}`;
+  }
+  agent.connectedAt = Date.now();
+  askers.set(origin, agent.key);
+  KoiAgentTabs.rename(agent.key, agent.name, agent.color);
+  for (const tab of KoiAgentTabs.tabsOf("")) {
+    KoiAgentTabs.share(tab, agent.key);
+  }
+  return ConnectionPromptResult.ALLOW;
+}
+
+const isConnected = key => KoiAgents.agents.some(agent => agent.key == key);
+
+// The agents with folders but no session: an idle drop, a Disconnect, or a
+// connector that quit.
+const waiting = () =>
+  [...agents.keys()].filter(
+    key => !isConnected(key) && KoiAgentTabs.tabsOf(key).length
+  );
+
+// An agent that never comes back: its connector quit (not an idle drop), or
+// it was untraced and cannot be recognised.
+async function releaseIfGone(key) {
+  if (!isConnected(key) && !(await KoiAgentOrigin.alive(agents.get(key).pid))) {
+    KoiAgentTabs.release(key);
+    notify();
+  }
+}
+
+let looking;
+function lookForGone(delay) {
+  clearTimeout(looking);
+  looking = setTimeout(async () => {
+    await Promise.all(
+      waiting().map(key => releaseIfGone(key).catch(console.error))
+    );
+    if (waiting().length) {
+      lookForGone(POLL_MS);
+    }
+  }, delay);
+}
+
+// Firefox announces a session before WebDriverBiDi lists it
+// (WebDriverBiDi.sys.mjs createSession), so this looks a moment later.
+RemoteControlServers.addListener(() =>
+  Promise.resolve().then(() => {
+    if (waiting().length) {
+      lookForGone(GONE_MS);
+    }
+    notify();
+  })
+);
 
 const firefoxShow = ConnectionPrompt.show;
-ConnectionPrompt.show = async function () {
-  if (allowed) {
-    return ConnectionPromptResult.ALLOW;
+// One prompt at a time: an agent that asks while it is up waits for its
+// answer.
+let asking = Promise.resolve();
+ConnectionPrompt.show = function (origin = {}) {
+  const answer = asking.then(() => ask.call(this, origin));
+  asking = answer.catch(() => {});
+  return answer;
+};
+
+async function ask(origin) {
+  const traced =
+    origin.clientPort && (await KoiAgentOrigin.lookup(origin.clientPort));
+  const asker = traced
+    ? { ...traced, answerKey: traced.key }
+    : { key: `untraced:${++untraced}`, name: "Agent", answerKey: "untraced" };
+  const { answerKey } = asker;
+  if (allowed && !askAgain.has(answerKey)) {
+    return admit(asker, origin);
   }
-  if (Date.now() - deniedAt < DENY_MS) {
+  if (Date.now() - (deniedAt.get(answerKey) ?? -Infinity) < DENY_MS) {
     return ConnectionPromptResult.DENY;
   }
   // The frontmost window with a toolbar: popups have no agents UI. With no
   // window open (macOS keeps running), Firefox's own modal asks.
   const win = BrowserWindowTracker.getTopWindow();
   if (!win?.gKoiAgents) {
-    return firefoxShow.call(this);
+    const result = await firefoxShow.call(this);
+    return result == ConnectionPromptResult.ALLOW
+      ? admit(asker, origin)
+      : result;
   }
   const answer = await win.gKoiAgents.ask();
   if (answer) {
     allowed = true;
-    return ConnectionPromptResult.ALLOW;
+    askAgain.delete(answerKey);
+    return admit(asker, origin);
   }
   if (answer === false) {
-    deniedAt = Date.now();
+    deniedAt.set(answerKey, Date.now());
   }
   return ConnectionPromptResult.DENY;
+}
+
+// Firefox makes the session after the prompt let it in; it is that agent's,
+// and the panel can show it now.
+const { createSession } = WebDriverBiDi.prototype;
+WebDriverBiDi.prototype.createSession = async function (
+  capabilities,
+  flags,
+  connection,
+  origin = {}
+) {
+  const session = await createSession.call(
+    this,
+    capabilities,
+    flags,
+    connection,
+    origin
+  );
+  bySession.set(session, askers.get(origin));
+  notify();
+  return session;
 };
 
 // Firefox removes its port file when the servers stop or Koi quits
 // (Marionette.sys.mjs uninit), but not after a crash or a kill, and the
-// connector's lookup may then find a dead port. Only one Koi listens at a
-// time (9222 is exclusive), so once Koi's own servers are up every other
-// file is stale.
+// connector's lookup fails when the newest file is such a one. Another
+// profile's Koi listens on the port in its file; nothing does on a stale
+// one's.
 async function prunePortFiles() {
-  const folder = PathUtils.join(HOME, ".firefox-devtools-mcp", "instances");
-  const own = `${Services.appinfo.processID}.port`;
-  for (const path of await IOUtils.getChildren(folder, {
+  for (const path of await IOUtils.getChildren(PORT_FILES, {
     ignoreAbsent: true,
   })) {
-    if (path.endsWith(".port") && PathUtils.filename(path) != own) {
+    if (
+      path.endsWith(".port") &&
+      portFree(Number(await IOUtils.readUTF8(path)))
+    ) {
       await IOUtils.remove(path, { ignoreAbsent: true });
     }
   }
 }
 
 async function startServers() {
-  if (!portFree(REMOTE_AGENT_PORT)) {
-    problem = "port";
+  if (installFailed) {
+    problem = "error";
     return;
   }
   // Marionette saves the port it bound into its pref (server.sys.mjs
@@ -182,6 +337,12 @@ async function startServers() {
     : null;
   Services.prefs.setIntPref(MARIONETTE_PORT_PREF, 0);
   try {
+    // RemoteControlServers.start() would take 9222 only, and leaves a
+    // running Remote Agent alone.
+    await RemoteAgent.startAtRuntime({
+      isBrowserAutomation: false,
+      port: portFree(REMOTE_AGENT_PORT) ? REMOTE_AGENT_PORT : 0,
+    });
     await RemoteControlServers.start();
     problem = null;
     prunePortFiles().catch(console.error);
@@ -241,27 +402,27 @@ export const KoiAgents = {
     return RemoteControlServers.runningDynamically;
   },
 
-  /** True while an agent's session is open. */
-  get connected() {
-    return this.listening && RemoteControlServers.hasActiveSession;
-  },
-
-  /** True once an agent was allowed, until Koi quits or it is disconnected. */
+  /** True once an agent was allowed, until Koi quits or agents go off. */
   get allowed() {
     return allowed;
   },
 
-  /** When the agent connected (ms since epoch), or 0. */
-  get connectedAt() {
-    return connectedAt;
+  /** "error" while the servers are down although enabled. */
+  get problem() {
+    return problem;
   },
 
   /**
-   * Why the servers are down although enabled: "port" (9222 is taken) or
-   * "error".
+   * Makes this profile's Koi the one an agent starting now joins: the
+   * connector takes the newest port file. koi-agents.js calls it as one of
+   * its windows comes to the front.
    */
-  get problem() {
-    return problem;
+  claimNewAgents() {
+    if (this.listening) {
+      IOUtils.setModificationTime(
+        PathUtils.join(PORT_FILES, `${Services.appinfo.processID}.port`)
+      ).catch(console.error);
+    }
   },
 
   /** @param {boolean} on Turns Allow agents on or off. */
@@ -295,10 +456,40 @@ export const KoiAgents = {
     return LAUNCHED_FOR_AUTOMATION ? Promise.resolve() : sync();
   },
 
-  /** Ends the agent's session. The servers keep waiting for the next. */
-  disconnect() {
-    allowed = false;
-    RemoteAgent.webDriverBiDi?.deleteSession();
+  /**
+   * The agents with a session open.
+   *
+   * @returns {Array<object>}
+   */
+  get agents() {
+    return sessions()
+      .map(session => this.agentOf(session))
+      .filter(Boolean);
+  },
+
+  /**
+   * The agent a session belongs to.
+   *
+   * @param {WebDriverSession} [session]
+   * @returns {object|undefined}
+   */
+  agentOf(session) {
+    return agents.get(bySession.get(session));
+  },
+
+  /**
+   * Ends an agent's session; it asks again next time. The servers keep
+   * waiting.
+   *
+   * @param {string} key
+   */
+  disconnect(key) {
+    askAgain.add(agents.get(key).answerKey);
+    for (const session of sessions()) {
+      if (this.agentOf(session)?.key == key) {
+        RemoteAgent.webDriverBiDi.deleteSession(session);
+      }
+    }
   },
 
   /** @returns {Promise<string|null>} Claude Code's executable, if installed. */

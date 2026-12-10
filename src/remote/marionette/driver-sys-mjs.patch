@@ -1,0 +1,184 @@
+diff --git a/remote/marionette/driver.sys.mjs b/remote/marionette/driver.sys.mjs
+index b835ded04e54fcb8e52aa78914b8265a9bc50b2d..21b5b4ba32f27fa4e22d07bed405dbf8f78f0680 100644
+--- a/remote/marionette/driver.sys.mjs
++++ b/remote/marionette/driver.sys.mjs
+@@ -320,7 +320,9 @@ class ActionsHelper {
+   }
+ 
+   #getActor(browsingContext) {
+-    return lazy.getMarionetteCommandsActorProxy(() => browsingContext);
++    return lazy.getMarionetteCommandsActorProxy(() => browsingContext, {
++      session: this.#driver.currentSession,
++    });
+   }
+ }
+ 
+@@ -338,6 +340,9 @@ class ActionsHelper {
+  *     The instance of Marionette server.
+  */
+ export class GeckoDriver {
++  // Koi: the client's port of this connection, set by server.sys.mjs.
++  clientPort;
++
+   #actionsHelper;
+   #browsers = {};
+   #context;
+@@ -456,10 +461,15 @@ export class GeckoDriver {
+ 
+   /**
+    * The current WebDriver Session.
++   *
++   * Koi: this connection's own; null once WebDriver BiDi ended it.
+    */
+   get currentSession() {
+-    if (lazy.RemoteAgent.webDriverBiDi) {
+-      return lazy.RemoteAgent.webDriverBiDi.session;
++    if (
++      lazy.RemoteAgent.webDriverBiDi &&
++      !lazy.RemoteAgent.webDriverBiDi.sessions.includes(this.#currentSession)
++    ) {
++      return null;
+     }
+ 
+     return this.#currentSession;
+@@ -718,9 +728,11 @@ export class GeckoDriver {
+     await this.#curBrowser.closeTab();
+     this.currentSession.contentBrowsingContext = null;
+ 
+-    return lazy.TabManager.getBrowsers({ unloaded: true }).map(browser =>
+-      lazy.NavigableManager.getIdForBrowser(browser)
+-    );
++    // Koi: the session's.
++    return lazy.TabManager.getBrowsers({
++      session: this.currentSession,
++      unloaded: true,
++    }).map(browser => lazy.NavigableManager.getIdForBrowser(browser));
+   }
+ 
+   /**
+@@ -835,7 +847,9 @@ export class GeckoDriver {
+    * @see https://w3c.github.io/webdriver/#delete-session
+    */
+   deleteSession() {
+-    if (!this.currentSession) {
++    // Koi: also after WebDriver BiDi ended the session, to undo this
++    // connection's part of it.
++    if (!this.#currentSession) {
+       return;
+     }
+ 
+@@ -863,18 +877,18 @@ export class GeckoDriver {
+ 
+     // Always unregister actors after all other observers
+     // and listeners have been removed.
+-    lazy.unregisterCommandsActor();
++    lazy.unregisterCommandsActor(this.#currentSession);
+     // MarionetteEvents actors are only disabled to avoid IPC errors if there are
+     // in flight events being forwarded from the content process to the parent
+     // process.
+-    lazy.disableEventsActor();
++    lazy.disableEventsActor(this.#currentSession);
+ 
+     if (lazy.RemoteAgent.webDriverBiDi) {
+-      lazy.RemoteAgent.webDriverBiDi.deleteSession();
++      lazy.RemoteAgent.webDriverBiDi.deleteSession(this.#currentSession);
+     } else {
+-      this.currentSession.destroy();
+-      this.#currentSession = null;
++      this.#currentSession.destroy();
+     }
++    this.#currentSession = null;
+   }
+ 
+   /**
+@@ -2066,9 +2080,11 @@ export class GeckoDriver {
+       );
+     }
+ 
+-    return lazy.TabManager.getBrowsers({ unloaded: true }).map(browser =>
+-      lazy.NavigableManager.getIdForBrowser(browser)
+-    );
++    // Koi: the session's.
++    return lazy.TabManager.getBrowsers({
++      session: this.currentSession,
++      unloaded: true,
++    }).map(browser => lazy.NavigableManager.getIdForBrowser(browser));
+   }
+ 
+   /**
+@@ -2644,15 +2660,20 @@ export class GeckoDriver {
+     }
+ 
+     const { parameters: capabilities } = cmd;
++    // Koi: who asks, for the connection prompt.
++    const origin = { clientPort: this.clientPort };
+ 
+     try {
+       if (lazy.RemoteAgent.webDriverBiDi) {
+         // If the WebDriver BiDi protocol is active always use the Remote Agent
+         // to handle the WebDriver session.
+-        await lazy.RemoteAgent.webDriverBiDi.createSession(
+-          capabilities,
+-          this.#sessionConfigFlags
+-        );
++        this.#currentSession =
++          await lazy.RemoteAgent.webDriverBiDi.createSession(
++            capabilities,
++            this.#sessionConfigFlags,
++            undefined,
++            origin
++          );
+       } else {
+         // If it's not the case then Marionette itself needs to handle it, and
+         // has to nullify the "webSocketUrl" capability.
+@@ -2756,7 +2777,7 @@ export class GeckoDriver {
+       }
+ 
+       lazy.registerCommandsActor(this.currentSession);
+-      lazy.enableEventsActor();
++      lazy.enableEventsActor(this.currentSession);
+ 
+       Services.obs.addObserver(this.#observer, TOPIC_BROWSER_READY);
+     } catch (e) {
+@@ -4451,6 +4472,15 @@ export class GeckoDriver {
+       const tabBrowser = lazy.TabManager.getTabBrowser(win);
+       if (tabBrowser && tabBrowser.tabs) {
+         for (let i = 0; i < tabBrowser.tabs.length; ++i) {
++          // Koi: a tab the session may not reach is no window of its.
++          if (
++            !lazy.TabManager.isTabForSession(
++              tabBrowser.tabs[i],
++              this.currentSession
++            )
++          ) {
++            continue;
++          }
+           let contentBrowser = lazy.TabManager.getBrowserForTab(
+             tabBrowser.tabs[i]
+           );
+@@ -4486,7 +4516,7 @@ export class GeckoDriver {
+ 
+     return lazy.getMarionetteCommandsActorProxy(
+       () => this.getBrowsingContext(options),
+-      { skipPrivilegeCheck }
++      { session: this.currentSession, skipPrivilegeCheck }
+     );
+   }
+ 
+@@ -4527,6 +4557,16 @@ export class GeckoDriver {
+   #handleOpenModalDialog(_eventName, data) {
+     const { contentBrowser, prompt } = data;
+ 
++    // Koi: a dialog in a tab the session may not reach is left alone.
++    if (
++      !lazy.TabManager.isBrowsingContextForSession(
++        contentBrowser?.browsingContext,
++        this.currentSession
++      )
++    ) {
++      return;
++    }
++
+     prompt.getText().then(text => {
+       // We need the text to identify a user prompt when it gets
+       // randomly opened. Because on Android the text is asynchronously

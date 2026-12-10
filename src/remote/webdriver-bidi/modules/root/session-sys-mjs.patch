@@ -1,0 +1,26 @@
+diff --git a/remote/webdriver-bidi/modules/root/session.sys.mjs b/remote/webdriver-bidi/modules/root/session.sys.mjs
+index 76bc3a1a4296a67d8d597a652f2df9eb571b4cd6..ca98a780f34c406eb7ff3ebe433e6f0c4b10293c 100644
+--- a/remote/webdriver-bidi/modules/root/session.sys.mjs
++++ b/remote/webdriver-bidi/modules/root/session.sys.mjs
+@@ -182,7 +182,8 @@ class SessionModule extends RootBiDiModule {
+         userContextIds.add(internalId);
+       }
+     } else {
+-      for (const tab of lazy.TabManager.allTabs) {
++      // Koi: the session's tabs.
++      for (const tab of lazy.TabManager.getTabsForSession(this._session)) {
+         subscriptionNavigables.add(tab);
+       }
+     }
+@@ -338,7 +339,10 @@ class SessionModule extends RootBiDiModule {
+       const { topLevelTraversableIds } = subscription;
+ 
+       if (this.#isSubscriptionGlobal(subscription)) {
+-        for (const traversable of lazy.TabManager.allTabs) {
++        // Koi: the session's tabs.
++        for (const traversable of lazy.TabManager.getTabsForSession(
++          this._session
++        )) {
+           result.add(traversable);
+         }
+ 
