@@ -3,20 +3,15 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* about:editprofile and about:newprofile (koi-edit-profile.html), on
- * koi-theme.css's tokens: the solid, with no glow, and one narrow column. */
-
-:root {
-  color-scheme: dark;
-}
+ * koi-theme.css's tokens: the solid, with no glow, and one narrow column.
+ * The page's own values: the column's reading measure, the spacing between
+ * its blocks (set against the 24px title), and a 2px indent that keeps
+ * labels, notes and choices clear of the fields' rounded corners. */
 
 body {
   display: grid;
   place-items: center;
   min-height: 100vh;
-  margin: 0;
-  background: var(--koi-solid);
-  color: var(--koi-fg);
-  font: var(--koi-text-13) / var(--koi-line-13) var(--koi-font-sans);
 }
 
 main {
@@ -32,45 +27,15 @@ main {
   }
 }
 
-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--koi-accent);
-  outline-offset: 2px;
-}
-
-/* A photo, or Firefox's glyph, which takes its colours from here
- * (context-fill, context-stroke), as in the tab row's pill. */
-.picture,
-.pick img {
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.picture {
-  width: 64px;
-  height: 64px;
-  -moz-context-properties: fill, stroke;
-  fill: var(--koi-fill-hover);
-  stroke: var(--koi-fg);
-
-  /* In a coloured profile, the colour with Koi's dark ink, as the pill. */
-  [data-color] & {
-    fill: var(--koi-profile-color);
-    stroke: var(--koi-solid);
-  }
+#picture {
+  width: calc(2 * var(--koi-tile-small));
+  height: calc(2 * var(--koi-tile-small));
 }
 
 h1 {
   margin: var(--koi-space-12) 0 var(--koi-space-4);
   font-size: var(--koi-text-24);
-  line-height: 30px;
+  line-height: var(--koi-line-24);
   font-weight: 600;
 }
 
@@ -113,7 +78,7 @@ input {
   display: block;
   margin: var(--koi-space-8) 0 0 2px;
   font-size: var(--koi-text-11);
-  line-height: 14px;
+  line-height: var(--koi-line-11);
 }
 
 .error {
@@ -143,7 +108,7 @@ input {
   width: 60px;
   color: var(--koi-fg-2);
   font-size: var(--koi-text-11);
-  line-height: 14px;
+  line-height: var(--koi-line-11);
   overflow-wrap: anywhere;
 
   &:hover,
@@ -155,22 +120,12 @@ input {
   & .add {
     width: var(--koi-tile);
     height: var(--koi-tile);
+    --koi-add-icon: var(--koi-icon-16);
   }
 
   &.on img {
-    box-shadow:
-      0 0 0 2px var(--koi-solid),
-      0 0 0 4px var(--koi-fg);
+    box-shadow: var(--koi-ring-picked);
   }
-}
-
-.add {
-  border-radius: 50%;
-  background:
-    url("chrome://browser/content/koi-icons/plus.svg") center / var(--koi-icon-16) no-repeat,
-    var(--koi-fill-lift);
-  -moz-context-properties: fill;
-  fill: var(--koi-fg-2);
 }
 
 /* None, then Koi's folder colours (KoiProfiles.sys.mjs). */
@@ -187,9 +142,7 @@ input {
   background: var(--koi-swatch);
 
   &.on {
-    box-shadow:
-      0 0 0 2px var(--koi-solid),
-      0 0 0 4px var(--koi-fg);
+    box-shadow: var(--koi-ring-picked);
   }
 }
 
@@ -201,8 +154,7 @@ input {
   &.on {
     box-shadow:
       inset 0 0 0 1.5px var(--koi-fg-3),
-      0 0 0 2px var(--koi-solid),
-      0 0 0 4px var(--koi-fg);
+      var(--koi-ring-picked);
   }
 }
 

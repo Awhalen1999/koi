@@ -61,6 +61,9 @@ function picture(profile) {
 }
 
 export const KoiProfiles = {
+  /** The colours a profile can have, in the page's order. */
+  colors: COLORS,
+
   /**
    * The group's profiles, in its order, as Koi draws them. Empty while
    * profiles are off or before the first new one.
@@ -84,26 +87,6 @@ export const KoiProfiles = {
       picture: picture(profile),
       color: colorOf(profile),
     }));
-  },
-
-  /**
-   * The page's Color row: the choices, this profile's, and the ones other
-   * profiles have.
-   *
-   * @returns {Promise<{names: string[], current: string|null,
-   *   taken: string[]}>}
-   */
-  async colors() {
-    await SelectableProfileService.init();
-    const current = SelectableProfileService.currentProfile;
-    const others = (await SelectableProfileService.getAllProfiles()).filter(
-      profile => profile.id != current.id
-    );
-    return {
-      names: COLORS,
-      current: colorOf(current),
-      taken: others.map(colorOf).filter(Boolean),
-    };
   },
 
   /**

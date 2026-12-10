@@ -94,6 +94,7 @@ async function square(file) {
 function addChromePictures(pictures) {
   for (const { name, bytes } of pictures) {
     const image = document.createElement("img");
+    image.className = "picture";
     image.alt = "";
     image.src = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
     const button = document.createElement("button");
@@ -117,14 +118,12 @@ function showColor(name) {
     button.classList.toggle("on", swatch == name);
     button.setAttribute("aria-pressed", swatch == name);
   }
+  $("page").toggleAttribute("koi-profile-color", !!name);
   if (name) {
-    $("page").dataset.color = name;
     $("page").style.setProperty(
       "--koi-profile-color",
       `var(--koi-folder-${name})`
     );
-  } else {
-    delete $("page").dataset.color;
   }
 }
 
@@ -133,7 +132,7 @@ function setColor(name) {
   return KoiSetProfileColor(name);
 }
 
-function addColors({ names, current }) {
+function addColors(names, current) {
   for (const name of [null, ...names]) {
     const button = document.createElement("button");
     button.className = name ? "swatch" : "swatch none";
@@ -166,9 +165,13 @@ function saveName() {
 }
 
 async function init() {
-  const content = await RPMSendQuery(
-    NEW ? "Profiles:GetNewProfileContent" : "Profiles:GetEditProfileContent"
-  );
+  const pictures = KoiChromePictures();
+  const [content, names] = await Promise.all([
+    RPMSendQuery(
+      NEW ? "Profiles:GetNewProfileContent" : "Profiles:GetEditProfileContent"
+    ),
+    KoiProfileColors(),
+  ]);
   if (NEW && Date.now() - content.profileCreated > NEW_FOR_MS) {
     location.replace("about:editprofile");
     return;
@@ -180,10 +183,14 @@ async function init() {
     .filter(other => other.id != content.currentProfile.id)
     .map(other => other.name);
   show(content.currentProfile);
-  const colors = await KoiProfileColors();
-  addColors(colors);
-  if (NEW && !colors.current) {
-    const free = colors.names.find(name => !colors.taken.includes(name));
+  // KoiProfiles keeps a colour as the theme koi-<name>.
+  const colorOf = ({ themeId }) =>
+    names.find(name => themeId == "koi-" + name) ?? null;
+  const current = colorOf(content.currentProfile);
+  addColors(names, current);
+  if (NEW && !current) {
+    const taken = content.profiles.map(colorOf);
+    const free = names.find(name => !taken.includes(name));
     if (free) {
       setColor(free);
     }
@@ -193,15 +200,16 @@ async function init() {
   $("page").hidden = false;
   window.addEventListener("pagehide", saveName);
 
-  const pictures = await KoiChromePictures();
-  addChromePictures(pictures);
+  addChromePictures(await pictures);
   if (NEW && !profile.hasCustomAvatar) {
     const taken = await Promise.all(
       content.profiles
         .filter(other => other.hasCustomAvatar)
         .map(other => bytesOf(other.avatarFiles.file16))
     );
-    const free = pictures.find(({ bytes }) => !taken.some(t => same(t, bytes)));
+    const free = (await pictures).find(
+      ({ bytes }) => !taken.some(t => same(t, bytes))
+    );
     if (free) {
       setPicture(chromeFile(free.bytes));
     }

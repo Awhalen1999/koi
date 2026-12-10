@@ -53,6 +53,7 @@ async function launch(profile, url) {
 function card(profile) {
   const { id, picture, color } = profile;
   const image = document.createElement("img");
+  image.className = "picture";
   image.alt = "";
   image.src = picture;
   const button = document.createElement("button");
@@ -62,7 +63,7 @@ function card(profile) {
       "--koi-profile-color",
       `var(--koi-folder-${color})`
     );
-    button.dataset.color = color;
+    button.setAttribute("koi-profile-color", "");
   }
   button.append(image, profile.name);
   button.addEventListener("click", async () =>

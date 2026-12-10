@@ -6,42 +6,21 @@
  * ground: the glass material is only behind browser windows
  * (nsCocoaWindow-mm.patch). */
 
-:root {
-  color-scheme: dark;
-}
-
 /* The window fits this (koi-choose-profile.mjs, sizeToContent): four
- * cards across. */
+ * cards across, each a 56px picture and its name on a 120px card. */
 body {
   box-sizing: border-box;
   width: 448px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0;
   padding: 18px 16px 16px;
-  background: var(--koi-solid);
-  color: var(--koi-fg);
-  font: var(--koi-text-13) / var(--koi-line-13) var(--koi-font-sans);
   user-select: none;
 }
 
-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid var(--koi-accent);
-  outline-offset: 2px;
-}
-
 .mark {
-  width: 28px;
-  height: 28px;
+  width: var(--koi-pill-height);
+  height: var(--koi-pill-height);
 }
 
 h1 {
@@ -81,29 +60,8 @@ h1 {
     flex: none;
     width: 56px;
     height: 56px;
-    border-radius: 50%;
-    object-fit: cover;
+    --koi-add-icon: var(--koi-icon-20);
   }
-
-  /* Firefox's glyph takes its colours from here, as in the pill. */
-  & img {
-    -moz-context-properties: fill, stroke;
-    fill: var(--koi-fill-hover);
-    stroke: var(--koi-fg);
-  }
-
-  &[data-color] img {
-    fill: var(--koi-profile-color);
-    stroke: var(--koi-solid);
-  }
-}
-
-.add {
-  background:
-    url("chrome://browser/content/koi-icons/plus.svg") center / var(--koi-icon-20) no-repeat,
-    var(--koi-fill-lift);
-  -moz-context-properties: fill;
-  fill: var(--koi-fg-2);
 }
 
 .foot {

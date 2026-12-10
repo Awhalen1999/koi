@@ -21,7 +21,7 @@
  * koi-profiles.js) tints its windows by the private window's recipe
  * (koi-theme.css). A private window never gets the attribute. */
 :root[koi-profile-color] {
-  --koi-window-tint: oklch(from var(--koi-profile-color) 0.2 0.06 h);
+  --koi-window-tint: var(--koi-window-tint-profile);
 }
 
 /* A picture is round. Firefox's glyph pictures draw their disk in
@@ -40,16 +40,8 @@
  * start, on LIFT. */
 #koi-profiles-pill {
   appearance: none;
-  align-self: center;
-  gap: var(--koi-space-6);
-  margin-inline: var(--toolbarbutton-padding-outer);
-  height: var(--koi-pill-small);
   padding-inline: var(--koi-space-4) var(--koi-inset);
-  border-radius: var(--koi-radius-small);
   background-color: var(--koi-fill-lift);
-  color: var(--koi-fg);
-  font-size: var(--koi-text-12);
-  font-weight: 500;
 
   &:hover,
   &[open] {

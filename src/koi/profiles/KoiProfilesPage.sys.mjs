@@ -58,7 +58,7 @@ async function chromePictures() {
 // What the page can call, by name; each runs in the parent.
 const FUNCTIONS = {
   KoiChromePictures: chromePictures,
-  KoiProfileColors: () => lazy.KoiProfiles.colors(),
+  KoiProfileColors: () => lazy.KoiProfiles.colors,
   KoiSetProfileColor: name => lazy.KoiProfiles.setColor(name),
 };
 
