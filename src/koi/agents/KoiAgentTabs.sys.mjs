@@ -45,6 +45,9 @@
  *   - A cache bypass for the whole browser (network.setCacheBehavior with
  *     no contexts) would reach every tab the user opens after it, so it
  *     is refused: an agent bypasses the cache per tab.
+ *   - browser.close would close the user's tabs and quit Koi, so it is
+ *     refused too. (The connector's sessions never get there: Firefox
+ *     refuses it to a Marionette session.)
  * Install also registers KoiAgentPage, the agent tabs' page helper (instant
  * scrolling, and the element an action touches).
  *
@@ -198,9 +201,9 @@ export const KoiAgentTabs = {
   },
 
   /**
-   * Closes an agent's tabs, or with no key every agent's.
+   * Closes an agent's tabs.
    *
-   * @param {string} [key]
+   * @param {string} key
    */
   closeAll(key) {
     return Promise.all(this.tabsOf(key).map(tab => TabManager.removeTab(tab)));
@@ -279,8 +282,11 @@ export const KoiAgentTabs = {
     });
 
     Object.defineProperty(TabManager, "allTabs", { get: () => this.tabsOf() });
-    TabManager.isTabForSession = (tab, session) =>
-      this.is(tab, sessionKey(session));
+    // Only its own agent's: a session of no agent reaches no tab.
+    TabManager.isTabForSession = (tab, session) => {
+      const key = sessionKey(session);
+      return key !== null && this.keyOf(tab) === key;
+    };
 
     const { addTab } = TabManager;
     TabManager.addTab = async function (options = {}) {
@@ -314,6 +320,11 @@ export const KoiAgentTabs = {
       ) {
         return Promise.reject(
           new error.UnsupportedOperationError("Koi bypasses the cache per tab")
+        );
+      }
+      if (module == "browser" && command == "close") {
+        return Promise.reject(
+          new error.UnsupportedOperationError("Koi stays open for the user")
         );
       }
       return execute.call(this, module, command, params);

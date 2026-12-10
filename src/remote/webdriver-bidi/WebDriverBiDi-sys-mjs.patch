@@ -1,5 +1,5 @@
 diff --git a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
-index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c67e433807 100644
+index 60e0e648ba168639e2468107d99092712aa6cb5c..f58536cfc384d75240172557e2c18fd8376d6d6e 100644
 --- a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
 +++ b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
 @@ -12,6 +12,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
@@ -11,11 +11,9 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
    Log: "chrome://remote/content/shared/Log.sys.mjs",
    RecommendedPreferences:
      "chrome://remote/content/shared/RecommendedPreferences.sys.mjs",
-@@ -41,11 +43,10 @@ const RECOMMENDED_PREFS = new Map([
- export class WebDriverBiDi {
+@@ -42,10 +44,8 @@ export class WebDriverBiDi {
    #agent;
    #bidiServerPath;
-+  #prompting;
    #running;
 -  #session;
 -  #sessionCreationPending;
@@ -25,7 +23,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
  
    /**
     * Creates a new instance of the WebDriverBiDi class.
-@@ -58,10 +59,10 @@ export class WebDriverBiDi {
+@@ -58,10 +58,8 @@ export class WebDriverBiDi {
      this.#running = false;
  
      this.#bidiServerPath;
@@ -35,12 +33,10 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
 -    this.#sessionCreationPending = false;
 +    // Koi: the sessions, several, to their prompt handler managers or null.
 +    this.#sessions = new Map();
-+    // Koi: the connection prompt, which a new session waits for.
-+    this.#prompting = Promise.resolve();
      this.#sessionlessConnections = new Set();
    }
  
-@@ -69,8 +70,9 @@ export class WebDriverBiDi {
+@@ -69,8 +67,9 @@ export class WebDriverBiDi {
      return `ws://${this.#agent.host}:${this.#agent.port}`;
    }
  
@@ -52,13 +48,13 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
    }
  
    #newSessionAlgorithm(session, flags) {
-@@ -120,56 +122,51 @@ export class WebDriverBiDi {
+@@ -120,56 +119,44 @@ export class WebDriverBiDi {
     * @param {WebDriverBiDiConnection=} sessionlessConnection
     *     Optional connection that is not yet associated with a WebDriver
     *     session, and has to be associated with the new WebDriver session.
 +   * @param {object=} origin
-+   *     (Koi) Who asks, for the connection prompt and the session:
-+   *     {clientPort} for a Marionette client.
++   *     (Koi) Who asks, for the connection prompt: {clientPort} for a
++   *     Marionette client.
     *
 -   * @returns {Record<string, Capabilities>}
 -   *     Object containing the current session ID, and all its capabilities.
@@ -93,13 +89,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
 -        }
 -      } finally {
 -        this.#sessionCreationPending = false;
-+      // Koi: one prompt at a time; a session asked for while it is up waits
-+      // for it instead of failing.
-+      const prompt = this.#prompting.then(() =>
-+        lazy.ConnectionPrompt.show(origin)
-+      );
-+      this.#prompting = prompt.catch(() => {});
-+      const promptResult = await prompt;
++      const promptResult = await lazy.ConnectionPrompt.show(origin);
 +      if (promptResult === lazy.ConnectionPromptResult.DENY) {
 +        throw new lazy.error.SessionNotCreatedError(
 +          "The connection was denied by the user"
@@ -110,7 +100,6 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
 -    this.#session = new lazy.WebDriverSession(capabilities, flags, {
 +    const session = new lazy.WebDriverSession(capabilities, flags, {
        connection: sessionlessConnection,
-+      origin,
        useDedicatedContainer: this.#agent.isDynamicStartRunning,
      });
 +    this.#sessions.set(session, null);
@@ -134,7 +123,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
        );
  
        // Creating a WebDriver BiDi session too early can cause issues with
-@@ -181,36 +178,37 @@ export class WebDriverBiDi {
+@@ -181,36 +168,37 @@ export class WebDriverBiDi {
        await this.#agent.browserStartupFinished;
      }
  
@@ -189,7 +178,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
    }
  
    /**
-@@ -223,14 +221,7 @@ export class WebDriverBiDi {
+@@ -223,14 +211,7 @@ export class WebDriverBiDi {
     *     The readiness state.
     */
    getSessionReadinessStatus() {
@@ -205,7 +194,7 @@ index 60e0e648ba168639e2468107d99092712aa6cb5c..e2b7e152ff712d1e609a70f0f9cd45c6
      return {
        ready: true,
        message: "",
-@@ -303,8 +294,10 @@ export class WebDriverBiDi {
+@@ -303,8 +284,10 @@ export class WebDriverBiDi {
      }
  
      try {

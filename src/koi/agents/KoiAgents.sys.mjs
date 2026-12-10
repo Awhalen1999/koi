@@ -35,11 +35,11 @@
  *     after 30 idle minutes and takes a new one on its next call, which
  *     would otherwise ask mid-task. Disconnect is per agent: that agent asks
  *     again next time. Several agents can be connected at once; one that
- *     asks while the prompt is up waits for its answer (WebDriverBiDi.sys.mjs
- *     createSession). After Don't Allow, Koi refuses that agent without
- *     asking for DENY_MS: it may retry at once. A prompt that ends
- *     unanswered (40 seconds, or its window closed) refuses only that
- *     connection. Untraced sessions share one Disconnect and one Don't Allow.
+ *     asks while the prompt is up waits for its answer. After Don't Allow,
+ *     Koi refuses that agent without asking for DENY_MS: it may retry at
+ *     once. A prompt that ends unanswered (40 seconds, or its window
+ *     closed) refuses only that connection. Untraced sessions share one
+ *     Disconnect and one Don't Allow.
  *   - An agent is connected while it has a session on the servers
  *     (KoiAgents.agents). That ends when it quits, the connector drops the
  *     session (30 idle minutes) or the user disconnects it.
@@ -60,6 +60,7 @@ import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.s
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
 import { clearTimeout, setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { RemoteAgent } from "chrome://remote/content/components/RemoteAgent.sys.mjs";
+import { WebDriverBiDi } from "chrome://remote/content/webdriver-bidi/WebDriverBiDi.sys.mjs";
 import {
   ConnectionPrompt,
   ConnectionPromptResult,
@@ -154,11 +155,13 @@ let queue = Promise.resolve();
 // the agents disconnected, which ask again, and when Don't Allow refused one.
 const askAgain = new Set();
 const deniedAt = new Map();
-// The agents let in, by key: {key, name, color, connectedAt}.
+// The agents let in, by key: {key, name, color, connectedAt, pid,
+// answerKey}.
 const agents = new Map();
-// The origin Firefox passes to show() and keeps on the session it makes
-// (Session.sys.mjs) -> the key of the agent let in on it.
+// The origin Firefox passes to show() -> the key of the agent let in on it,
+// and the session it then makes -> that key.
 const askers = new WeakMap();
+const bySession = new WeakMap();
 let untraced = 0;
 
 // The open sessions, several at once.
@@ -173,7 +176,12 @@ function admit(asker, origin) {
     const color = agents.size
       ? COLORS[(agents.size - 1) % COLORS.length]
       : "blue";
-    agent = { key: asker.key, color };
+    agent = {
+      key: asker.key,
+      color,
+      pid: asker.pid,
+      answerKey: asker.answerKey,
+    };
     agents.set(agent.key, agent);
   }
   const taken = KoiAgents.agents
@@ -204,7 +212,7 @@ const waiting = () =>
 // An agent that never comes back: its connector quit (not an idle drop), or
 // it was untraced and cannot be recognised.
 async function releaseIfGone(key) {
-  if (!isConnected(key) && !(await KoiAgentOrigin.alive(key))) {
+  if (!isConnected(key) && !(await KoiAgentOrigin.alive(agents.get(key).pid))) {
     KoiAgentTabs.release(key);
     notify();
   }
@@ -235,11 +243,22 @@ RemoteControlServers.addListener(() =>
 );
 
 const firefoxShow = ConnectionPrompt.show;
-ConnectionPrompt.show = async function (origin = {}) {
+// One prompt at a time: an agent that asks while it is up waits for its
+// answer.
+let asking = Promise.resolve();
+ConnectionPrompt.show = function (origin = {}) {
+  const answer = asking.then(() => ask.call(this, origin));
+  asking = answer.catch(() => {});
+  return answer;
+};
+
+async function ask(origin) {
   const traced =
     origin.clientPort && (await KoiAgentOrigin.lookup(origin.clientPort));
-  const asker = traced || { key: `untraced:${++untraced}`, name: "Agent" };
-  const answerKey = traced ? asker.key : "untraced";
+  const asker = traced
+    ? { ...traced, answerKey: traced.key }
+    : { key: `untraced:${++untraced}`, name: "Agent", answerKey: "untraced" };
+  const { answerKey } = asker;
   if (allowed && !askAgain.has(answerKey)) {
     return admit(asker, origin);
   }
@@ -265,6 +284,27 @@ ConnectionPrompt.show = async function (origin = {}) {
     deniedAt.set(answerKey, Date.now());
   }
   return ConnectionPromptResult.DENY;
+}
+
+// Firefox makes the session after the prompt let it in; it is that agent's,
+// and the panel can show it now.
+const { createSession } = WebDriverBiDi.prototype;
+WebDriverBiDi.prototype.createSession = async function (
+  capabilities,
+  flags,
+  connection,
+  origin = {}
+) {
+  const session = await createSession.call(
+    this,
+    capabilities,
+    flags,
+    connection,
+    origin
+  );
+  bySession.set(session, askers.get(origin));
+  notify();
+  return session;
 };
 
 // Firefox removes its port file when the servers stop or Koi quits
@@ -434,7 +474,7 @@ export const KoiAgents = {
    * @returns {object|undefined}
    */
   agentOf(session) {
-    return agents.get(askers.get(session?.origin));
+    return agents.get(bySession.get(session));
   },
 
   /**
@@ -444,7 +484,7 @@ export const KoiAgents = {
    * @param {string} key
    */
   disconnect(key) {
-    askAgain.add(key.startsWith("untraced:") ? "untraced" : key);
+    askAgain.add(agents.get(key).answerKey);
     for (const session of sessions()) {
       if (this.agentOf(session)?.key == key) {
         RemoteAgent.webDriverBiDi.deleteSession(session);

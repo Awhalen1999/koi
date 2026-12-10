@@ -66,9 +66,9 @@ export const KoiAgentOrigin = {
    * The agent behind a Marionette connection.
    *
    * @param {number} clientPort The connection's port on the client's end.
-   * @returns {Promise<{key: string, name: string}|null>} Keyed by the
-   *   connector's process id and named after its repository ("Agent" outside
-   *   one), or null when the connection cannot be traced.
+   * @returns {Promise<{key: string, name: string, pid: number}|null>} Keyed
+   *   by the connector's process id and named after its repository ("Agent"
+   *   outside one), or null when the connection cannot be traced.
    */
   async lookup(clientPort) {
     try {
@@ -91,6 +91,7 @@ export const KoiAgentOrigin = {
       return {
         key: `pid:${connector}`,
         name: (cwd && (await repository(cwd))) || "Agent",
+        pid: Number(connector),
       };
     } catch (e) {
       console.error(e);
@@ -101,11 +102,11 @@ export const KoiAgentOrigin = {
   /**
    * Whether an agent's connector still runs, so it can come back.
    *
-   * @param {string} key An agent's key (lookup).
-   * @returns {Promise<boolean>} False for an untraced agent too.
+   * @param {number} [pid] Its connector's (lookup); none for an untraced
+   *   agent, which cannot come back.
+   * @returns {Promise<boolean>}
    */
-  async alive(key) {
-    const pid = key.match(/^pid:(\d+)$/)?.[1];
-    return !!pid && !!(await run(PS, "-o", "pid=", "-p", pid)).trim();
+  async alive(pid) {
+    return !!pid && !!(await run(PS, "-o", "pid=", "-p", String(pid))).trim();
   },
 };
