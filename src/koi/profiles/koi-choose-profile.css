@@ -1,0 +1,107 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The Choose a Profile window (koi-choose-profile.html), on Koi's solid
+ * ground: the glass material is only behind browser windows
+ * (nsCocoaWindow-mm.patch). */
+
+/* The window fits this (koi-choose-profile.mjs, sizeToContent): four
+ * cards across, each a 56px picture and its name on a 120px card. */
+body {
+  box-sizing: border-box;
+  width: 448px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 16px 16px;
+  user-select: none;
+}
+
+.mark {
+  width: var(--koi-pill-height);
+  height: var(--koi-pill-height);
+}
+
+h1 {
+  margin: var(--koi-space-8) 0 18px;
+  font-size: var(--koi-text-15);
+  line-height: var(--koi-line-15);
+  font-weight: 600;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--koi-space-8);
+  align-self: stretch;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--koi-space-8);
+  min-width: 0;
+  height: 120px;
+  padding: 0 var(--koi-space-6);
+  border-radius: var(--koi-radius-page);
+  background: var(--koi-fill-lift);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    background: var(--koi-fill-hover);
+  }
+
+  & img,
+  & .add {
+    flex: none;
+    width: 56px;
+    height: 56px;
+    --koi-add-icon: var(--koi-icon-20);
+  }
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  margin-top: var(--koi-space-16);
+  padding: 0 var(--koi-space-4);
+  color: var(--koi-fg-2);
+}
+
+/* The switch, macOS's small one. */
+input[role="switch"] {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 26px;
+  height: 16px;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--koi-glass-hover);
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--koi-fg);
+    transition: translate var(--koi-leave);
+  }
+
+  &:checked {
+    background: var(--koi-accent);
+
+    &::after {
+      translate: 10px 0;
+    }
+  }
+}

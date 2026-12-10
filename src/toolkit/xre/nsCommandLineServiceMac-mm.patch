@@ -1,0 +1,22 @@
+diff --git a/toolkit/xre/nsCommandLineServiceMac.mm b/toolkit/xre/nsCommandLineServiceMac.mm
+index 34270fe79a3b062f4612c5d8985699eec9b8bc3b..396974ca3eb28b1723a62abba00e8b53e5bd952e 100644
+--- a/toolkit/xre/nsCommandLineServiceMac.mm
++++ b/toolkit/xre/nsCommandLineServiceMac.mm
+@@ -52,6 +52,9 @@ void SetupMacCommandLine(int& argc, char**& argv, bool forRestart) {
+   sArgsUsed = 0;
+ 
+   NSString* path = [NSString stringWithUTF8String:argv[0]];
++  // Koi: a dev build has no updater.app to relaunch it; the bundle is
++  // opened directly instead, below.
++#ifdef MOZ_UPDATER
+   if (forRestart &&
+       [path hasSuffix:[NSString stringWithUTF8String:MOZ_APP_NAME]]) {
+     // When we restart, we ask the updater binary to restart us instead.
+@@ -72,6 +75,7 @@ void SetupMacCommandLine(int& argc, char**& argv, bool forRestart) {
+                                               processIdentifier]]
+             .UTF8String);
+   }
++#endif
+ 
+   // We adjust the path to point to the .app bundle, rather than the executable
+   // itself, to allow for the use of the NSWorkspace API for launching and

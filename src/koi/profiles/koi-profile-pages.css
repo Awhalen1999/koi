@@ -1,0 +1,56 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* What Koi's two profile pages share (koi-edit-profile.html,
+ * koi-choose-profile.html): the solid ground, with no glow, plain buttons,
+ * the round + of a new one, and a profile's picture. */
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--koi-solid);
+  color: var(--koi-fg);
+  font: var(--koi-text-13) / var(--koi-line-13) var(--koi-font-sans);
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--koi-accent);
+  outline-offset: 2px;
+}
+
+.add {
+  border-radius: 50%;
+  background:
+    url("chrome://browser/content/koi-icons/plus.svg") center / var(--koi-add-icon) no-repeat,
+    var(--koi-fill-lift);
+  -moz-context-properties: fill;
+  fill: var(--koi-fg-2);
+}
+
+/* A photo, or Firefox's glyph, which takes its colours from here
+ * (context-fill, context-stroke), as in the tab row's pill: in a coloured
+ * profile (koi-profile-color), the colour with Koi's dark ink. */
+.picture {
+  border-radius: 50%;
+  object-fit: cover;
+  -moz-context-properties: fill, stroke;
+  fill: var(--koi-fill-hover);
+  stroke: var(--koi-fg);
+
+  [koi-profile-color] > & {
+    fill: var(--koi-profile-color);
+    stroke: var(--koi-solid);
+  }
+}

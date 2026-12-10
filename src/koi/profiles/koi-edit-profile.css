@@ -1,0 +1,188 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* about:editprofile and about:newprofile (koi-edit-profile.html), on
+ * koi-theme.css's tokens: the solid, with no glow, and one narrow column.
+ * The page's own values: the column's reading measure, the spacing between
+ * its blocks (set against the 24px title), and a 2px indent that keeps
+ * labels, notes and choices clear of the fields' rounded corners. */
+
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 320px;
+  padding: var(--koi-space-32) 0;
+
+  /* Until the profile arrives. */
+  &[hidden] {
+    display: none;
+  }
+}
+
+#picture {
+  width: calc(2 * var(--koi-tile-small));
+  height: calc(2 * var(--koi-tile-small));
+}
+
+h1 {
+  margin: var(--koi-space-12) 0 var(--koi-space-4);
+  font-size: var(--koi-text-24);
+  line-height: var(--koi-line-24);
+  font-weight: 600;
+}
+
+.sub {
+  margin: 0 0 18px;
+  color: var(--koi-fg-2);
+  text-align: center;
+}
+
+.field {
+  display: block;
+  align-self: stretch;
+  margin-bottom: 14px;
+}
+
+.label {
+  display: block;
+  margin: 0 0 var(--koi-space-8) 2px;
+  color: var(--koi-fg-3);
+  font-size: var(--koi-text-12);
+  line-height: var(--koi-line-12);
+  font-weight: 600;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--koi-tile-small);
+  padding: 0 var(--koi-inset);
+  border: 0;
+  border-radius: var(--koi-radius-pill);
+  background: var(--koi-fill-lift);
+  box-shadow: inset 0 0 0 0.5px var(--koi-rule);
+  color: inherit;
+  font: inherit;
+}
+
+.error,
+.note {
+  display: block;
+  margin: var(--koi-space-8) 0 0 2px;
+  font-size: var(--koi-text-11);
+  line-height: var(--koi-line-11);
+}
+
+.error {
+  color: var(--koi-danger);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.note {
+  color: var(--koi-fg-3);
+}
+
+.pictures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--koi-space-12);
+  padding-left: 2px;
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--koi-space-6);
+  width: 60px;
+  color: var(--koi-fg-2);
+  font-size: var(--koi-text-11);
+  line-height: var(--koi-line-11);
+  overflow-wrap: anywhere;
+
+  &:hover,
+  &.on {
+    color: var(--koi-fg);
+  }
+
+  & img,
+  & .add {
+    width: var(--koi-tile);
+    height: var(--koi-tile);
+    --koi-add-icon: var(--koi-icon-16);
+  }
+
+  &.on img {
+    box-shadow: var(--koi-ring-picked);
+  }
+}
+
+/* None, then Koi's folder colours (KoiProfiles.sys.mjs). */
+.colors {
+  display: flex;
+  gap: 10px;
+  padding-left: 2px;
+}
+
+.swatch {
+  width: var(--koi-icon-24);
+  height: var(--koi-icon-24);
+  border-radius: 50%;
+  background: var(--koi-swatch);
+
+  &.on {
+    box-shadow: var(--koi-ring-picked);
+  }
+}
+
+/* None is Koi's plain look: an empty ring. */
+.swatch.none {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--koi-fg-3);
+
+  &.on {
+    box-shadow:
+      inset 0 0 0 1.5px var(--koi-fg-3),
+      var(--koi-ring-picked);
+  }
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--koi-space-8);
+  align-self: stretch;
+  margin-top: 10px;
+
+  & button {
+    height: var(--koi-tile-small);
+    border-radius: var(--koi-radius-pill);
+    font-weight: 500;
+  }
+
+  & .delete {
+    background: var(--koi-fill-lift);
+    color: var(--koi-danger);
+
+    &:hover {
+      background: var(--koi-fill-hover);
+    }
+  }
+
+  & .done {
+    background: var(--koi-fg);
+    color: var(--koi-solid);
+    font-weight: 600;
+  }
+}

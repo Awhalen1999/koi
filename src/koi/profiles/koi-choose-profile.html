@@ -1,0 +1,60 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<!-- about:profilemanager, the Choose a Profile window, in place of Firefox's
+   - profiles.html (jar.inc.mn's override). Firefox opens it from the menu
+   - bar's Manage Profiles… and, while the switch is on, at startup
+   - (nsAppRunner's ShowProfileSelector). A parent-process window. -->
+
+<!doctype html>
+<html
+  xmlns="http://www.w3.org/1999/xhtml"
+  role="document"
+  width="448"
+  height="340"
+  windowtype="about:profilemanager"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src chrome: resource:; object-src 'none'; img-src chrome: file:"
+    />
+    <title>Choose a Profile</title>
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/koi-styles/koi-theme.css"
+    />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/koi-profiles/koi-profile-pages.css"
+    />
+    <link
+      rel="stylesheet"
+      href="chrome://browser/content/koi-profiles/koi-choose-profile.css"
+    />
+    <script
+      type="module"
+      src="chrome://browser/content/koi-profiles/koi-choose-profile.mjs"
+    ></script>
+  </head>
+
+  <body>
+    <img
+      class="mark"
+      src="chrome://browser/content/koi-common/koi-mark.svg"
+      alt=""
+    />
+    <h1>Choose a Profile</h1>
+    <div id="cards" class="cards">
+      <button id="new" class="card">
+        <span class="add"></span>New Profile
+      </button>
+    </div>
+    <label class="foot">
+      <input id="at-startup" type="checkbox" role="switch" />
+      Choose a profile when Koi opens
+    </label>
+  </body>
+</html>

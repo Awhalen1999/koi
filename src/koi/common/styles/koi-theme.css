@@ -100,8 +100,8 @@
    * any other text. Sizes: 11 for a caption, a count or a keycap; 12 for
    * secondary text in a row; 13 for the chrome's labels (tabs, the
    * address) and a row's text; 15 for a panel's title and a page's text;
-   * 24 for a page's title. Leading pairs with the three UI sizes where a
-   * block wraps or stacks. Weights: regular; 500 for the selected or
+   * 24 for a page's title. Leading pairs with each size where a block
+   * wraps or stacks. Weights: regular; 500 for the selected or
    * current thing, a folder's name, a button and a badge; 600 for a title,
    * a main action and a heading. */
   --koi-font-sans: -apple-system, system-ui, sans-serif;
@@ -111,9 +111,11 @@
   --koi-text-13: 13px;
   --koi-text-15: 15px;
   --koi-text-24: 24px;
+  --koi-line-11: 14px;
   --koi-line-12: 16px;
   --koi-line-13: 18px;
   --koi-line-15: 20px;
+  --koi-line-24: 30px;
 
   /* Ink: white at three levels of emphasis, on glass and solid alike. */
   --koi-fg: #fff;
@@ -196,6 +198,7 @@
    *   RAISED — the active surface (a selected row, the board's current card) */
   --koi-window-tint: var(--koi-solid);
   --koi-window-tint-private: oklch(from var(--koi-private) 0.2 0.06 h);
+  --koi-window-tint-profile: oklch(from var(--koi-profile-color) 0.2 0.06 h);
   --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 65%, transparent);
   --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 75%, transparent);
   --koi-glass-well: rgba(255, 255, 255, 0.17);
@@ -226,6 +229,8 @@
   --koi-fill-lift: rgba(255, 255, 255, 0.09);
   --koi-fill-hover: rgba(255, 255, 255, 0.14);
   --koi-shadow-lift: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 0 0 0.5px var(--koi-rule);
+  /* The picked one of a row of choices: a gap of the solid, then a ring. */
+  --koi-ring-picked: 0 0 0 2px var(--koi-solid), 0 0 0 4px var(--koi-fg);
 
   /* Panels: 8px of padding inside the rim (Radii, above); two widths, for a
    * list and for a list with words in it (the agent's steps). */
