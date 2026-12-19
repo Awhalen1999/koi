@@ -13,14 +13,12 @@
  * (tokens-shared.css). */
 
 @-moz-document url-prefix("about:"), url-prefix("chrome:") {
-  :root:not([windowtype="navigator:browser"]) {
+  /* :where keeps it as specific as a page's own :root, so a page that sets
+   * a token itself (the blocked page's white buttons) keeps it. */
+  :root:where(:not([windowtype="navigator:browser"])) {
     --color-accent-primary: AccentColor;
     --color-accent-primary-hover: color-mix(in srgb, black 10%, AccentColor);
     --color-accent-primary-active: color-mix(in srgb, black 20%, AccentColor);
-    /* Text on it is its system pair, as in Firefox's platform tokens
-     * (tokens-platform.css); Nova's dark text suits only its pale violet. */
-    --button-text-color-primary: AccentColorText;
-    --text-color-accent-primary-selected: AccentColorText;
     /* What else Nova draws violet: a plain button's hover and press take
      * Firefox's neutral films from before it (tokens-brand.css), a disabled
      * main action and information the accent (tokens-shared.css). */
@@ -39,8 +37,6 @@
   --color-accent-primary: AccentColor;
   --color-accent-primary-hover: color-mix(in srgb, black 10%, AccentColor);
   --color-accent-primary-active: color-mix(in srgb, black 20%, AccentColor);
-  --button-text-color-primary: AccentColorText;
-  --text-color-accent-primary-selected: AccentColorText;
   --button-background-color-hover: color-mix(in srgb, currentColor 14%, transparent);
   --button-background-color-active: color-mix(in srgb, currentColor 21%, transparent);
   --button-background-color-primary-disabled: var(--button-background-color-primary);

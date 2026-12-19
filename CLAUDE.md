@@ -974,8 +974,9 @@ named.
   prompts and the PDF viewer keep Nova's shapes and layout: only their
   colour is Koi's, since Nova makes them violet, which in Koi means a
   private window. koi-pages.css, registered once by koi-chrome.js through
-  the stylesheet service, sets the accent tokens, text on the accent and
-  the few Nova draws violet besides; `@-moz-document` keeps it to about:
+  the stylesheet service, sets the accent tokens and the few Nova draws
+  violet besides, and leaves text on the accent to Nova (the blocked page
+  puts it on a white button); `@-moz-document` keeps it to about:
   and chrome: documents other than the browser window, and the PDF viewer,
   which has the PDF's address, by its root's attribute.
   `browser.theme.native-theme` was not the lever: it also paints a native
