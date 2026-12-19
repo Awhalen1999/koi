@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /* Chrome layout that CSS cannot do alone: CustomizableUI placements, the
- * menu button's row, keeping the address pill centred on the window, and
- * the address field's Copy Link button.
+ * menu button's row, keeping the address pill centred on the window, the
+ * address field's Copy Link button, and the accent of Firefox's own pages.
  *
  * Placements persist in the profile, so they are enforced in every window:
  * back, forward and reload lead the toolbar, + follows the tabs and
@@ -19,6 +19,18 @@
    BrowserUtils */
 
 (() => {
+  // koi-pages.css applies to every document, so it is registered once for
+  // the app, by the first window.
+  const sheets = Cc["@mozilla.org/content/style-sheet-service;1"].getService(
+    Ci.nsIStyleSheetService
+  );
+  const pages = Services.io.newURI(
+    "chrome://browser/content/koi-chrome/koi-pages.css"
+  );
+  if (!sheets.sheetRegistered(pages, sheets.AUTHOR_SHEET)) {
+    sheets.loadAndRegisterSheet(pages, sheets.AUTHOR_SHEET);
+  }
+
   // Bubble phase, after Firefox's own listener has built the toolbars
   // (browser-main.js). By then a profile from Koi 0.1.0, which kept back and
   // forward in the tab row, has them in the toolbar again: CustomizableUI
@@ -152,8 +164,10 @@
         if (event.button || !uri) {
           return;
         }
+        // As Firefox's Copy Tab URL (browser-sets.js).
         BrowserUtils.copyLink(
-          gURLBar.makeURIReadable(uri).displaySpec,
+          BrowserUtils.getExposableURI(uri, { stripTracking: true })
+            .displaySpec,
           gBrowser.contentTitle
         );
         copy.setAttribute("copied", "true");

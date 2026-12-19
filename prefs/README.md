@@ -19,7 +19,7 @@ A flat YAML list per file:
 - name: browser.startup.homepage
   value: "about:blank"
 
-- name: browser.nova.enabled
+- name: browser.tabs.groups.smart.enabled
   value: false
   locked: true   # optional -> pref(name, value, locked): read-only in about:config
 ```

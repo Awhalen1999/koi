@@ -9,6 +9,12 @@
   value: never
   locked: true
 
+# One density, Koi's measured rows: no automatic compact mode in small
+# windows ("0" turns it off, browser.js _shouldAutoCompact), and Settings
+# has no density choice (preferences-js.patch).
+- name: browser.compactmode.auto.threshold
+  value: "0"
+
 # Tabs narrow together to 100px, then the strip scrolls.
 - name: browser.tabs.tabMinWidth
   value: 100

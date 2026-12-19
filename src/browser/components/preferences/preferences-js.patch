@@ -1,36 +1,41 @@
 diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
-index df1663c5a74c8486b3342a53a58bf62dc9e3963c..1afafe23da04609a23b365a08b69ad4f76947c44 100644
+index 3d1fb3e7de7a0e8e42155cc12170c8c8fbe141f5..581c5629a131419893d3b0900d8f7f7dca7d7dfd 100644
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -254,10 +254,15 @@ var gCurrentHistoryEntryId = null;
+@@ -248,10 +248,16 @@ var gCurrentHistoryEntryId = null;
   * @type {Record<string, SettingPaneConfig>}
   */
  const CONFIG_PANES = Object.freeze({
 +  // Koi: a group left out of these lists is never built, so search cannot
 +  // find it either. Out: Firefox Home ("homepage", "home"), as new windows and
 +  // tabs are Koi's empty state; vertical tabs ("browserLayout"), locked off;
-+  // Mozilla's help and feedback ("support"); themes ("browserTheme"); and
++  // Mozilla's help, feedback and newsletter ("support", "newsletter"); themes
++  // ("browserTheme"); density ("windowDensity"), as Koi has one; and
 +  // Appearance's "relatedSettings", links to Home, the layout and Accessibility.
    about: {
      l10nId: "about-firefox-header",
      iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
--    groupIds: ["updates", "support"],
+-    groupIds: ["updates", "support", "newsletter"],
 +    groupIds: ["updates"],
      module: "chrome://browser/content/preferences/config/about-firefox.mjs",
      visible: () => srdSectionPrefs.all,
    },
-@@ -278,10 +283,8 @@ const CONFIG_PANES = Object.freeze({
+@@ -270,13 +276,7 @@ const CONFIG_PANES = Object.freeze({
+   },
+   appearance: {
      l10nId: "preferences-appearance-header",
-     groupIds: [
-       "appearance",
+-    groupIds: [
+-      "appearance",
 -      "browserTheme",
-       "browserIconEntry",
-       "windowDensity",
+-      "browserIconEntry",
+-      "windowDensity",
 -      "relatedSettings",
-     ],
+-    ],
++    groupIds: ["appearance", "browserIconEntry"],
      module: "chrome://browser/content/preferences/config/appearance.mjs",
      iconSrc: "chrome://global/skin/icons/eye.svg",
-@@ -353,7 +356,7 @@ const CONFIG_PANES = Object.freeze({
+     visible: () => srdSectionPrefs.all,
+@@ -342,7 +342,7 @@ const CONFIG_PANES = Object.freeze({
    home: {
      l10nId: "home-section",
      iconSrc: "chrome://browser/skin/home.svg",
@@ -39,7 +44,7 @@ index df1663c5a74c8486b3342a53a58bf62dc9e3963c..1afafe23da04609a23b365a08b69ad4f
      module: "chrome://browser/content/preferences/config/home-startup.mjs",
    },
    languages: {
-@@ -498,7 +501,6 @@ const CONFIG_PANES = Object.freeze({
+@@ -493,7 +493,6 @@ const CONFIG_PANES = Object.freeze({
    tabsBrowsing: {
      l10nId: "tabs-browsing-section",
      groupIds: [

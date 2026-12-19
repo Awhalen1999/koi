@@ -55,14 +55,24 @@ panel[type="arrow"]:not(#feature-callout) {
   /* Firefox's error ink (the folder editor's Delete Folder). */
   --text-color-error: var(--koi-danger);
 
-  /* Buttons and text fields (the bookmark and folder editors' names) are
-   * one height, a TILE-SMALL, on a pill's corner. */
+  /* Buttons, text fields and selects (the bookmark and folder editors'
+   * names, the bookmark's folder) are one height, a TILE-SMALL, on a pill's
+   * corner, and one fill, LIFT, with no ring. The field's fill is set on
+   * it, as the folder editor's panel sets its own (tabs.css). */
   & .footer-button {
     min-height: var(--koi-tile-small);
     padding-block: 0;
   }
 
+  /* Nova rings a select (moz-select.tokens.css); set on the element, which
+   * outranks its shadow root's :host. */
+  & menulist {
+    --select-border-color: transparent;
+    --select-border-color-hover: transparent;
+  }
+
   & input:not([type="checkbox"], [type="radio"]) {
+    --input-background-color: var(--koi-fill-lift);
     box-sizing: border-box;
     height: var(--koi-tile-small);
     padding-block: 0;
@@ -275,8 +285,7 @@ tooltip {
 
 /* Firefox branding in the account area: the app menu's gradient "zap"
  * separator (panelUI-shared.css) becomes a plain rule, and the account
- * panel's sign-in promo loses its fox (kit-signed-out.svg) and its violet
- * card for LIFT. */
+ * panel's sign-in promo loses its fox (kit-signed-out.svg). */
 toolbarseparator.proton-zap {
   --panel-separator-zap-gradient: none;
 }
@@ -285,9 +294,24 @@ toolbarseparator.proton-zap {
   display: none;
 }
 
-#PanelUI-fxa-menu-sign-in-promo {
+/* Nova makes Help's "Switching to a New Device" a promo card (panelUI.js);
+ * the app menu's promos are hidden, and the item stays in the Help menu. */
+#appMenu-nova-switch-device-promo {
+  display: none;
+}
+
+/* The account panel's promo and the app menu's banners (an update, an
+ * add-on) are violet cards in Firefox (moz-promo.tokens.css,
+ * panelUI-shared.css); Koi's are LIFT, the accent kept for an icon. A promo
+ * restates these on its own :host, so they are set on it too. */
+panel[type="arrow"],
+panel[type="arrow"] moz-promo {
   --promo-background-color-vibrant: var(--koi-fill-lift);
+  --promo-border-color-vibrant: transparent;
   --promo-message-text-color-vibrant: currentColor;
+  --background-color-information: var(--koi-fill-lift);
+  --icon-color-information: var(--koi-accent);
+  --icon-color-accent-primary-desaturated: var(--koi-fg-2);
 }
 
 /* Koi's switches in the app menu (Developer Mode, Agent Connect) take a
@@ -317,11 +341,14 @@ toolbarseparator.proton-zap {
     margin: 0;
     padding: 0;
 
-    & > #appMenu-fxa-text {
+    & > #appMenu-fxa-text,
+    & > #appMenu-nova-fxa-label {
       display: none;
     }
 
+    /* Nova shows a "Sign in" button there instead (panelUI-shared.css). */
     & > #appMenu-fxa-label2 {
+      display: flex;
       flex: 1;
       align-items: center;
       min-height: var(--koi-row);
@@ -388,10 +415,13 @@ toolbarseparator.proton-zap {
   margin-inline: var(--koi-inset);
 }
 
+/* A moz-button: it paints from these (moz-button.css). */
 #editBookmarkPanelRemoveButton {
   margin-inline-end: auto;
-  background-color: transparent;
-  color: var(--koi-danger);
+  --button-background-color: transparent;
+  --button-text-color: var(--koi-danger);
+  --button-text-color-hover: var(--koi-danger);
+  --button-text-color-active: var(--koi-danger);
 }
 
 /* Site information: the header is the host alone (koi.ftl), at the address

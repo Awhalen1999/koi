@@ -33,3 +33,8 @@
 # away there too.
 - name: termsofuse.bypassNotification
   value: true
+
+# The "PDFs just got easier" promo bar in the PDF viewer and about:pdf; a
+# limit of 0 turns it off (PdfJsFeaturesNotification.sys.mjs).
+- name: pdfjs.featuresNotificationImpressionLimit
+  value: 0

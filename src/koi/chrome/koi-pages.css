@@ -1,0 +1,49 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* Firefox's own pages and dialogs (Settings and its dialogs, Add-ons, error
+ * pages, a page's prompts) and the PDF viewer keep Nova's look and take the
+ * system accent, as the chrome does (koi-chrome.css): Nova's brand tokens
+ * make them violet, which in Koi means a private window. koi-chrome.js
+ * registers this sheet once for every document; @-moz-document keeps it off
+ * websites, and the browser window has its own (koi-chrome.css).
+ * koi-theme.css is not loaded in these documents, so this is its
+ * --koi-accent written out. Un-layered, it outranks the token layers
+ * (tokens-shared.css). */
+
+@-moz-document url-prefix("about:"), url-prefix("chrome:") {
+  :root:not([windowtype="navigator:browser"]) {
+    --color-accent-primary: AccentColor;
+    --color-accent-primary-hover: color-mix(in srgb, black 10%, AccentColor);
+    --color-accent-primary-active: color-mix(in srgb, black 20%, AccentColor);
+    /* Text on it is its system pair, as in Firefox's platform tokens
+     * (tokens-platform.css); Nova's dark text suits only its pale violet. */
+    --button-text-color-primary: AccentColorText;
+    --text-color-accent-primary-selected: AccentColorText;
+    /* What else Nova draws violet: a plain button's hover and press take
+     * Firefox's neutral films from before it (tokens-brand.css), a disabled
+     * main action and information the accent (tokens-shared.css). */
+    --button-background-color-hover: color-mix(in srgb, currentColor 14%, transparent);
+    --button-background-color-active: color-mix(in srgb, currentColor 21%, transparent);
+    --button-background-color-primary-disabled: var(--button-background-color-primary);
+    --background-color-information: color-mix(in srgb, AccentColor 12%, transparent);
+    --icon-color-information: AccentColor;
+  }
+}
+
+/* The PDF viewer is shown under the PDF's own address, which no URL rule
+ * can tell from a website's; its root alone carries mozdisallowselectionprint
+ * (viewer.html). The same tokens as above. */
+:root[mozdisallowselectionprint] {
+  --color-accent-primary: AccentColor;
+  --color-accent-primary-hover: color-mix(in srgb, black 10%, AccentColor);
+  --color-accent-primary-active: color-mix(in srgb, black 20%, AccentColor);
+  --button-text-color-primary: AccentColorText;
+  --text-color-accent-primary-selected: AccentColorText;
+  --button-background-color-hover: color-mix(in srgb, currentColor 14%, transparent);
+  --button-background-color-active: color-mix(in srgb, currentColor 21%, transparent);
+  --button-background-color-primary-disabled: var(--button-background-color-primary);
+  --background-color-information: color-mix(in srgb, AccentColor 12%, transparent);
+  --icon-color-information: AccentColor;
+}

@@ -1,7 +1,7 @@
 <!-- This Source Code Form is subject to the terms of the Mozilla Public
    - License, v. 2.0. If a copy of the MPL was not distributed with this
    - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
-<!-- Koi: one file standing in for Firefox's five "kit" fox illustrations. Every
+<!-- Koi: one file standing in for Firefox's six "kit" fox illustrations. Every
    - consumer is a moz-promo, four of them imagedisplay="cover" (object-fit: cover,
    - anchored bottom-right, cropped to the card's height), so the mark sits at 40%
    - size, centred, on a transparent square: it survives the crop and centres under

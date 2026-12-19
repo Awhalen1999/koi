@@ -7,3 +7,4 @@
 
         content/browser/koi-chrome/koi-chrome.css               (../../koi/chrome/koi-chrome.css)
         content/browser/koi-chrome/koi-chrome.js                (../../koi/chrome/koi-chrome.js)
+        content/browser/koi-chrome/koi-pages.css                (../../koi/chrome/koi-pages.css)

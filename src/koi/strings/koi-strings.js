@@ -47,7 +47,6 @@
     "appmenu-get-help",
     "appmenu-help-more-troubleshooting-info",
     "appmenu-help-share-ideas",
-    "appmenu-help-switch-device",
     "appmenu-help-report-deceptive-site",
     "appmenu-help-not-deceptive",
     "appmenu-help-exit-troubleshoot-mode",

@@ -372,6 +372,12 @@ tab-group > .tab-group-label-container,
   }
 }
 
+/* The editor's sides: Nova pads them (tabs.css), which would set its rows
+ * further in than every other panel's. */
+#tab-group-editor > .tab-group-editor-panel {
+  --panel-padding: var(--space-large) 0 0;
+}
+
 /* The editor (tabgroup-menu.js): Koi's icon row under the name, eight
  * glyphs on 28px pills; the picked one is ringed in the folder's colour,
  * which the panel takes from its group (koi-folders.js). */

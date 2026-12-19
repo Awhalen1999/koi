@@ -10,7 +10,7 @@ All controls in two rows at the top, a short address row and the tabs;
 the rest belongs to the page.
 
 ## Stack
-- Firefox 161 stable, forked via `@zen-browser/surfer` 1.14.7
+- Firefox 162 stable, forked via `@zen-browser/surfer` 1.14.7
 - Surfer has no current docs (docs.gluon.dev covers a stale ancestor). Read
   its source in `node_modules/@zen-browser/surfer/dist/`.
 
@@ -164,8 +164,11 @@ around it). `src/-stylelintrc-js.patch` turns off `use-design-tokens` with
 **A clean run proves nothing on its own: plant an error once to prove the
 linter saw the file.** Koi's CSS and JS lint clean; keep it that way.
 Mozilla's `no-has-selector` asks for an inline disable with a reason; the
-`:has()` rules in koi-chrome.css and koi-panels.css carry one. A Firefox
-update brings its linter's new rules with it, so lint after every bump.
+`:has()` rules in koi-chrome.css and koi-panels.css carry one. Stylelint
+does not look inside `@-moz-document` (most of koi-pages.css), and Mozilla's
+`no-unused-vars` passes a top-level variable: plant inside a rule and a
+function. A Firefox update brings its linter's new rules with it, so lint
+after every bump.
 
 ### Debugging chrome
 
@@ -609,7 +612,7 @@ then `npm run import`.
 Some Firefox brand glyphs live in Mozilla's theme dirs, out of branding's
 reach. Surfer's `copyManual` handles them: any non-`.patch` file under
 `src/<mozilla path>` replaces Mozilla's file with a symlink to Koi's and is
-listed in `engine/.gitignore`. Zero patches. Koi replaces thirteen:
+listed in `engine/.gitignore`. Zero patches. Koi replaces fourteen:
 
 - `src/browser/themes/shared/sidebar/firefox.svg` — the monochrome "this
   browser" glyph (About Koi nav item, Settings headers). Bare mark,
@@ -624,11 +627,13 @@ listed in `engine/.gitignore`. Zero patches. Koi replaces thirteen:
   Firefox's private page and Nova's indicator button, neither shown in Koi.
   One file under two names: the ghost on a `--koi-private` disk.
 - `src/toolkit/themes/shared/illustrations/kit-{concerned,happy,confetti,holding-lock,in-circle}.svg`
-  — the fox-kit illustrations, one Koi file under five names. Every consumer
-  is a `moz-promo`, four of them `imagedisplay="cover"` (cropped to the
-  card's text height), which rules out the tile: the bare mark at 40% on a
+  and `src/toolkit/themes/shared/extensions/kit-addons.svg` — the fox-kit
+  illustrations, one Koi file under six names. Every consumer is a
+  `moz-promo`, four of them `imagedisplay="cover"` (cropped to the card's
+  text height), which rules out the tile: the bare mark at 40% on a
   transparent square, centred, `context-fill` (40%, not 50%, because a
-  one-line card crops the top ~30%). Seen on the default-browser card only.
+  one-line card crops the top ~30%). Seen on the default-browser card and
+  Add-ons' empty list.
 - `src/toolkit/themes/shared/illustrations/{no-connection,security-error}.svg`
   — the fox on the error pages (a page that would not load, a connection
   that is not secure; the only two illustrations they use,
@@ -696,7 +701,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 38 rows, all
+After `npm run import`, `git -C engine status --short` shows 39 rows, all
 attributable. Check the list, not the number:
 
 | Rows | Source |
@@ -708,7 +713,7 @@ attributable. Check the list, not the number:
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
 | `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 17 patches |
-| ` T ` × 13 | the replaced assets above |
+| ` T ` × 14 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
 ---
@@ -792,13 +797,17 @@ named.
   tinted pills (the tray stays).
 - **Customize mode is locked out.** koi-chrome.css hides every entry point;
   koi-chrome.js disables the command.
-- **Nova is off and locked** (nova.yaml). Koi's chrome targets the
-  Proton paths Mozilla still ships. koi-chrome.css's Nova overrides (the tab
-  ring, `sidebar-button`, the dropdown's view half) stay for when Proton is
-  removed; re-review the chrome under Nova then (~130 icons, notification
-  bars, the identity panel and menus were never looked at). A Nimbus
-  rollout could override the locked default (its `nova` feature sets the
-  default branch), which is one reason rollouts are off (telemetry.yaml).
+- **Koi is drawn over Nova** (2026-12-19, 0.5.0). Firefox 162 locks
+  `browser.nova.enabled` on, and Proton is deleted over 163 and 164, so Koi
+  dropped its own lock and ported. Koi's decisions win; where Koi had no
+  opinion, Nova's layout comes in under Koi's skin: the folder editor
+  (colours first, as circles, no title), the update banner, the pinned
+  tab's sound badge, Settings' and Add-ons' layouts, the PDF viewer.
+  Kept out: the gradient selected-tab ring, the violet wash, the accent
+  rings on plain buttons and fields, the icon-only private button, promo
+  cards in the app menu and the PDF viewer's promo bar, the themes picker,
+  auto-compact density. Each is
+  set at the token Firefox reads, with the Nova file named beside it.
 - **No floating search palette.** The address pill is a plain solid field;
   open, its results extend it as one surface. A palette shipped in
   `ceefef2`, was removed, and was decided against again: in Firefox only the
@@ -958,10 +967,19 @@ named.
   the address dropdown's results and "…" menu, the findbar, the status
   label, tooltips (2026-11-18, where macOS drew a square box), the board's cards and the bookmark menus. UI text never joins
   fragments with "·"; it says a phrase ("Working in 1 tab for 4 min").
-- **In-content pages keep Firefox's accent** (Settings, Add-ons). The lever,
-  `browser.theme.native-theme`, would also paint a native titlebar material
-  on `#navigator-toolbox::after` (browser-shared.css) that koi-shell.css
-  would have to neutralise.
+- **The chrome is Koi's; what Firefox draws in the page is Nova's, in the
+  system accent** (2026-12-19). Both rows, the address field and its
+  dropdown, the menus, the panels and the bars take Koi's shapes, spacing
+  and hovers. Settings and its dialogs, Add-ons, error pages, a page's
+  prompts and the PDF viewer keep Nova's shapes and layout: only their
+  colour is Koi's, since Nova makes them violet, which in Koi means a
+  private window. koi-pages.css, registered once by koi-chrome.js through
+  the stylesheet service, sets the accent tokens, text on the accent and
+  the few Nova draws violet besides; `@-moz-document` keeps it to about:
+  and chrome: documents other than the browser window, and the PDF viewer,
+  which has the PDF's address, by its root's attribute.
+  `browser.theme.native-theme` was not the lever: it also paints a native
+  titlebar material on `#navigator-toolbox::after` (browser-shared.css).
 - **about: pages.** `about:rights` is Koi's own static page (Firefox made it
   a redirect to Mozilla's Terms of Use), and so is `about:privatebrowsing`
   (below). `about:credits` stays mozilla.org:
@@ -1033,7 +1051,7 @@ named.
   rule that paints a glyph's fill through context-stroke (the app menu's
   zoom discs) drops the colour's alpha, so a film must be mixed opaque; and
   the address dropdown colours its URLs through `--link-color`, sized 0.85em
-  (view-proton.css), so koi-chrome.css sets both and drops the dash between
+  (view-nova.css), so koi-chrome.css sets both and drops the dash between
   title and address.
 - **The chrome's icons are Apple's SF Symbols** (2026-11-27;
   src/koi/icons/, koi-icons.css's header), at regular weight, the weight of
@@ -1093,8 +1111,9 @@ named.
 - **Settings leaves groups out rather than hiding them.**
   preferences-js.patch drops group ids from `CONFIG_PANES`, so they are never
   built and search cannot find them: Firefox Home (Koi's new windows and tabs
-  are the empty state), the vertical-tabs layout, Mozilla's help and feedback,
-  the themes group and Appearance's related links. Hiding them by CSS would
+  are the empty state), the vertical-tabs layout, Mozilla's help, feedback
+  and newsletter, the themes group, density (Koi has one; auto-compact is
+  off in chrome-ui.yaml) and Appearance's related links. Hiding them by CSS would
   leave search matching them: a pane heading over nothing. The nav's help
   button is `hidden` in preferences-xhtml.patch. "Firefox Relay" stays: it
   names Mozilla's service.

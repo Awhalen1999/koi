@@ -48,15 +48,30 @@
   --urlbar-background-overhang-open: 0px;
   /* Inside the field and its dropdown, one set of columns: a glyph's box
    * 6px in from each end, so the glyph is at Koi's inset, and a row's
-   * highlight 6px in, so its icon is under the lock and its title under the
-   * address. Firefox's 7px, with the outsets it derives from it at :root
-   * (urlbar.css, view-proton.css). The lock and star boxes are a
-   * PILL-SMALL, so they take its radius. */
-  --urlbarview-results-padding: var(--koi-space-6);
-  --urlbarview-margin-inline: var(--koi-space-6);
-  --urlbarview-joint-background-outset-inline: var(--koi-space-6);
+   * highlight 6px in from the open surface's edges, so its icon is under
+   * the lock and its title under the address. Firefox keeps a row flush
+   * with the field and grows the surface around it; Koi's surface is the
+   * field's width (no overhang, above), so the 6px is the view's margin,
+   * less the gutter a row pads itself with (view-nova.css). The surface's
+   * outsets derive from these at :root (urlbar.css). The gutter is 2px, so
+   * a row's box is whole. The lock and star boxes are a PILL-SMALL, so they
+   * take its radius. */
+  --urlbarview-row-gutter: 2px;
+  --urlbarview-margin-inline: calc(var(--koi-space-6) - var(--urlbarview-row-gutter));
+  --urlbarview-margin-block: calc(var(--koi-space-6) - var(--urlbarview-row-gutter));
+  --urlbarview-padding: 0px;
+  /* A result's icon sits at the row's inset: the 28px column Firefox keeps
+   * for rich suggestions' icons is a favicon's, since Koi turns them off
+   * (urlbar.yaml). */
+  --urlbarview-rich-search-suggestion-icon-size: var(--urlbarview-favicon-size);
   --urlbar-inner-border-radius: var(--koi-radius-small);
   --urlbar-input-gap: var(--koi-space-4);
+  /* Firefox sizes the field's glyph boxes from its padding and spaces them
+   * by it (urlbar.css); Koi's are a PILL-SMALL, 6px in from the field's
+   * ends, side by side. */
+  --urlbar-input-container-padding: var(--koi-space-6);
+  --urlbar-basic-component-size: var(--koi-pill-small);
+  --urlbar-component-gap: 0px;
 
   /* Tab pills (tab.tokens.css): no fill at rest (Firefox's default), HOVER
    * under the pointer, with the name at the second ink until then, so the
@@ -83,14 +98,17 @@
 
   /* The system accent (koi-theme.css) replaces Firefox's macOS blue
    * (tokens-platform.css) in doorhanger buttons, toggles and focus rings;
-   * hover and active darken it as Firefox's native-theme layer does. Chrome
-   * document only: Settings and Add-ons keep Firefox's accent. */
+   * hover and active darken it as Firefox's native-theme layer does.
+   * Firefox's own pages take it from koi-pages.css. */
   --color-accent-primary: var(--koi-accent);
   --color-accent-primary-hover: color-mix(in srgb, black 10%, var(--koi-accent));
   --color-accent-primary-active: color-mix(in srgb, black 20%, var(--koi-accent));
   /* Attention glyphs (the starred star, download progress, the translations
    * chip) take their button's ink: the shape carries the state. */
   --toolbarbutton-icon-fill-attention: currentColor;
+  /* Nova outlines a plain button in the accent (tokens-shared.css), and its
+   * hover, pressed and selected borders follow it; Koi's buttons are fills. */
+  --button-border-color: transparent;
 }
 
 /* No bookmarks row: bookmarks are the empty tab's pins (koi-newtab.js). The
@@ -260,8 +278,15 @@
 
 /* A private window's label, at the tab row's end: a violet pill with the
  * ghost. The label's own icon is the ghost on a violet disk, which would
- * vanish into the pill, so it takes the private tab's bare glyph. */
+ * vanish into the pill, so it takes the private tab's bare glyph. Nova swaps
+ * it for an icon button (browser-shared.css); Firefox still hides the label
+ * in normal windows, with a longer selector. */
+.private-browsing-indicator-button {
+  display: none;
+}
+
 .private-browsing-indicator-with-label {
+  display: flex;
   align-self: center;
   gap: var(--koi-space-6);
   /* A button's outer padding each side, so it is spaced like one. */
@@ -288,8 +313,8 @@
  * live in this toolbar, not on the page (Tabbrowser.sys.mjs
  * getNotificationBox). It is part of the card, the solid like the toolbar
  * above it, and a bar is dressed as the address field (LIFT, hairline, white
- * ink) instead of Proton's white card with a gradient stripe (infobar.css).
- * Its tokens and stripe are in a shadow root, which rules from this document
+ * ink) instead of Firefox's flat strip ruled at its top (infobar.css). Its
+ * tokens and shape are in a shadow root, which rules from this document
  * outrank, so no patch is needed. */
 
 #navigator-toolbox > #notifications-toolbar {
@@ -308,22 +333,29 @@
     --info-bar-background-color: var(--koi-solid-lift);
     --info-bar-text-color: var(--koi-fg);
     --info-bar-box-shadow: inset 0 0 0 0.5px var(--koi-hair);
-    --message-bar-border-color: transparent;
-    --message-bar-border-radius: var(--koi-radius-pill);
+    --icon-color-information: var(--koi-accent);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--koi-radius-pill);
     font-size: var(--koi-text-12);
     /* Its × is a PILL-SMALL; its buttons are pills. */
     --button-border-radius: var(--koi-radius-small);
 
+    /* A small moz-button: it paints from these (moz-button.css), and the
+     * colours are derived at :root, so each state is set. */
     & .notification-button {
       --button-border-radius: var(--koi-radius-pill);
-      min-height: var(--koi-pill-height);
-      padding-block: 0;
-      font-size: inherit;
-      color: var(--koi-fg);
-    }
-
-    &::before {
-      display: none;
+      --button-min-height-small: var(--koi-pill-height);
+      --button-padding-block-small: 0;
+      --button-font-size-small: var(--koi-text-12);
+      --button-background-color: var(--koi-fill-lift);
+      --button-background-color-hover: var(--koi-fill-hover);
+      --button-background-color-active: var(--koi-glass-well);
+      --button-text-color: var(--koi-fg);
+      --button-text-color-hover: var(--koi-fg);
+      --button-text-color-active: var(--koi-fg);
+      --button-text-color-primary: var(--koi-fg);
+      --button-text-color-primary-hover: var(--koi-fg);
+      --button-text-color-primary-active: var(--koi-fg);
     }
 
     & + notification-message.infobar {
@@ -405,6 +437,9 @@
   --urlbar-background-border-focused: none;
   --urlbar-background-border-radius: var(--koi-radius-pill);
   --urlbar-background-outline-focused: none;
+  /* Nova rings the field inside the open surface (urlbar.css). */
+  --urlbar-input-container-outline-open: none;
+  --urlbar-input-container-outline-open-focused: none;
   /* The star and lock boxes: transparent at rest and on focus, then the
    * toolbar buttons' films. Replaces Firefox's per-scheme defaults (an
    * opaque grey in light). */
@@ -441,12 +476,6 @@
     & > .urlbar-background {
       box-shadow: none;
     }
-  }
-
-  /* The boxes sit 6px inside the field's ends (Firefox: its 1px border and
-   * 1px of padding). */
-  & > .urlbar-input-container {
-    padding-inline: calc(var(--koi-space-6) - var(--urlbar-input-container-border-width));
   }
 
   /* One lock box on every page: Firefox widens it to 8px of padding on
@@ -510,7 +539,7 @@
   }
 
   /* Rows arrive whole: no slide-in of each row's action label
-   * (view-proton.css) on a list that repaints every keystroke. */
+   * (view-nova.css) on a list that repaints every keystroke. */
   & .urlbarView-action[slide-in] {
     animation: none;
   }
@@ -530,22 +559,22 @@
   }
 
   /* The rows: a result's address at the third ink and the secondary size
-   * (Firefox colours it as a link, through --link-color, and sizes it
-   * 0.85em), with no dash between title and address; a folder's chip is
-   * the folder's TINT under its own ink, not Firefox's solid fill; an action
-   * chip (Switch to Tab) sits on LIFT with no border, as a row's button. */
+   * (Firefox colours it as a link, through --link-color), with no bullet
+   * between title and address (the dash stays for screen readers); a
+   * folder's chip is the folder's TINT under its own ink, not Firefox's
+   * solid fill; an action chip (Switch to Tab) sits on LIFT with no border,
+   * as a row's button. */
   & .urlbarView {
     --link-color: var(--koi-fg-3);
+    --urlbarview-separator-char: "" / "—";
+    --urlbarview-separator-margin-inline: var(--koi-space-4);
     /* A ROW, gutter included: Firefox's row is its min-height plus the
-     * gutter it pads with (view-proton.css), both set on this element. The
-     * gutter is 0.125rem, 1.375px at the chrome's 11px root; 2px keeps the
-     * row whole. */
-    --urlbarview-row-gutter: 2px;
+     * gutter it pads with (view-nova.css). */
     --urlbarview-row-min-height: calc(var(--koi-row) - 2 * var(--urlbarview-row-gutter));
   }
 
   /* A row's highlight is a tab's size, so it takes the tab's radius; the
-   * row's box is the gutter larger (view-proton.css). */
+   * row's box is the gutter larger (view-nova.css). */
   & .urlbarView-row {
     border-radius: calc(var(--urlbarview-row-gutter) + var(--koi-radius-pill));
   }
@@ -554,21 +583,28 @@
     font-size: var(--koi-text-12);
   }
 
-  & .urlbarView-title-separator::before {
-    content: "";
-    margin: 0 var(--koi-space-4);
-  }
-
-  & .urlbarView-row[has-action] > .urlbarView-row-inner > .urlbarView-no-wrap > .urlbarView-action {
+  & .urlbarView-row:is([type="switchtab"], [type="remotetab"], [type="clipboard"]) :is(.urlbarView-action, .urlbarView-switchToTab-accessory) {
     border: none;
     border-radius: var(--koi-radius-small);
     background-color: var(--koi-fill-lift);
     color: var(--koi-fg);
 
-    &.urlbarView-tabGroup {
+    &.urlbarView-tab-group-container {
       background-color: color-mix(in srgb, var(--tab-group-color) var(--koi-tint), transparent);
       color: var(--tab-group-color);
     }
+
+    &.urlbarView-user-context {
+      background-color: transparent;
+    }
+  }
+
+  /* "Press tab to select" chips, the same: Nova takes their corner and fill
+   * from the field's tokens, the fill derived at :root (view-nova.css). */
+  & .urlbarView-action-btn {
+    --urlbarview-action-button-background-color: var(--koi-fill-lift);
+    --urlbarview-action-button-background-color-hover: var(--koi-fill-hover);
+    border-radius: var(--koi-radius-small);
   }
 }
 
@@ -698,6 +734,9 @@
  * alone does not show where the tab is. */
 #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:is([selected], [multiselected]) > .tab-stack > .tab-background {
   position: relative;
+  /* Nova keeps the fill inside a transparent 1px border, where its ring
+   * goes (tabs.css); with no ring, that border is a seam over the toolbar. */
+  border: 0;
 
   &::after {
     content: "";
