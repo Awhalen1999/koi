@@ -73,6 +73,7 @@ panel[type="arrow"]:not(#feature-callout) {
 
   & input:not([type="checkbox"], [type="radio"]) {
     --input-background-color: var(--koi-fill-lift);
+    --input-border-color: transparent;
     box-sizing: border-box;
     height: var(--koi-tile-small);
     padding-block: 0;

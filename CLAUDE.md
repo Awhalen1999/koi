@@ -744,7 +744,8 @@ named.
 
 - **Two rows, in Firefox's order** (2026-11-09; koi-chrome.css,
   koi-chrome.js). The tab row is the window's, on the glass: traffic lights,
-  the board button, tabs, +, then Agent Connect, downloads and the menu. The
+  the board button, tabs, +, then Agent Connect, downloads, the menu and,
+  once there are two profiles, the profile pill (Profiles). The
   toolbar is the page's: back, forward, reload, the address field, then what
   acts on the page (Developer tools, extensions). Buttons are placed through
   CustomizableUI, imported from
@@ -1003,6 +1004,29 @@ named.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.
+- **Profiles are Firefox's** (2026-12-19; src/koi/profiles/, koi-profiles.js's
+  header). Firefox's SelectableProfileService does everything under the UI:
+  the profile database every running Koi reads, raising or launching another
+  profile's Koi (one profile per process: a second Dock icon, badged with the
+  profile's picture and colour; a window never changes profile) and
+  about:deleteprofile. Koi adds the UI: a pill last in the tab row once there
+  are two profiles, its switcher, an editor built like the folder editor
+  (name, eight of Firefox's pictures, the folder colours but purple, gray for
+  no tint, Choose Photo…, Delete Profile…), ☰ ▸ New Profile while there is
+  one, and the menu bar's New Profile routed to Koi's (its list of profiles
+  shows from two, Manage Profiles is hidden). With one profile nothing says
+  profiles but that New Profile, as Firefox badges the Dock only from two.
+  Firefox's about:newprofile and about:editprofile are not used:
+  they pick add-on themes, which are off. The colour lives in the profile's
+  theme fields (themeId `koi-<colour>`), which Firefox draws the badge from,
+  so Koi stops Firefox copying the add-on theme into them
+  (`updateProfileThemeColors`). A new profile takes a random colour and its
+  Koi opens on the editor; Firefox's chooser at launch is turned off, so the
+  last profile used opens. Firefox does not tell other running Koi about a
+  deleted profile, so a window coming forward calls its `databaseChanged`
+  as another Koi's change would, which also takes the badge off. No import yet: Firefox's migration wizard is the
+  route, for onboarding. A Mozilla account syncs data inside one profile,
+  never the list of profiles.
 - **Folders are Firefox's tab groups** (src/koi/folders/; koi-folders.css's
   header has the DOM and the drawing, its "While a drag is on" section the
   drag states, koi-folders.js's header what Koi adds). A tinted tray around
@@ -1120,7 +1144,7 @@ named.
   names Mozilla's service.
 - **What is switched off** (`prefs/firefox/`): split view and vertical tabs
   locked off, the trust panel off, the "Firefox Suggest" label, trending
-  searches, the auto-opening downloads panel, CFR, UITour, profiles, every
+  searches, the auto-opening downloads panel, CFR, UITour, every
   AI feature and Nimbus rollouts (2026-11-28, telemetry.yaml: with studies
   already off, Koi changes only with a release). Firefox's tab hover
   previews stay, on trial.
@@ -1151,7 +1175,7 @@ named.
   hover; a site with no favicon gets Firefox's globe, where letter tiles on
   six colours were.
 
-**Not yet done:** a tint picker (decided 2026-11-27: subtle, the whole window; it sets `--koi-window-tint` to a dark colour at the solid's lightness carrying the picked hue, as a private window does), Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
+**Not yet done:** a tint picker for a window with one profile (decided 2026-11-27: subtle, the whole window; it sets `--koi-window-tint` to a dark colour at the solid's lightness carrying the picked hue, as a private window does; with two profiles each profile's colour is that tint, koi-profiles.css), Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
 tint, re-pointing View › Show All Tabs at the board, a bookmarks surface with
 folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision. No fox shows by default; the urlbar's "Firefox View" quick action
 (typed) still has one. Help ▸ Get Help, Share Ideas and Feedback and
