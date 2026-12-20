@@ -72,6 +72,8 @@
     "tab-group-editor-action-delete",
     "tab-context-move-tab-to-new-group",
     "tab-context-move-tab-to-group",
+    "tab-context-move-split-view-to-new-group",
+    "tab-context-move-split-view-to-group",
     "tab-context-new-group",
     "tab-context-ungroup-tab",
     "tab-context-unnamed-group",

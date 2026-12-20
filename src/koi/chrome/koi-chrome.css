@@ -721,8 +721,10 @@
 
 /* The selected tab --------------------------------------------------------
  * It is the toolbar's: BAR, like the toolbar it runs into. Never
- * the page's colour, which a photo, a gradient or a scroll would break. */
-.tabbrowser-tab:is([selected], [multiselected]) {
+ * the page's colour, which a photo, a gradient or a scroll would break.
+ * Both halves of a split view in use are drawn as it (A pair, below). */
+.tabbrowser-tab:is([selected], [multiselected]),
+tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab {
   --tab-background-color-selected: var(--koi-glass-bar);
   --tab-text-color-selected: var(--koi-fg);
   --koi-tab-button-hover: var(--koi-fill-hover);
@@ -732,7 +734,10 @@
 /* The edge: a hairline over the top and the sides that fades out down the
  * tab. The glass is the BAR's own colour, so over a dark wallpaper the fill
  * alone does not show where the tab is. */
-#tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:is([selected], [multiselected]) > .tab-stack > .tab-background {
+#tabbrowser-tabs[orient="horizontal"]
+  :is(.tabbrowser-tab:is([selected], [multiselected]), tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab)
+  > .tab-stack
+  > .tab-background {
   position: relative;
   /* Nova keeps the fill inside a transparent 1px border, where its ring
    * goes (tabs.css); with no ring, that border is a seam over the toolbar. */
@@ -757,7 +762,7 @@
  * one box draws both, since ::after is the edge.
  * Not while a tab is dragged: Firefox lifts it out of the row, so it is a
  * pill until it lands. */
-#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) .tabbrowser-tab[visuallyselected] {
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) :is(.tabbrowser-tab[visuallyselected], tab-split-view-wrapper[hasactivetab] > .tabbrowser-tab) {
   overflow-clip-margin: var(--tab-border-radius);
 
   & > .tab-stack > .tab-background {
@@ -785,6 +790,102 @@
  * above needs the tab shown. */
 #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab:not([pinned]):not([fadein]) {
   visibility: visible;
+}
+
+/* A pair -----------------------------------------------------------------------
+ * Split view's two tabs (tab-split-view-wrapper, tabsplitview.mjs) are one
+ * tab two tabs wide: side by side, square where they meet, a 16px hairline
+ * between. Under the pointer both take the hover fill; while either is in
+ * use both are the selected tab (above) and run into the toolbar as one, the
+ * name in use the white one. Each sits in the row as a lone tab does, the
+ * row's full height (Firefox sizes it to its content, so the selected
+ * tab's longer pill would push it down) with its pill inset by the row's
+ * margin, so the selected tab's rules fit it.
+ * Firefox's pill around them (the wrapper's padding, fill and outline) and
+ * its full-height divider go. */
+:root {
+  --split-view-padding-block: 0px;
+  --split-view-tab-padding-inline: 0px;
+}
+
+#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper {
+  --split-view-wrapper-padding: 0px;
+  /* Firefox fills the wrapper with it, on hover and in use. */
+  --tab-background-color-hover: transparent;
+  margin-inline: var(--tab-margin-overflow-clip);
+  max-width: calc(2 * var(--tab-max-width));
+  border-radius: 0;
+  outline: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block-start: calc(50% - var(--koi-icon-16) / 2);
+    inset-inline-start: 50%;
+    width: 1px;
+    height: var(--koi-icon-16);
+    background-color: var(--koi-hair);
+    pointer-events: none;
+  }
+
+  & > .tabbrowser-tab {
+    align-self: stretch;
+    padding-block: 0;
+
+    & > .tab-stack {
+      border-inline-start: 0;
+
+      & > .tab-background {
+        margin-block: var(--tab-margin-block);
+      }
+    }
+  }
+
+  &:not([hasactivetab]):hover > .tabbrowser-tab > .tab-stack > .tab-background {
+    background-color: var(--koi-glass-hover);
+  }
+
+  /* The half not in use is filled as the one that is. */
+  &[hasactivetab] > .tabbrowser-tab {
+    --tab-background-color: var(--tab-background-color-selected);
+    --tab-background-color-hover: var(--tab-background-color-selected);
+  }
+}
+
+/* Where the halves meet: square corners and no edge, */
+#tabbrowser-tabs[orient="horizontal"] tab-split-view-wrapper > .tabbrowser-tab {
+  &:first-child > .tab-stack > .tab-background {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+
+    &::after {
+      border-inline-end: 0;
+    }
+  }
+
+  &:last-child > .tab-stack > .tab-background {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+
+    &::after {
+      border-inline-start: 0;
+    }
+  }
+}
+
+/* nor a curve: the join's two layers are the left curve, then the right. */
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-split-view-wrapper > .tabbrowser-tab {
+  &:first-child > .tab-stack > .tab-background::before {
+    background-size:
+      var(--tab-border-radius) 100%,
+      0 0;
+  }
+
+  &:last-child > .tab-stack > .tab-background::before {
+    background-size:
+      0 0,
+      var(--tab-border-radius) 100%;
+  }
 }
 
 /* The tab audio button shares the ×'s box. Its glyph is 12px to the ×'s

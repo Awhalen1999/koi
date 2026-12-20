@@ -95,6 +95,56 @@ body {
       --content-scrollbar-inset-inline-end: var(--koi-radius-page);
     }
   }
+
+  /* Split view: the two pages share the card under its one toolbar, square
+   * where they meet. Between them is Firefox's splitter, drawn as the gutter
+   * in the card's BAR over the pages' shadows, so the card reads as one
+   * sheet; drag anywhere in it to resize, and a grabber shows under the
+   * pointer (Firefox fills it with the accent). */
+  & #tabbrowser-tabpanels[splitview] {
+    & .split-view-panel[column="0"] {
+      margin-inline-end: 0;
+      border-end-end-radius: 0;
+    }
+
+    & .split-view-panel[column="1"] {
+      margin-inline-start: 0;
+      border-end-start-radius: 0;
+    }
+
+    & .split-view-splitter {
+      z-index: 1;
+      width: var(--koi-gutter);
+      margin: 0 0 var(--koi-gutter);
+      border-radius: 0;
+      background-color: var(--koi-glass-bar);
+      transition: none;
+
+      &:hover {
+        background: linear-gradient(var(--koi-fg-2), var(--koi-fg-2)) center / 2px var(--koi-pill-height) no-repeat var(--koi-glass-bar);
+      }
+    }
+  }
+}
+
+/* The side in use keeps Firefox's focus ring, the accent ("this one, now"),
+ * on the card's corners and raised over the page, which Firefox stacks above
+ * it; its border, rounded page corners and the other side's address footer
+ * go (content-area.css). */
+#tabbrowser-tabpanels[splitview] .split-view-panel {
+  & > .browserContainer {
+    border: 0;
+    border-radius: 0;
+  }
+
+  &.deck-selected::after {
+    z-index: 2;
+    border-radius: inherit;
+  }
+
+  &:not(.deck-selected) > .browserContainer > .browserStack > address-footer {
+    display: none;
+  }
 }
 
 /* The page ground, behind a page that has not painted yet or paints no

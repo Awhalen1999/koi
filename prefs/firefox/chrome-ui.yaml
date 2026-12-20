@@ -56,12 +56,6 @@
   value: false
   locked: true
 
-# On by default since 157, but the page card, empty state and board each
-# assume one page. Off and locked until designed.
-- name: browser.tabs.splitView.enabled
-  value: false
-  locked: true
-
 # 157's trust panel replaces the identity box koi-chrome.css targets and adds
 # a "Not Secure" label the pill's hide list misses. Re-review when Mozilla
 # removes the identity box.

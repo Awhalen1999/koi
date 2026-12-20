@@ -147,6 +147,20 @@ koi-tab-context-move-tab-to-group =
            *[other] Add Tabs to Folder
         }
     .accesskey = F
+koi-tab-context-move-split-view-to-new-group =
+    .label =
+        { $splitViewCount ->
+            [1] Add Split View to New Folder
+           *[other] Add Split Views to New Folder
+        }
+    .accesskey = F
+koi-tab-context-move-split-view-to-group =
+    .label =
+        { $splitViewCount ->
+            [1] Add Split View to Folder
+           *[other] Add Split Views to Folder
+        }
+    .accesskey = F
 koi-tab-context-new-group =
     .label = New Folder…
     .accesskey = N

@@ -1,0 +1,18 @@
+diff --git a/browser/components/tabbrowser/Tabbrowser.sys.mjs b/browser/components/tabbrowser/Tabbrowser.sys.mjs
+index 6787ab6028bebbf2df58f41134e91ecc600d2852..e83ea2182a31a60aab17e2693b95612e7a417e9b 100644
+--- a/browser/components/tabbrowser/Tabbrowser.sys.mjs
++++ b/browser/components/tabbrowser/Tabbrowser.sys.mjs
+@@ -3440,8 +3440,11 @@ export class Tabbrowser {
+     // If we transitioned from one browser to two browsers, we need to set
+     // hasSiblings=false on both the existing browser and the new browser.
+     if (this.tabs.length == 2) {
+-      this.tabs[0].linkedBrowser.browsingContext.hasSiblings = true;
+-      this.tabs[1].linkedBrowser.browsingContext.hasSiblings = true;
++      for (let tab of this.tabs) {
++        if (tab.linkedBrowser.browsingContext) {
++          tab.linkedBrowser.browsingContext.hasSiblings = true;
++        }
++      }
+     } else {
+       aTab.linkedBrowser.browsingContext.hasSiblings = this.tabs.length > 1;
+     }

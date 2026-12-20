@@ -10,6 +10,7 @@
  *       .tab-group-label-hover-highlight  the chip (and the pile, koi-folders.js)
  *         .tab-group-label                icon + name; click opens or closes
  *     .tabbrowser-tab …                   ordinary tabs
+ *     tab-split-view-wrapper              a split view's two tabs, one piece
  *     .tab-group-overflow-count-container "+N", shown closed beside the
  *                                         selected tab
  *
@@ -60,7 +61,8 @@
  * up, and on the two tabs a drag colours (While a drag is on, below). */
 tab-group,
 tab-group > .tab-group-label-container,
-#tabbrowser-tabs:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup]) .tabbrowser-tab:is([dragtarget], [dragover-groupTarget]) {
+#tabbrowser-tabs:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup]) .tabbrowser-tab:is([dragtarget], [dragover-groupTarget]),
+#tabbrowser-tabs[movingtab-group]:not([movingtab-ungroup]) tab-split-view-wrapper[dragover-groupTarget] {
   --koi-folder-tint: color-mix(in srgb, var(--tab-group-color) var(--koi-folder-tint-strength), var(--koi-fill-lift));
 }
 
@@ -68,8 +70,10 @@ tab-group > .tab-group-label-container,
  * the tint at the pill's height and, in a shadow on each side, reaches the
  * tab's edge. The stack takes the tab's block margin, so the pill inside
  * has none; the selected tab's still runs down to the page card
- * (koi-chrome.css, The selected tab). */
+ * (koi-chrome.css, The selected tab). A split view's pair is one piece, its
+ * wrapper, which has the same box (koi-chrome.css, A pair). */
 #tabbrowser-tabs[orient="horizontal"] tab-group > .tabbrowser-tab > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"] tab-group > tab-split-view-wrapper,
 #tabbrowser-tabs[orient="horizontal"]:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup])
   .tabbrowser-tab:is([dragtarget], [dragover-groupTarget])
   > .tab-stack {
@@ -85,26 +89,37 @@ tab-group > .tab-group-label-container,
   }
 }
 
-#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group > .tabbrowser-tab[visuallyselected] {
-  --koi-folder-foot: calc(-1 * var(--tab-margin-block));
-
-  /* The selected tab's fill is see-through (koi-theme.css, BAR): a tint
-   * behind it would colour the tab and show where it joins the toolbar. Its
-   * piece keeps the hairlines and the corners beside its rounded top. */
-  & > .tab-stack {
-    background:
-      radial-gradient(circle at 100% 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) left top /
-        var(--tab-border-radius) var(--tab-border-radius) no-repeat,
-      radial-gradient(circle at 0 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) right top /
-        var(--tab-border-radius) var(--tab-border-radius) no-repeat;
-  }
+/* Firefox fills a pair's wrapper on hover from this (koi-chrome.css clears
+ * it); in a folder that fill is the piece's. */
+#tabbrowser-tabs[orient="horizontal"] tab-group > tab-split-view-wrapper {
+  --tab-background-color-hover: var(--koi-folder-tint);
 }
 
-/* The last piece rounds the tray's end: the last tab open; closed, the
- * selected tab when it is alone, else "+N"; with nothing selected inside,
- * the chip. The chip's slot does the same at the start. */
-#tabbrowser-tabs[orient="horizontal"] tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group > .tabbrowser-tab[visuallyselected] {
+  --koi-folder-foot: calc(-1 * var(--tab-margin-block));
+}
+
+/* The selected tab's fill is see-through (koi-theme.css, BAR): a tint
+ * behind it would colour the tab and show where it joins the toolbar. Its
+ * piece, or a pair's in use, keeps the hairlines and the corners beside its
+ * rounded top. */
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab])
+  :is(tab-group > .tabbrowser-tab[visuallyselected] > .tab-stack, tab-group > tab-split-view-wrapper[hasactivetab]) {
+  background:
+    radial-gradient(circle at 100% 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) left top /
+      var(--tab-border-radius) var(--tab-border-radius) no-repeat,
+    radial-gradient(circle at 0 100%, transparent calc(var(--tab-border-radius) - 0.5px), var(--koi-folder-tint) var(--tab-border-radius)) right top /
+      var(--tab-border-radius) var(--tab-border-radius) no-repeat;
+}
+
+/* The last piece rounds the tray's end: the last tab or pair open (Firefox
+ * marks it); closed, the selected tab or pair when it is alone, else "+N";
+ * with nothing selected inside, the chip. The chip's slot does the same at
+ * the start. */
+#tabbrowser-tabs[orient="horizontal"] tab-group:not([collapsed]) > .tabbrowser-tab[last-tab-or-split-view] > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"] tab-group:not([collapsed]) > tab-split-view-wrapper[last-tab-or-split-view],
 #tabbrowser-tabs[orient="horizontal"] tab-group[collapsed]:not([hasmultipletabs]) > .tabbrowser-tab[visuallyselected] > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed]:not([hasmultipletabs]) > tab-split-view-wrapper[hasactivetab],
 #tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-overflow-count-container,
 #tabbrowser-tabs[orient="horizontal"] tab-group[collapsed]:not([hasactivetab]) > .tab-group-label-container {
   border-start-end-radius: var(--tab-border-radius);
@@ -114,8 +129,10 @@ tab-group > .tab-group-label-container,
 /* An end tab's piece stops at its pill's edge, so the tray is no wider than
  * its tabs: only the leading hairline joins it to the piece before. Not
  * during a drag, when the pieces are tiles with no hairlines. */
-#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group:not([collapsed]) > .tabbrowser-tab:last-of-type > .tab-stack,
-#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group[collapsed]:not([hasmultipletabs]) > .tabbrowser-tab[visuallyselected] > .tab-stack {
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group:not([collapsed]) > .tabbrowser-tab[last-tab-or-split-view] > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group:not([collapsed]) > tab-split-view-wrapper[last-tab-or-split-view],
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group[collapsed]:not([hasmultipletabs]) > .tabbrowser-tab[visuallyselected] > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"]:not([movingtab]) tab-group[collapsed]:not([hasmultipletabs]) > tab-split-view-wrapper[hasactivetab] {
   box-shadow: calc(-1 * var(--tab-margin-overflow-clip)) 0 var(--koi-folder-tint);
 
   &:-moz-locale-dir(rtl) {
@@ -137,7 +154,8 @@ tab-group > .tab-group-label-container,
  * on ARRIVE and the titles fade in on FADE, as a tab opens. The pieces'
  * corners never transition: on an open or a close the rounded end moves to
  * another piece, and a corner on its way would show a sharp one. */
-#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > .tabbrowser-tab:not([visuallyselected], [multiselected]) {
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > .tabbrowser-tab:not([visuallyselected], [multiselected]),
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > tab-split-view-wrapper:not([hasactivetab]) {
   transition: none;
 
   & .tab-content {
@@ -173,9 +191,12 @@ tab-group > .tab-group-label-container,
  * 3px halo on a chip) and a solid fill; here nothing is ringed, the tint
  * says it. */
 
-/* The held tab, and a target, take the colour. */
-#tabbrowser-tabs:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup]) .tabbrowser-tab:is([dragtarget], [dragover-groupTarget]) {
+/* The held tab, and a target, take the colour. Firefox fills a pair it
+ * targets from the second token (tabs.css): the tray's tint. */
+#tabbrowser-tabs:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup]) .tabbrowser-tab:is([dragtarget], [dragover-groupTarget]),
+#tabbrowser-tabs[movingtab-group]:not([movingtab-ungroup]) tab-split-view-wrapper[dragover-groupTarget] {
   --tab-group-color: var(--dragover-tab-group-color);
+  --dragover-tab-group-color-invert: var(--koi-folder-tint);
 }
 
 /* The tray comes apart into tiles: every piece rounds its corners and drops
@@ -189,10 +210,16 @@ tab-group > .tab-group-label-container,
  * pieces rule's, so the held tab's and a target's tiles outrank their
  * pieces. */
 #tabbrowser-tabs[orient="horizontal"][movingtab]
-  :is(tab-group > .tabbrowser-tab > .tab-stack, tab-group > .tab-group-label-container, tab-group > .tab-group-overflow-count-container),
+  :is(
+    tab-group > .tabbrowser-tab > .tab-stack,
+    tab-group > tab-split-view-wrapper,
+    tab-group > .tab-group-label-container,
+    tab-group > .tab-group-overflow-count-container
+  ),
 #tabbrowser-tabs[orient="horizontal"]:is([movingtab-addToGroup], [movingtab-group]):not([movingtab-ungroup])
   .tabbrowser-tab:is([dragtarget], [dragover-groupTarget])
-  > .tab-stack {
+  > .tab-stack,
+#tabbrowser-tabs[orient="horizontal"][movingtab-group]:not([movingtab-ungroup]) tab-split-view-wrapper[dragover-groupTarget] {
   border-radius: var(--tab-border-radius);
   box-shadow: none;
   transition:
@@ -211,14 +238,15 @@ tab-group > .tab-group-label-container,
   outline-color: transparent;
 }
 
-/* The target, a plain tab or a closed folder's chip, shows the tray the drop
- * would make or join: its piece a shade stronger, its pill gone and its
- * content stepped back so the held tab's title reads over it. */
+/* The target, a plain tab, a pair or a closed folder's chip, shows the tray
+ * the drop would make or join: its piece a shade stronger, its pill gone and
+ * its content stepped back so the held tab's title reads over it. */
 /* stylelint-disable stylelint-plugin-mozilla/no-has-selector -- Firefox
    marks the chip's label; the piece is its slot. */
 #tabbrowser-tabs[orient="horizontal"][movingtab-group]:not([movingtab-ungroup])
   :is(
     .tabbrowser-tab[dragover-groupTarget],
+    tab-split-view-wrapper[dragover-groupTarget],
     tab-group > .tab-group-label-container:has(> .tab-group-label-hover-highlight > .tab-group-label[dragover-groupTarget])
   ) {
   --koi-folder-tint-strength: var(--koi-tint-strong);

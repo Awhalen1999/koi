@@ -701,7 +701,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 39 rows, all
+After `npm run import`, `git -C engine status --short` shows 40 rows, all
 attributable. Check the list, not the number:
 
 | Rows | Source |
@@ -712,7 +712,7 @@ attributable. Check the list, not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 17 patches |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 18 patches |
 | ` T ` × 14 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
@@ -1001,6 +1001,24 @@ named.
   the page still loads in the privileged about process, where
   `RPMIsWindowPrivate()` lets it say "This isn't a private window" when
   opened elsewhere.
+- **Split view is Firefox's, in Koi's skin** (2026-12-20). Every rule is
+  Firefox's: how a pair is made (Add Split View, Open in Split View on two
+  tabs, a link's menu; no drag), what it does in a folder (the pair goes to
+  the folder of the tab it was made from, counts as one item, stays in view
+  when its folder closes) and the field's button and menu. Koi changes the
+  look and two words: a pair is one tab two tabs wide with a hairline
+  between, and in use both halves are the selected tab (koi-chrome.css, A
+  pair); in a folder its wrapper is one piece of the tray (koi-folders.css);
+  the two pages share the card under one toolbar, split by the gutter,
+  which is the splitter, and the side in use keeps Firefox's ring in the
+  accent, since a hairline does not show over a page (koi-shell.css); an
+  empty side is Koi's empty state
+  with the open tabs as chips in place of Firefox's picker page, over it
+  (koi-newtab.js, Firefox's `replaceTab`); "Group" reads "Folder" (koi.ftl).
+  Tabbrowser-sys-mjs.patch fixes a Firefox bug, still upstream in December
+  2026: restoring a folder that holds the selected pair, beside another pair,
+  threw on a tab not yet loaded and left the window half restored. Delete
+  the patch when Firefox fixes it.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.
@@ -1142,7 +1160,7 @@ named.
   leave search matching them: a pane heading over nothing. The nav's help
   button is `hidden` in preferences-xhtml.patch. "Firefox Relay" stays: it
   names Mozilla's service.
-- **What is switched off** (`prefs/firefox/`): split view and vertical tabs
+- **What is switched off** (`prefs/firefox/`): vertical tabs
   locked off, the trust panel off, the "Firefox Suggest" label, trending
   searches, the auto-opening downloads panel, CFR, UITour, every
   AI feature and Nimbus rollouts (2026-11-28, telemetry.yaml: with studies

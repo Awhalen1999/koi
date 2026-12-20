@@ -208,6 +208,15 @@
   list-style-image: url("chrome://browser/content/koi-icons/pip-exit.svg");
 }
 
+/* The side of a split view in use. */
+#split-view-button[data-active-index="0"] > #split-view-button-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/rectangle-lefthalf-inset-filled.svg");
+}
+
+#split-view-button[data-active-index="1"] > #split-view-button-icon {
+  list-style-image: url("chrome://browser/content/koi-icons/rectangle-righthalf-inset-filled.svg");
+}
+
 /* view-nova.css: a result's "…" menu. */
 .urlbarView-button-result-menu {
   background-image: url("chrome://browser/content/koi-icons/ellipsis.svg");

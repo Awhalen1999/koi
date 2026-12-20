@@ -2,42 +2,40 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* The empty state. koi-newtab.js builds #koi-empty-state and sets
- * [koi-empty] on :root while the selected tab is blank; every rule here keys
- * on that attribute. The card is BAR, like the toolbar above it, so the
- * two are one sheet of the same glass. */
+/* The empty state. koi-newtab.js sets [koi-empty] on the panel of a tab on
+ * screen that shows nothing (the selected tab, or a side of its split view)
+ * and puts #koi-empty-state in one of them; every rule here keys on that
+ * attribute. The panel is BAR, like the toolbar above it, so the two are one
+ * sheet of the same glass. */
 
 #koi-empty-state {
   display: none;
 }
 
-:root[koi-empty] #koi-empty-state {
-  /* It covers the whole page card, so clicks pass through to chrome in the
-   * same space (the findbar); the pins opt back in. */
-  pointer-events: none;
-  /* The page card's geometry, over it. */
-  position: absolute;
-  inset: 0 var(--koi-gutter) var(--koi-gutter);
-  border-radius: var(--koi-radius-card);
-  background: var(--koi-glass-bar);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-/* For the glass to come through the card, the blank page under it paints
- * nothing: its ground goes and its browser is not drawn (koi-shell.css
- * keeps both opaque for every other tab, where they hide the desktop while
- * a page loads). Only the selected panel is ever shown, so no tab is named.
- * The find bar, in the same container, stays. */
-:root[koi-empty] #tabbrowser-tabpanels .browserSidebarContainer {
+/* The blank page paints nothing: its ground is the glass and its browser is
+ * not drawn (koi-shell.css keeps the ground opaque for every other tab,
+ * where it hides the desktop while a page loads). The find bar, in the same
+ * container, stays. */
+#tabbrowser-tabpanels .browserSidebarContainer[koi-empty] {
   & .browserContainer {
-    background: transparent;
+    background: var(--koi-glass-bar);
   }
 
   & browser[type="content"] {
     opacity: 0;
+  }
+
+  /* The card covers the page's container, which the panel clips to its
+   * corners; clicks pass through to chrome in the same space (the findbar),
+   * and the pins opt back in. */
+  & #koi-empty-state {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
   }
 }
 
