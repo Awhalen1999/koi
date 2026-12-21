@@ -149,3 +149,160 @@
     }
   }
 }
+
+/* The update card, floating at the foot of the empty tab: as wide as its
+ * title between two ends (a longer title wraps), and always as tall as its
+ * picture. */
+.koi-update {
+  pointer-events: auto;
+  position: absolute;
+  inset-block-end: var(--koi-space-24);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--koi-space-12);
+  width: max-content;
+  min-width: min(400px, 100% - 2 * var(--koi-space-24));
+  max-width: min(560px, 100% - 2 * var(--koi-space-24));
+  padding: var(--koi-space-8);
+  padding-inline-end: var(--koi-space-12);
+  border-radius: var(--koi-radius-panel);
+  background: var(--koi-fill-lift);
+  font-size: var(--koi-text-13);
+  line-height: var(--koi-line-13);
+
+  & button {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: var(--focus-outline-inset);
+    }
+  }
+
+  /* After the restart the whole card is the link: its text's button covers
+   * it, under the ×. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector -- one direct child of one small card */
+  &:has(> button.koi-update-text:hover) {
+    background: var(--koi-fill-hover);
+  }
+
+  & > button.koi-update-text::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+/* Room for the card (its 60 and padding, and as much air above as below),
+ * kept above as well so the mark stays centred: with many pins in a short
+ * window, they scroll rather than run under it. */
+#koi-empty-state[koi-update] {
+  padding-block: calc(60px + 2 * var(--koi-space-8) + 2 * var(--koi-space-24));
+}
+
+/* The release's picture is a small Koi window (780 by 560, CLAUDE.md) on the
+ * glass, its foot cut off by the frame. Without one, Koi's bare mark. */
+.koi-update-art {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 60px;
+
+  & > img {
+    height: var(--koi-row);
+  }
+
+  &[picture] {
+    align-items: start;
+    width: 116px;
+    box-sizing: border-box;
+    padding-block-start: var(--koi-space-8);
+    border-radius: var(--koi-radius-pill);
+    background: var(--koi-fill-hover);
+    overflow: hidden;
+
+    & > img {
+      width: 88px;
+      height: auto;
+      border-radius: var(--koi-radius-favicon) var(--koi-radius-favicon) 0 0;
+      box-shadow:
+        var(--koi-shadow-high),
+        0 0 0 0.5px var(--koi-hair);
+    }
+  }
+}
+
+.koi-update-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 2px;
+  text-align: start;
+}
+
+.koi-update-title {
+  max-width: 100%;
+  color: var(--koi-fg);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.koi-update-line {
+  color: var(--koi-fg-2);
+}
+
+.koi-update > .koi-update-restart {
+  flex: none;
+  height: var(--koi-pill-height);
+  padding-inline: var(--koi-inset);
+  border-radius: var(--koi-radius-pill);
+  background: var(--koi-fill-hover);
+  color: var(--koi-fg);
+
+  &:hover {
+    background: var(--koi-glass-well);
+  }
+
+  &:hover:active {
+    background: var(--koi-glass-hover);
+  }
+}
+
+.koi-update > .koi-update-close {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--koi-pill-height);
+  height: var(--koi-pill-height);
+  margin-inline-start: calc(-1 * var(--koi-space-6));
+  border-radius: var(--koi-radius-pill);
+
+  & > img {
+    width: var(--koi-icon-12);
+    height: var(--koi-icon-12);
+    -moz-context-properties: fill, fill-opacity;
+    fill: var(--koi-fg-2);
+  }
+
+  &:hover {
+    background: var(--koi-glass-well);
+  }
+
+  &:hover:active {
+    background: var(--koi-glass-hover);
+  }
+}

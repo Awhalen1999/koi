@@ -17,7 +17,7 @@ Download the latest release from [koi.surf](https://koi.surf) or [here](https://
 
 [`Release`](https://github.com/Awhalen1999/koi/releases/latest) is currently built using Firefox version `162.0.1`
 
-<img src=".github/assets/screenshot.png" alt="Koi with klim.co.nz open">
+<img src=".github/assets/screenshot.png" alt="Koi with two tabs in split view and a folder">
 
 ## License
 

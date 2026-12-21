@@ -47,7 +47,7 @@ against Mozilla paths, and everything Koi adds is whole files under `src/koi/`.
 | `configs/{common,macos}/mozconfig` | Build config, templated by surfer (`${binName}`, `${changeset}`) and merged into `engine/mozconfig` at build time. |
 | `configs/branding/release/` | Branding inputs (raster + ico). See Branding. |
 | `prefs/**/*.yaml` | Default prefs, generated into `engine/browser/app/profile/koi.js`. |
-| `scripts/` | Node tooling (prefs generator, surfer postinstall patcher, lint runner, log filter); `release.sh` and `vm.sh`; the app icon's source (`AppIcon.icon`) and the install window's picture (`dmg-background.html`); the SF Symbols exporter (`sf-icons.swift`) and the real-mouse driver for drag tests (`mouse.swift`). |
+| `scripts/` | Node tooling (prefs generator, surfer postinstall patcher, lint runner, log filter); `release.sh`, `vm.sh` and `picture.sh` (with the pages in its pictures, `specimen/`); the app icon's source (`AppIcon.icon`) and the install window's picture (`dmg-background.html`); the SF Symbols exporter (`sf-icons.swift`) and the real-mouse driver for drag tests (`mouse.swift`). |
 
 `.gitignore` is GitHub's stock Node template; only the Firefox and surfer
 entries at the end matter. It is left as it is.
@@ -285,6 +285,21 @@ after every bump.
   every installed copy would download it forever. Building the newer one means bumping `displayVersion` and putting it
   back. A file not signed with the update key fails as `failed: 19`
   (CERT_VERIFY_ERROR) in `~/Library/Caches/Koi/updates/…/last-update.log`.
+- **A release with something to see has one picture**, for its update card and the changelog:
+  the main feature in a small Koi window, 780 × 560, so it still reads at
+  88px. `npm run picture -- <scene>.js <out>.png` takes it in the VM
+  (scripts/picture.sh; install the build there first with `npm run vm`). The
+  pages in it are always Koi's own type specimens (scripts/specimen/, shown
+  as `specimen.koi`): no real site, no brand, nothing that dates. A scene is
+  a few lines that set up the feature, kept in that directory; a feature that
+  needs more tabs gets more specimens, each with its own colours and letters.
+  A release of small fixes has none, and the card shows Koi's mark. Alex
+  approves the picture with the notes, which cover only what a user would
+  notice. It goes to
+  `public/pictures/<version>.png` in `koi-updates`, and the release's entry in
+  `changelog.json` names it: `"picture": "pictures/<version>.png"`. The card's
+  title is the notes' first line. Push both no later than `update.xml`: until
+  they are there, the card shows Koi's mark and "Koi <version> is ready".
 - `npm start` pipes through `scripts/koi-log.mjs`: red/yellow = chrome JS
   errors/warnings, magenta = Koi's own files, gray = page JS and macOS noise.
 
@@ -1019,6 +1034,18 @@ named.
   2026: restoring a folder that holds the selected pair, beside another pair,
   threw on a tab not yet loaded and left the window half restored. Delete
   the patch when Firefox fixes it.
+- **An update is announced by one card at the foot of the empty tab**
+  (2026-12-21; KoiUpdate.sys.mjs, koi-newtab.js). Before the restart it has
+  the release's picture and title and Restart; after, the same card without
+  the button opens koi.surf/changelog at that version. It stays on every empty tab until
+  opened or closed, and either ends it for that version. 400 to 560 wide,
+  as its title needs, then the title wraps. The picture is a real screenshot
+  framed on the glass, one per release: no slideshow, the rest belong on the
+  changelog. The menu keeps its row but its button has no dot, and Firefox's
+  prompt still comes after eight days. Only release builds have the updater,
+  so a dev build never shows the first half: in the VM, serve an installed
+  release an `update.xml` with a higher version (`npm run release`, above)
+  and any signed `koi.mar`.
 - **No spaces for the MVP**: one window is one set of tabs. A build of
   named tab sets (hidden with `hideTab`) was finished and taken out;
   it is in git history up to `b6165a0`.

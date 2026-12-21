@@ -7,3 +7,4 @@
 
         content/browser/koi-newtab/koi-newtab.css               (../../koi/newtab/koi-newtab.css)
         content/browser/koi-newtab/koi-newtab.js                (../../koi/newtab/koi-newtab.js)
+        content/browser/koi-newtab/KoiUpdate.sys.mjs            (../../koi/newtab/KoiUpdate.sys.mjs)

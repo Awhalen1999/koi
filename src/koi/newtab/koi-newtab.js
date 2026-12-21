@@ -11,8 +11,8 @@
  * selected tab shows nothing, or over a side of a split view that does.
  *
  * Owns [koi-empty] on the panels of the tabs on screen that show nothing and
- * the #koi-empty-state subtree, which it puts in one of them; the look is
- * koi-newtab.css. */
+ * the #koi-empty-state subtree, which it puts in one of them, with the update
+ * card at its foot (KoiUpdate.sys.mjs); the look is koi-newtab.css. */
 
 (() => {
   addEventListener(
@@ -28,6 +28,9 @@
 
       const { PlacesUtils } = ChromeUtils.importESModule(
         "resource://gre/modules/PlacesUtils.sys.mjs"
+      );
+      const { KoiUpdate } = ChromeUtils.importESModule(
+        "chrome://browser/content/koi-newtab/KoiUpdate.sys.mjs"
       );
 
       const XHTML = "http://www.w3.org/1999/xhtml";
@@ -158,6 +161,105 @@
         }
       }
 
+      // The update card: the release's picture and title, and Restart; after
+      // the restart, no button, and the card itself opens the changelog. A
+      // side of a split view has no room for it.
+      let updateCard = null;
+      let updateKey = null;
+      let updateGeneration = 0;
+      const setUpdateCard = (node, key) => {
+        updateCard?.remove();
+        updateCard = node;
+        updateKey = key;
+        card.toggleAttribute("koi-update", !!node);
+        if (node) {
+          card.append(node);
+        }
+      };
+
+      async function refreshUpdateCard(tab) {
+        const generation = ++updateGeneration;
+        const info = tab.splitview ? null : await KoiUpdate.card();
+        if (generation !== updateGeneration) {
+          return;
+        }
+        const key = JSON.stringify(info);
+        if (key === updateKey) {
+          return;
+        }
+        if (!info) {
+          setUpdateCard(null, key);
+          return;
+        }
+        const { version, ready } = info;
+
+        // Decoded first, so the card arrives whole; Koi's mark stands in for
+        // a picture that is missing or does not load.
+        const art = el("div", "koi-update-art");
+        const picture = el("img");
+        picture.alt = "";
+        if (info.picture) {
+          picture.src = info.picture;
+          try {
+            await picture.decode();
+            art.setAttribute("picture", "");
+          } catch {}
+        }
+        // Left, or asked again, meanwhile.
+        if (generation !== updateGeneration || !marked.length) {
+          return;
+        }
+        if (!art.hasAttribute("picture")) {
+          picture.src = mark.src;
+        }
+        art.append(picture);
+
+        const text = el(ready ? "div" : "button", "koi-update-text");
+        const title = el("span", "koi-update-title");
+        title.textContent =
+          info.title ?? `Koi ${version} is ${ready ? "ready" : "here"}`;
+        const detail = el("span", "koi-update-line");
+        if (ready) {
+          detail.textContent = info.title
+            ? `Restart to get ${version}`
+            : "Restart to update";
+        } else {
+          detail.textContent = `See what’s new in ${version}`;
+          text.addEventListener("click", event => {
+            KoiUpdate.markSeen(version);
+            openTrustedLinkIn(
+              `https://koi.surf/changelog#${version}`,
+              event.metaKey || event.ctrlKey ? "tab" : "current"
+            );
+          });
+        }
+        text.append(title, detail);
+
+        const node = el("div", "koi-update");
+        node.append(art, text);
+        if (ready) {
+          const restart = el("button", "koi-update-restart");
+          restart.textContent = "Restart";
+          restart.addEventListener("click", () => KoiUpdate.restart());
+          node.append(restart);
+        }
+        const close = el("button", "koi-update-close");
+        close.setAttribute("aria-label", "Close");
+        close.append(el("img"));
+        close.firstChild.src = "chrome://browser/content/koi-icons/xmark.svg";
+        close.firstChild.alt = "";
+        close.addEventListener("click", () => KoiUpdate.markSeen(version));
+        node.append(close);
+        setUpdateCard(node, key);
+
+        // A title that wraps keeps the width it was offered; cut to its
+        // lines' own, so the card fits it.
+        const lines = document.createRange();
+        lines.selectNodeContents(title);
+        const { width } = lines.getBoundingClientRect();
+        title.style.width = `${Math.ceil(width)}px`;
+      }
+
       // Not tab.isEmpty, which also requires no session history, so a tab
       // navigated to about:newtab would show no card. This is the narrower
       // "shows nothing", the test browser.js uses in onLocationChange for the
@@ -213,6 +315,7 @@
           cardSplit = tab.splitview;
           gBrowser.getBrowserContainer(tab.linkedBrowser).append(card);
           refreshPins(tab);
+          refreshUpdateCard(tab);
         }
         marked = panels;
       };
@@ -237,6 +340,25 @@
         },
       });
       update();
+
+      const onUpdateChange = () => {
+        if (marked.length) {
+          refreshUpdateCard(cardTab);
+        }
+      };
+      const topics = ["appMenu-notifications", "koi-update-seen"];
+      for (const topic of topics) {
+        Services.obs.addObserver(onUpdateChange, topic);
+      }
+      addEventListener(
+        "unload",
+        () => {
+          for (const topic of topics) {
+            Services.obs.removeObserver(onUpdateChange, topic);
+          }
+        },
+        { once: true }
+      );
     },
     { once: true }
   );

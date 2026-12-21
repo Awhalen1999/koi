@@ -1,0 +1,51 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The pages in Koi's release pictures (scripts/picture.sh): specimens of
+ * typefaces that do not exist, one flat ground and one huge pair of letters
+ * each, so a page still reads when the update card draws it 44px wide. A new
+ * page sets its two colours and its letters, and nothing else. */
+
+@font-face {
+  font-family: Specimen Serif;
+  font-style: italic;
+  src: url(italic.woff2);
+}
+
+@font-face {
+  font-family: Specimen Grotesk;
+  font-weight: 100 900;
+  src: url(sans.woff2);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  scrollbar-width: none;
+}
+
+body {
+  height: 100vh;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+  padding: 18px 20px;
+  font: 500 13px/1.35 Specimen Grotesk;
+}
+
+header,
+footer {
+  display: flex;
+  justify-content: space-between;
+}
+
+main {
+  display: grid;
+  place-items: center;
+  line-height: 0.8;
+}

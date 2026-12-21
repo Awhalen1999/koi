@@ -102,6 +102,12 @@
   margin-top: calc((var(--koi-icon-14) - var(--koi-pill-height)) / 2) !important;
 }
 
+/* An update ready to install shows no dot: the empty tab's card says it
+ * (koi-newtab.css), and the menu keeps its row. */
+#navigator-toolbox #PanelUI-menu-button[badge-status="update-restart"] > .toolbarbutton-badge-stack > .toolbarbutton-badge {
+  display: none;
+}
+
 /* The toolbar ---------------------------------------------------------------- */
 
 /* toolbarbutton-icons.css; right-to-left mirrors them there. */

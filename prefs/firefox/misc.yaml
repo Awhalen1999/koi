@@ -13,6 +13,12 @@
 - name: app.update.checkInstallTime.days
   value: 6
 
+# Firefox waits four days after an update is downloaded before saying so in
+# the menu. The empty tab's update card follows that notice
+# (KoiUpdate.sys.mjs), so it comes at once; the prompt still waits its eight.
+- name: app.update.badgeWaitTime
+  value: 0
+
 # Matches --with-unsigned-addon-scopes=app,system: Mozilla does not sign
 # Koi's builds.
 - name: xpinstall.signatures.required
