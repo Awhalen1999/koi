@@ -1037,8 +1037,8 @@ named.
 - **An update is announced by one card at the foot of the empty tab**
   (2026-12-21; KoiUpdate.sys.mjs, koi-newtab.js). Before the restart it has
   the release's picture and title and Restart; after, the same card without
-  the button opens koi.surf/changelog at that version. It stays on every empty tab until
-  opened or closed, and either ends it for that version. 400 to 560 wide,
+  the button opens koi.surf/changelog at that version, until Koi quits. It is
+  on every empty tab, and opening or closing it ends it for that version. 400 to 560 wide,
   as its title needs, then the title wraps. The picture is a real screenshot
   framed on the glass, one per release: no slideshow, the rest belong on the
   changelog. The menu keeps its row but its button has no dot, and Firefox's

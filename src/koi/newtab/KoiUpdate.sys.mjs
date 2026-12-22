@@ -7,8 +7,9 @@
  *
  * There is one while Firefox's own restart notice is up (UpdateListener.sys.mjs,
  * the row in ☰), for the version that is ready, and after the restart, for the
- * one now running. koi.update.seen is the newest version whose card was closed
- * or opened; only a newer one brings the card back.
+ * one just installed, until Koi quits: Firefox says whether this launch
+ * installed an update. koi.update.seen is the newest version whose card was
+ * closed or opened; only a newer one brings the card back.
  *
  * The title and picture come from the changelog koi.surf reads, on the host
  * updates come from: before the restart, the running Koi cannot know what the
@@ -64,23 +65,17 @@ export const KoiUpdate = {
   /* The card to show: { version, ready, title, picture }, or null. `ready` is
    * before the restart; there is no title or picture without the changelog. */
   async card() {
-    const running = Services.appinfo.version;
-    // A new profile has nothing to catch up on, unless this is an update to
-    // the first Koi with the card.
-    if (!Services.prefs.prefHasUserValue(SEEN_PREF)) {
-      const updated = await manager()?.updateInstalledAtStartup();
-      Services.prefs.setStringPref(SEEN_PREF, updated ? "" : running);
-    }
     const waiting = lazy.AppMenuNotifications.notifications.some(
       n => n.id == "update-restart"
     );
-    const update = waiting ? await manager()?.getReadyUpdate() : null;
-    const version = update?.displayVersion ?? running;
-    const seen = Services.prefs.getStringPref(SEEN_PREF);
-    if (Services.vc.compare(version, seen) <= 0) {
+    const ready = waiting ? await manager()?.getReadyUpdate() : null;
+    const update = ready ?? (await manager()?.updateInstalledAtStartup());
+    const version = update?.displayVersion;
+    const seen = Services.prefs.getStringPref(SEEN_PREF, "");
+    if (!update || Services.vc.compare(version, seen) <= 0) {
       return null;
     }
-    return { version, ready: !!update, ...(await release(version)) };
+    return { version, ready: !!ready, ...(await release(version)) };
   },
 
   markSeen(version) {
