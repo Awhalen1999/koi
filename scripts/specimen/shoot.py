@@ -66,6 +66,7 @@ with open(at("profile/user.js"), "w") as f:
         "network.proxy.type": 1,
         "network.proxy.ssl": "127.0.0.1",
         "network.proxy.ssl_port": server.server_port,
+        "network.proxy.no_proxies_on": "update.koi.surf",
     }.items():
         f.write(f"user_pref({json.dumps(name)}, {json.dumps(value)});\n")
 koi = subprocess.Popen(

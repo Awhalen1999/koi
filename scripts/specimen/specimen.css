@@ -5,7 +5,8 @@
 /* The pages in Koi's release pictures (scripts/picture.sh): specimens of
  * typefaces that do not exist, one flat ground and one huge pair of letters
  * each, so a page still reads when the update card draws it 44px wide. A new
- * page sets its two colours and its letters, and nothing else. */
+ * page sets its two colours and its letters, and nothing else. Each drops its
+ * own name from the address once loaded, so the field reads specimen.koi. */
 
 @font-face {
   font-family: Specimen Serif;
@@ -33,19 +34,5 @@ html {
 body {
   height: 100vh;
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
-  padding: 18px 20px;
-  font: 500 13px/1.35 Specimen Grotesk;
-}
-
-header,
-footer {
-  display: flex;
-  justify-content: space-between;
-}
-
-main {
-  display: grid;
   place-items: center;
-  line-height: 0.8;
 }
