@@ -22,4 +22,5 @@ done
 cua sb cp "$1" "$SPACE:$THERE/scene.js" > /dev/null
 cua do shell "rm -f $THERE/out.png; python3 -I $THERE/shoot.py $THERE/scene.js $THERE/out.png"
 cua sb cp "$SPACE:$THERE/out.png" "$2" > /dev/null
+swift "$DIR/round.swift" "$2"
 echo "Made $2, $(sips -g pixelWidth -g pixelHeight "$2" | awk '/pixel/ { print $2 }' | xargs)"
