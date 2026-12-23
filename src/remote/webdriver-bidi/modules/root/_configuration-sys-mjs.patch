@@ -1,0 +1,14 @@
+diff --git a/remote/webdriver-bidi/modules/root/_configuration.sys.mjs b/remote/webdriver-bidi/modules/root/_configuration.sys.mjs
+index 83833ff5e10737f4e9cb48d8259a9552dad57a34..854caf51b3d7ed915d3a5f1dac405f0a068e7438 100644
+--- a/remote/webdriver-bidi/modules/root/_configuration.sys.mjs
++++ b/remote/webdriver-bidi/modules/root/_configuration.sys.mjs
+@@ -721,7 +721,8 @@ class _ConfigurationModule extends RootBiDiModule {
+         );
+       }
+     } else if (supportsGlobalConfiguration) {
+-      lazy.TabManager.getBrowsers().forEach(browser =>
++      // Koi: the session's.
++      lazy.TabManager.getBrowsers({ session: this._session }).forEach(browser =>
+         navigables.add(browser.browsingContext)
+       );
+     } else {

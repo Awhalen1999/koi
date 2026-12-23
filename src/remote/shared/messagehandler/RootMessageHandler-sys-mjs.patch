@@ -1,0 +1,22 @@
+diff --git a/remote/shared/messagehandler/RootMessageHandler.sys.mjs b/remote/shared/messagehandler/RootMessageHandler.sys.mjs
+index 278869ab195ad140d5e78d630985ab3c09dc9027..ed3df17a06e874a8725c3d65a5c5f4c83a34cf71 100644
+--- a/remote/shared/messagehandler/RootMessageHandler.sys.mjs
++++ b/remote/shared/messagehandler/RootMessageHandler.sys.mjs
+@@ -75,7 +75,7 @@ export class RootMessageHandler extends MessageHandler {
+ 
+     // Register js process actors to monitor worker creation and destruction in
+     // all processes.
+-    lazy.registerWebDriverWorkerListenerActor();
++    lazy.registerWebDriverWorkerListenerActor(this);
+ 
+     // Map with inner window ids as keys, and sets of realm ids, associated with
+     // this window as values.
+@@ -103,7 +103,7 @@ export class RootMessageHandler extends MessageHandler {
+     this.#sessionData.destroy();
+     this.#navigationManager.destroy();
+ 
+-    lazy.unregisterWebDriverWorkerListenerActor();
++    lazy.unregisterWebDriverWorkerListenerActor(this);
+ 
+     Services.obs.removeObserver(this, "window-global-destroyed");
+     this.#realms = null;

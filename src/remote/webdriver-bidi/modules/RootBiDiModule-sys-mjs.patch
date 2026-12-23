@@ -1,0 +1,44 @@
+diff --git a/remote/webdriver-bidi/modules/RootBiDiModule.sys.mjs b/remote/webdriver-bidi/modules/RootBiDiModule.sys.mjs
+index 31273d6e189ec3d5f954058b813959c6474ec1e9..c6d8635818ec029c39962825ea84223e8f22501a 100644
+--- a/remote/webdriver-bidi/modules/RootBiDiModule.sys.mjs
++++ b/remote/webdriver-bidi/modules/RootBiDiModule.sys.mjs
+@@ -16,6 +16,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
+   isPrivilegedContext:
+     "chrome://remote/content/shared/BrowsingContextUtils.sys.mjs",
+   NavigableManager: "chrome://remote/content/shared/NavigableManager.sys.mjs",
++  TabManager: "chrome://remote/content/shared/TabManager.sys.mjs",
+   UserContextManager:
+     "chrome://remote/content/shared/UserContextManager.sys.mjs",
+   WindowGlobalMessageHandler:
+@@ -42,6 +43,13 @@ export class RootBiDiModule extends Module {
+     return this._sessionUserContext !== null;
+   }
+ 
++  // Koi: the WebDriver session this module belongs to.
++  get _session() {
++    return lazy.getWebDriverSessionByInternalSessionId(
++      this.messageHandler.internalSessionId
++    );
++  }
++
+   /**
+    * The user context id the WebDriver session is restricted to.
+    *
+@@ -166,13 +174,14 @@ export class RootBiDiModule extends Module {
+     const context = lazy.NavigableManager.getBrowsingContextById(navigableId);
+     const sessionUserContext = this._sessionUserContext;
+ 
+-    // Browsing contexts outside of the session's user context are handled as
+-    // if they did not exist.
++    // Browsing contexts outside of the session's user context, or (Koi) in a
++    // tab the session may not reach, are handled as if they did not exist.
+     if (
+       context === null ||
+       (sessionUserContext !== null &&
+         lazy.UserContextManager.getIdByBrowsingContext(context) !==
+-          sessionUserContext)
++          sessionUserContext) ||
++      !lazy.TabManager.isBrowsingContextForSession(context, this._session)
+     ) {
+       throw new lazy.error.NoSuchFrameError(
+         `Browsing Context with id ${navigableId} not found`

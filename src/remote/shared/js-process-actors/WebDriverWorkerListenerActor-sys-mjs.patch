@@ -1,0 +1,36 @@
+diff --git a/remote/shared/js-process-actors/WebDriverWorkerListenerActor.sys.mjs b/remote/shared/js-process-actors/WebDriverWorkerListenerActor.sys.mjs
+index 8e4bb803aabb1f21c26e634b787edccdacc4d1f5..c9e971f23be9eb7d64a89a8d5f48428e850ac922 100644
+--- a/remote/shared/js-process-actors/WebDriverWorkerListenerActor.sys.mjs
++++ b/remote/shared/js-process-actors/WebDriverWorkerListenerActor.sys.mjs
+@@ -14,6 +14,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
+ ChromeUtils.defineLazyGetter(lazy, "logger", () => lazy.Log.get());
+ 
+ let registered = false;
++// Koi: the message handlers using the actor, which is unregistered after the
++// last one.
++const users = new Set();
+ 
+ /**
+  * Register the WorkerListener actor that will propagate worker
+@@ -24,7 +27,8 @@ let registered = false;
+  * we can switch to the RemoteWorkerDebugger / RemoteWorkerDebuggerManager via
+  * Bug 1944240.
+  */
+-export function registerWebDriverWorkerListenerActor() {
++export function registerWebDriverWorkerListenerActor(handler) {
++  users.add(handler);
+   if (registered) {
+     return;
+   }
+@@ -56,8 +60,9 @@ export function registerWebDriverWorkerListenerActor() {
+   Services.obs.addObserver(onIpcContentCreated, "ipc:content-created");
+ }
+ 
+-export function unregisterWebDriverWorkerListenerActor() {
+-  if (!registered) {
++export function unregisterWebDriverWorkerListenerActor(handler) {
++  users.delete(handler);
++  if (!registered || users.size) {
+     return;
+   }
+ 

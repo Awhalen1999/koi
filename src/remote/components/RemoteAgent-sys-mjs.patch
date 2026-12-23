@@ -1,0 +1,30 @@
+diff --git a/remote/components/RemoteAgent.sys.mjs b/remote/components/RemoteAgent.sys.mjs
+index 26fbe54a3559e88f38877d1fa2e820a27e9e73be..2b316328157911707da82db66cc4615beb0866b0 100644
+--- a/remote/components/RemoteAgent.sys.mjs
++++ b/remote/components/RemoteAgent.sys.mjs
+@@ -569,12 +569,15 @@ class RemoteAgentParentProcess {
+    * @param {boolean=} options.isBrowserAutomation
+    *     True if the server is started for regular browser automation (as
+    *     opposed to tooling, agentic assisted browsing etc.). Defaults to true.
++   * @param {number=} options.port
++   *     (Koi) The port to listen on, 0 for any free one. Defaults to the
++   *     last one, at first 9222.
+    *
+    * @returns {number}
+    *     The port on which RemoteAgent started.
+    */
+   async startAtRuntime(options = {}) {
+-    const { isBrowserAutomation = true } = options;
++    const { isBrowserAutomation = true, port = this.#port } = options;
+ 
+     if (!Services.prefs.getBoolPref(PREF_DYNAMIC_START_ENABLED, false)) {
+       lazy.logger.debug(
+@@ -630,7 +633,7 @@ class RemoteAgentParentProcess {
+     this.#webDriverBiDi = new lazy.WebDriverBiDi(this);
+ 
+     try {
+-      await this.#listen(this.#port);
++      await this.#listen(port);
+     } catch (e) {
+       throw Error(`Unable to start remote agent: ${e}`);
+     }

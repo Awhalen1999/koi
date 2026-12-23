@@ -1,0 +1,47 @@
+diff --git a/remote/shared/messagehandler/EventsDispatcher.sys.mjs b/remote/shared/messagehandler/EventsDispatcher.sys.mjs
+index 51bef9037237eb886414fb7639017c8f27b4832d..7547204898ca1f0014e07a2bf52638c979e1fb37 100644
+--- a/remote/shared/messagehandler/EventsDispatcher.sys.mjs
++++ b/remote/shared/messagehandler/EventsDispatcher.sys.mjs
+@@ -5,11 +5,14 @@
+ const lazy = {};
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {
++  getWebDriverSessionByInternalSessionId:
++    "chrome://remote/content/shared/webdriver/Session.sys.mjs",
+   Log: "chrome://remote/content/shared/Log.sys.mjs",
+   SessionDataCategory:
+     "chrome://remote/content/shared/messagehandler/sessiondata/SessionData.sys.mjs",
+   SessionDataMethod:
+     "chrome://remote/content/shared/messagehandler/sessiondata/SessionData.sys.mjs",
++  TabManager: "chrome://remote/content/shared/TabManager.sys.mjs",
+ });
+ 
+ ChromeUtils.defineLazyGetter(lazy, "logger", () => lazy.Log.get());
+@@ -226,13 +229,22 @@ export class EventsDispatcher {
+   }
+ 
+   #matchesRelatedContexts(relatedContexts, contextDescriptor) {
+-    const browsingContexts = relatedContexts.map(contextInfo =>
+-      BrowsingContext.get(contextInfo.contextId)
++    // Koi: an event from a tab the session may not reach is not its event.
++    const session = lazy.getWebDriverSessionByInternalSessionId(
++      this.#messageHandler.internalSessionId
+     );
++    const browsingContexts = relatedContexts
++      .map(contextInfo => BrowsingContext.get(contextInfo.contextId))
++      .filter(
++        bc => !bc || lazy.TabManager.isBrowsingContextForSession(bc, session)
++      );
+ 
+-    return this.#messageHandler.contextsMatchDescriptor(
+-      browsingContexts,
+-      contextDescriptor
++    return (
++      !!browsingContexts.length &&
++      this.#messageHandler.contextsMatchDescriptor(
++        browsingContexts,
++        contextDescriptor
++      )
+     );
+   }
+ 

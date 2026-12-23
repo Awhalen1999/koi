@@ -1,0 +1,42 @@
+diff --git a/remote/webdriver-bidi/UserPromptHandlerManager.sys.mjs b/remote/webdriver-bidi/UserPromptHandlerManager.sys.mjs
+index 97513c1d8c0682af8cdc063c9751f3862869df07..a6ae7a412444ad0e5ee14835a4a4dde8ac060120 100644
+--- a/remote/webdriver-bidi/UserPromptHandlerManager.sys.mjs
++++ b/remote/webdriver-bidi/UserPromptHandlerManager.sys.mjs
+@@ -16,9 +16,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
+ export class UserPromptHandlerManager {
+   #handler;
+   #promptListener;
++  #session;
+ 
+-  constructor(handler) {
++  constructor(handler, session) {
+     this.#handler = handler;
++    this.#session = session;
+ 
+     this.#promptListener = new lazy.PromptListener();
+     this.#promptListener.on("opened", this.#onPromptOpened);
+@@ -32,6 +34,7 @@ export class UserPromptHandlerManager {
+     this.#promptListener.destroy();
+ 
+     this.#handler = null;
++    this.#session = null;
+   }
+ 
+   #onPromptOpened = async (eventName, data) => {
+@@ -42,7 +45,15 @@ export class UserPromptHandlerManager {
+     const handlerConfig = this.#handler.getPromptHandler(type);
+     const { handler } = handlerConfig;
+ 
+-    if (promptType in lazy.UserPromptType && handler !== "ignore") {
++    if (
++      promptType in lazy.UserPromptType &&
++      handler !== "ignore" &&
++      // Koi: a dialog in a tab the session may not reach is left alone.
++      lazy.TabManager.isBrowsingContextForSession(
++        browsingContext,
++        this.#session
++      )
++    ) {
+       const tab = lazy.TabManager.getTabForBrowsingContext(browsingContext);
+       const window = lazy.TabManager.getWindowForTab(tab);
+ 

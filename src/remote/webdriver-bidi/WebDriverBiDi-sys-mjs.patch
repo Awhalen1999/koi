@@ -1,0 +1,209 @@
+diff --git a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
+index 60e0e648ba168639e2468107d99092712aa6cb5c..f58536cfc384d75240172557e2c18fd8376d6d6e 100644
+--- a/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
++++ b/remote/webdriver-bidi/WebDriverBiDi.sys.mjs
+@@ -12,6 +12,8 @@ ChromeUtils.defineESModuleGetters(lazy, {
+   ConnectionPromptResult:
+     "chrome://remote/content/shared/webdriver/ConnectionPrompt.sys.mjs",
+   error: "chrome://remote/content/shared/webdriver/Errors.sys.mjs",
++  hasActiveWebDriverSession:
++    "chrome://remote/content/shared/webdriver/Session.sys.mjs",
+   Log: "chrome://remote/content/shared/Log.sys.mjs",
+   RecommendedPreferences:
+     "chrome://remote/content/shared/RecommendedPreferences.sys.mjs",
+@@ -42,10 +44,8 @@ export class WebDriverBiDi {
+   #agent;
+   #bidiServerPath;
+   #running;
+-  #session;
+-  #sessionCreationPending;
++  #sessions;
+   #sessionlessConnections;
+-  #userPromptHandlerManager;
+ 
+   /**
+    * Creates a new instance of the WebDriverBiDi class.
+@@ -58,10 +58,8 @@ export class WebDriverBiDi {
+     this.#running = false;
+ 
+     this.#bidiServerPath;
+-    this.#session = null;
+-    // Set when creating sessions for dynamic non-automation servers, while we
+-    // wait for the user to accept or deny the connection.
+-    this.#sessionCreationPending = false;
++    // Koi: the sessions, several, to their prompt handler managers or null.
++    this.#sessions = new Map();
+     this.#sessionlessConnections = new Set();
+   }
+ 
+@@ -69,8 +67,9 @@ export class WebDriverBiDi {
+     return `ws://${this.#agent.host}:${this.#agent.port}`;
+   }
+ 
+-  get session() {
+-    return this.#session;
++  // Koi: the open sessions.
++  get sessions() {
++    return [...this.#sessions.keys()];
+   }
+ 
+   #newSessionAlgorithm(session, flags) {
+@@ -120,56 +119,44 @@ export class WebDriverBiDi {
+    * @param {WebDriverBiDiConnection=} sessionlessConnection
+    *     Optional connection that is not yet associated with a WebDriver
+    *     session, and has to be associated with the new WebDriver session.
++   * @param {object=} origin
++   *     (Koi) Who asks, for the connection prompt: {clientPort} for a
++   *     Marionette client.
+    *
+-   * @returns {Record<string, Capabilities>}
+-   *     Object containing the current session ID, and all its capabilities.
++   * @returns {WebDriverSession}
++   *     (Koi) The new session.
+    *
+    * @throws {SessionNotCreatedError}
+    *     If, for whatever reason, a session could not be created.
+    */
+-  async createSession(capabilities, flags, sessionlessConnection) {
+-    if (this.#session) {
+-      throw new lazy.error.SessionNotCreatedError(
+-        "Maximum number of active sessions"
+-      );
+-    }
+-
+-    if (this.#sessionCreationPending) {
+-      throw new lazy.error.SessionNotCreatedError(
+-        "Maximum number of active sessions (session creation in progress)"
+-      );
+-    }
+-
++  async createSession(capabilities, flags, sessionlessConnection, origin = {}) {
+     if (!this.#agent.isBrowserAutomationRunning) {
+-      this.#sessionCreationPending = true;
+-      try {
+-        const promptResult = await lazy.ConnectionPrompt.show();
+-        if (promptResult === lazy.ConnectionPromptResult.DENY) {
+-          throw new lazy.error.SessionNotCreatedError(
+-            "The connection was denied by the user"
+-          );
+-        }
+-      } finally {
+-        this.#sessionCreationPending = false;
++      const promptResult = await lazy.ConnectionPrompt.show(origin);
++      if (promptResult === lazy.ConnectionPromptResult.DENY) {
++        throw new lazy.error.SessionNotCreatedError(
++          "The connection was denied by the user"
++        );
+       }
+     }
+ 
+-    this.#session = new lazy.WebDriverSession(capabilities, flags, {
++    const session = new lazy.WebDriverSession(capabilities, flags, {
+       connection: sessionlessConnection,
+       useDedicatedContainer: this.#agent.isDynamicStartRunning,
+     });
++    this.#sessions.set(session, null);
+ 
+     // Run new session steps for WebDriver BiDi.
+-    this.#newSessionAlgorithm(this.#session, flags);
++    this.#newSessionAlgorithm(session, flags);
+ 
+     if (sessionlessConnection) {
+       // Connection is now registered with a WebDriver session
+       this.#sessionlessConnections.delete(sessionlessConnection);
+     }
+ 
+-    if (this.#session.bidi) {
+-      this.#userPromptHandlerManager = new lazy.UserPromptHandlerManager(
+-        this.#session.userPromptHandler
++    if (session.bidi) {
++      this.#sessions.set(
++        session,
++        new lazy.UserPromptHandlerManager(session.userPromptHandler, session)
+       );
+ 
+       // Creating a WebDriver BiDi session too early can cause issues with
+@@ -181,36 +168,37 @@ export class WebDriverBiDi {
+       await this.#agent.browserStartupFinished;
+     }
+ 
+-    return {
+-      sessionId: this.#session.id,
+-      capabilities: this.#session.capabilities,
+-    };
++    return session;
+   }
+ 
+   /**
+-   * Delete the current WebDriver session.
++   * Delete a WebDriver session.
++   *
++   * @param {WebDriverSession} session
++   *     (Koi) The session to delete; one already deleted is ignored.
+    */
+-  deleteSession() {
+-    if (!this.#session) {
++  deleteSession(session) {
++    if (!this.#sessions.has(session)) {
+       return;
+     }
+ 
+     // When the Remote Agent is listening, and a BiDi WebSocket is active,
+     // unregister the path handler for the session.
+-    if (this.#agent.running && this.#session.capabilities.get("webSocketUrl")) {
+-      this.#agent.server.registerPathHandler(this.#session.path, null);
+-      lazy.logger.debug(`Unregistered session handler: ${this.#session.path}`);
++    if (this.#agent.running && session.capabilities.get("webSocketUrl")) {
++      this.#agent.server.registerPathHandler(session.path, null);
++      lazy.logger.debug(`Unregistered session handler: ${session.path}`);
+     }
+ 
+-    // For multiple session check first if the last session was closed.
+-    lazy.cleanupCacheBypassState();
++    this.#sessions.get(session)?.destroy();
++    // Koi: out of sessions before destroy() announces its end.
++    this.#sessions.delete(session);
+ 
+-    if (this.#userPromptHandlerManager) {
+-      this.#userPromptHandlerManager.destroy();
+-    }
++    session.destroy();
+ 
+-    this.#session.destroy();
+-    this.#session = null;
++    // Koi: only after the last session.
++    if (!lazy.hasActiveWebDriverSession()) {
++      lazy.cleanupCacheBypassState();
++    }
+   }
+ 
+   /**
+@@ -223,14 +211,7 @@ export class WebDriverBiDi {
+    *     The readiness state.
+    */
+   getSessionReadinessStatus() {
+-    if (this.#session) {
+-      // We currently only support one session, see Bug 1720707.
+-      return {
+-        ready: false,
+-        message: "Session already started",
+-      };
+-    }
+-
++    // Koi: another session can always start, several at once.
+     return {
+       ready: true,
+       message: "",
+@@ -303,8 +284,10 @@ export class WebDriverBiDi {
+     }
+ 
+     try {
+-      // Close open session
+-      this.deleteSession();
++      // Close open sessions
++      for (const session of this.sessions) {
++        this.deleteSession(session);
++      }
+       this.#agent.server.registerPathHandler("/session", null);
+ 
+       // Close all open session-less connections
