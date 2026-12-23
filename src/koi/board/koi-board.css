@@ -2,12 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* The board (koi-board.js): every tab as a card, in a grid over the scrim,
- * floated over the page card. [open] shows it. The scrim only dims (page
- * pixels cannot be blurred, koi-theme.css); cards are the solid. */
+/* The board (koi-board.js): every tab as a card on the window's own glass.
+ * [koi-board-open] on the root shows it and hides the rest of the window. */
+
+/* Hidden by opacity, so the pages stay alive for their thumbnails and come
+ * back at once, under the leaving board. The tab row itself stays, with the
+ * traffic lights, the board button and its drag area. */
+:root[koi-board-open] {
+  & #browser,
+  & #navigator-toolbox > :not(#TabsToolbar),
+  & #TabsToolbar > :not(.toolbar-items, .titlebar-buttonbox-container),
+  & #TabsToolbar-customization-target ~ *,
+  & #TabsToolbar-customization-target > :not(#koi-board-button) {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--koi-arrive);
+  }
+}
 
 #koi-board {
-  display: flex;
   visibility: hidden;
   opacity: 0;
   /* Leaves as a quick fade, visibility holding it shown until the fade ends
@@ -18,91 +31,95 @@
   transition:
     opacity var(--koi-leave),
     visibility var(--koi-leave);
-  /* The page card's own geometry, floated over it. */
-  position: absolute;
-  inset: 0 var(--koi-gutter) var(--koi-gutter);
-  border-radius: var(--koi-radius-card);
-  overflow: clip;
-  background: var(--koi-scrim-board);
-  /* So light-dark() tokens and the scrollbar match the scrim and tint. */
+  position: fixed;
+  inset: 0;
+  /* The tab row takes its own clicks; the search and the grid opt back in. */
+  pointer-events: none;
+  color: var(--koi-fg);
   color-scheme: dark;
+
+  :root[koi-board-open] & {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--koi-arrive);
+  }
 }
 
-/* Arrives as a crossfade, the cards settling in from 98%; leaves the same
- * way, shorter. */
-#koi-board[open] {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity var(--koi-arrive);
+/* A PILL centred in the tab row, its glyph and text on the address field's
+ * columns. In a narrow window it stops short of the board button. */
+.koi-board-search {
+  appearance: none;
+  pointer-events: auto;
+  -moz-window-dragging: no-drag;
+  position: absolute;
+  top: calc((var(--koi-tabs-height) - var(--koi-pill-height)) / 2);
+  inset-inline: 0;
+  box-sizing: border-box;
+  width: min(360px, 100% - 2 * 128px);
+  height: var(--koi-pill-height);
+  margin: 0 auto;
+  padding: 0 var(--koi-inset) 0 var(--koi-space-32);
+  border: none;
+  border-radius: var(--koi-radius-pill);
+  outline: none;
+  background: var(--koi-glass-well) url("chrome://browser/content/koi-icons/magnifyingglass.svg") var(--koi-inset) center / var(--koi-icon-14) no-repeat;
+  -moz-context-properties: fill;
+  fill: var(--koi-fg-2);
+  color: inherit;
+  caret-color: var(--koi-accent);
+  font: inherit;
+  font-size: var(--koi-text-13);
+
+  &::placeholder {
+    color: var(--koi-fg-2);
+    opacity: 1;
+  }
 }
 
+/* Under the tab row. Arrives as a crossfade, the cards settling in from 98%;
+ * leaves the same way, shorter. Few cards grow, up to a ceiling, and
+ * a scrolled one fades out under the row. */
 .koi-board-grid {
-  width: 100%;
+  pointer-events: auto;
+  position: absolute;
+  inset: var(--koi-tabs-height) 0 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: var(--koi-space-16);
-  align-content: start;
-  padding: var(--koi-space-24);
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: var(--koi-space-16) var(--koi-space-24);
+  align-content: safe center;
+  justify-items: center;
+  padding: var(--koi-space-24) var(--koi-space-32);
   overflow-y: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(transparent, black var(--koi-space-16));
   transform: scale(0.98);
   transition: transform var(--koi-leave);
+
+  :root[koi-board-open] & {
+    transform: none;
+    transition: transform var(--koi-arrive);
+  }
 }
 
-#koi-board[open] .koi-board-grid {
-  transform: none;
-  transition: transform var(--koi-arrive);
-}
-
-/* A card: a solid header over the thumbnail. Each state has its own
- * mark, so the current card and the keyboard's card are never confused:
- *   hovered — the hairline becomes a quiet 1px ring
- *   current — a RAISED header and the selected tab's heavier title
- *   focused — the accent ring, only here. Opened by key, focus starts on the
- *             current card; opened by mouse, :focus-visible hides the ring
- *             until a key is pressed. */
+/* A card: the page's picture with the tab's name under it. The ring is on the
+ * picture: a quiet 1px when hovered or current, the accent when picked, which
+ * only one card ever is. */
 .koi-card {
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--koi-radius-page);
-  overflow: clip;
-  background: var(--koi-solid);
-  box-shadow:
-    var(--koi-shadow-high),
-    0 0 0 0.5px var(--koi-hair);
-
-  &:hover {
-    box-shadow:
-      var(--koi-shadow-high),
-      0 0 0 1px var(--koi-fg-3);
-  }
-
-  &.koi-card-current {
-    & > .koi-card-header {
-      background: var(--koi-glass-raised);
-    }
-
-    & .koi-card-label {
-      font-weight: 500;
-    }
-  }
-
-  &:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-outline-inset);
-  }
+  position: relative;
+  width: min(100%, 480px);
 }
 
 .koi-card-header {
-  /* A ROW with a tab's inset and icon gap, and its buttons 6px inside the
-   * trailing edge, as above and below them. */
   height: var(--koi-row);
-  flex: none;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--koi-space-8);
-  padding-inline: var(--koi-inset) var(--koi-space-6);
-  color: var(--koi-fg);
   font-size: var(--koi-text-13);
+
+  .koi-card-current & {
+    font-weight: 500;
+  }
 }
 
 /* The globe is drawn in the chrome's ink; a site's favicon has its own
@@ -117,17 +134,14 @@
 }
 
 .koi-card-label {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* The × and the audio button are the selected tab's (koi-chrome.css): a
- * PILL-SMALL with a 14px × and a 12px speaker, the solid's HOVER under the
- * pointer and the WELL pressed, the accent ring for keyboard focus. Glyphs
- * are backgrounds because these are HTML buttons, without XUL's image
- * attribute. */
+ * PILL-SMALL with a 14px × and a 12px speaker. Glyphs are backgrounds because
+ * these are HTML buttons, without XUL's image attribute. */
 .koi-card-close,
 .koi-card-audio {
   appearance: none;
@@ -144,28 +158,35 @@
     fill: var(--koi-fg);
     background-color: var(--koi-fill-hover);
   }
-
-  &:hover:active {
-    background-color: var(--koi-glass-well);
-  }
-
-  &:focus-visible {
-    outline: var(--focus-outline);
-    outline-offset: var(--focus-outline-inset);
-  }
 }
 
+/* On the picture's corner, under the pointer, on the solid so it reads over
+ * any page, pressed too: a film would let the page through. */
 .koi-card-close {
+  display: none;
+  position: absolute;
+  top: var(--koi-space-6);
+  inset-inline-end: var(--koi-space-6);
+  background-color: var(--koi-solid);
   background-image: url("chrome://browser/content/koi-icons/xmark.svg");
+
+  &:hover {
+    background-color: var(--koi-solid-lift);
+  }
+
+  .koi-card:hover & {
+    display: block;
+  }
 }
 
 .koi-card-audio {
   display: none;
-  /* 4px to the ×, trimmed from the header's 8px gap; a hidden badge leaves
-   * no gap. */
-  margin-inline-end: calc(var(--koi-space-4) - var(--koi-space-8));
   background-size: var(--koi-icon-12);
   background-image: url("chrome://browser/content/koi-icons/speaker-wave-2-fill.svg");
+
+  &:hover:active {
+    background-color: var(--koi-glass-well);
+  }
 
   &:is(.playing, .muted) {
     display: block;
@@ -180,7 +201,21 @@
  * tiles: a grid of colour blocks is too loud). */
 .koi-card-thumb {
   aspect-ratio: 16 / 10;
+  border-radius: var(--koi-radius-page);
+  overflow: clip;
   background: var(--koi-glass-well);
+  outline-offset: 2px;
+  /* No shadow: it does not show on the glass, and one per card slowed the
+   * open. */
+  box-shadow: 0 0 0 0.5px var(--koi-hair);
+
+  .koi-card:is(:hover, .koi-card-current) & {
+    outline: 1px solid var(--koi-fg-3);
+  }
+
+  .koi-card.koi-card-picked & {
+    outline: 2px solid var(--koi-accent);
+  }
 
   & canvas {
     display: block;

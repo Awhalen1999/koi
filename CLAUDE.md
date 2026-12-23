@@ -929,8 +929,12 @@ named.
   A second instance cannot listen while the real Koi has Allow agents on:
   9222 is taken, and it shows "Port 9222 in use".
 - **The board is a plain grid** (⇧⌘E, koi-board.js): every tab as a card,
-  folders flattened. Decks for folders and a hold-a-tab peek were weighed
-  and declined (2026-10-31); an untriggered peek mode was taken out.
+  folders flattened, on the window's own glass with the page and both rows
+  hidden, and a search over them (2026-12-23). The search keeps the keyboard;
+  the accent ring is the card Return opens, starting on the current tab. A
+  glass tile for the current tab, folders as sections and keeping the tab row
+  were weighed and declined. Decks for folders and a hold-a-tab peek were
+  weighed and declined (2026-10-31); an untriggered peek mode was taken out.
 - **Shortcuts: bind as little as possible**, as a XUL `<key>` in a keyset of
   Koi's own (the WebExtension pattern), never a window key listener.
   Auditing a chord means three places: `browser-sets.inc.xhtml`,
@@ -964,8 +968,8 @@ named.
   70px and a pass of 2026-10-31 grew them from their anchor: opened many
   times an hour, any motion there is a wait. The address dropdown is instant
   too; a status leaving (the agent's ring and tag) takes the slower
-  --koi-fade-out. The board shows through [open] and visibility, not display
-  (Gecko never starts a transition to display none, allow-discrete or not),
+  --koi-fade-out. The board shows through [koi-board-open] and visibility,
+  not display (Gecko never starts a transition to display none, allow-discrete or not),
   and keeps its cards through the leave so the fade has something
   to fade. Reduced motion zeroes every timing. Weighed and held back as the
   easiest thing to overdo: the board opening from the page (the current
@@ -981,7 +985,7 @@ named.
   popovers (`widget.macos.native-popovers`) are off, as upstream: macOS
   owned their shape and motion. Everything else over the page is the solid too:
   the address dropdown's results and "…" menu, the findbar, the status
-  label, tooltips (2026-11-18, where macOS drew a square box), the board's cards and the bookmark menus. UI text never joins
+  label, tooltips (2026-11-18, where macOS drew a square box) and the bookmark menus. UI text never joins
   fragments with "·"; it says a phrase ("Working in 1 tab for 4 min").
 - **The chrome is Koi's; what Firefox draws in the page is Nova's, in the
   system accent** (2026-12-19). Both rows, the address field and its
@@ -1112,8 +1116,8 @@ named.
   TINT-STRONG (30%) as a colour's film; GLASS (one recipe in the window's
   tint: the shell's film and BAR, then well, hover, raised: white films on
   it); one SOLID for everything on or over the page,
-  with its own steps (rule, lift, hover, then the glass well); one scrim and
-  two shadows. No size, colour or shadow is written anywhere else, except
+  with its own steps (rule, lift, hover, then the glass well); two
+  shadows. No size, colour or shadow is written anywhere else, except
   where the use site says why (about:rights' light ink, a page's reading
   measure). A new surface picks a family; a new
   value goes into koi-theme.css first. Verified 2026-10-29 by capturing every

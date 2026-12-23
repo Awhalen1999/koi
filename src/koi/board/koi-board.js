@@ -6,14 +6,16 @@
  * paths). */
 /* global gBrowser, PageThumbs, ShortcutUtils */
 
-/* The board (⇧⌘E): every tab as a card, in a modal over the page card.
+/* The board (⇧⌘E): every tab as a card, over the whole window, with a search.
+ * [koi-board-open] on the root shows it and hides the page and the rows
+ * (koi-board.css). The search keeps the keyboard throughout: typing filters
+ * the cards, and the arrows move the pick, the card Return opens.
  *
  * Cards are built on open, kept in step with the strip while it shows, and
  * torn down on close; the tab listeners exist only while it shows.
  * Thumbnails come from Firefox's tab preview capture
  * (PageThumbs.captureTabPreviewThumbnail); a pending, blank or refused tab
- * keeps the glass fallback. Chrome inside #tabbrowser-tabbox, like the empty
- * state: no DOM moves, no patches. */
+ * keeps the glass fallback. */
 
 (() => {
   addEventListener(
@@ -23,8 +25,6 @@
       if (!window.toolbar.visible) {
         return;
       }
-
-      const tabbox = document.getElementById("tabbrowser-tabbox");
 
       const XHTML = "http://www.w3.org/1999/xhtml";
       const el = (tag, className) => {
@@ -50,21 +50,22 @@
 
       const surface = el("div");
       surface.id = "koi-board";
-      // A modal: focus stays inside while it shows (the key and focus
-      // handlers below).
       surface.setAttribute("role", "dialog");
       surface.setAttribute("aria-modal", "true");
       surface.setAttribute("aria-label", "Board");
+      const search = el("input", "koi-board-search");
+      search.placeholder = "Search tabs";
       const grid = el("div", "koi-board-grid");
-      surface.append(grid);
-      tabbox.append(surface);
+      surface.append(search, grid);
+      document.body.append(surface);
 
       let open = false;
+      let closingCard = false;
 
       // Thumbnails --------------------------------------------------------
       // 16:10, the card's thumb (koi-board.css).
-      const THUMB_W = 320;
-      const THUMB_H = 200;
+      const THUMB_W = 400;
+      const THUMB_H = 250;
 
       // Each capture is a paint request to a content process, so they run a
       // few at a time. Closing empties the queue, a tab closed while queued
@@ -114,9 +115,7 @@
       const cardFor = tab => {
         const card = el("div", "koi-card");
         card.setAttribute("role", "button");
-        card.tabIndex = 0;
         card.koiTab = tab;
-        card.classList.toggle("koi-card-current", tab.selected);
 
         const header = el("div", "koi-card-header");
         const icon = el("img", "koi-card-icon");
@@ -129,11 +128,12 @@
         // the strip's speaker does.
         const audio = el("button", "koi-card-audio");
         audio.addEventListener("click", () => tab.toggleMuteAudio());
-        header.append(icon, label, audio, close);
+        header.append(icon, label, audio);
 
-        // Redrawn when the tab's title, favicon or audio state changes
+        // Redrawn when the tab's selection, title, favicon or audio changes
         // (onTabAttrModified).
         const redraw = () => {
+          card.classList.toggle("koi-card-current", tab.selected);
           const image = favicon(tab);
           if (icon.src !== image) {
             icon.src = image; // Re-setting a data: src would re-decode it.
@@ -148,7 +148,7 @@
         card.koiRedraw = redraw;
 
         const thumb = el("div", "koi-card-thumb");
-        card.append(header, thumb);
+        card.append(thumb, header, close);
         requestThumbnail(tab, thumb);
 
         card.addEventListener("click", event => {
@@ -156,7 +156,9 @@
             return; // The badge's own listener toggles mute.
           }
           if (event.target === close) {
+            closingCard = true;
             gBrowser.removeTab(tab, { animate: false });
+            closingCard = false;
             return; // TabClose reconciles the grid.
           }
           gBrowser.selectedTab = tab;
@@ -169,6 +171,34 @@
 
       const cardOf = tab =>
         [...grid.children].find(card => card.koiTab === tab);
+
+      const shownCards = () => [...grid.children].filter(card => !card.hidden);
+
+      let picked = null;
+      const pick = card => {
+        picked?.classList.remove("koi-card-picked");
+        picked = card;
+        picked?.classList.add("koi-card-picked");
+        picked?.scrollIntoView({ block: "nearest" });
+        search.ariaActiveDescendantElement = picked;
+      };
+
+      // A tab matches by its title or its site.
+      const filter = () => {
+        const query = search.value.trim().toLowerCase();
+        for (const card of grid.children) {
+          const { label, linkedBrowser } = card.koiTab;
+          const { host } = new URL(linkedBrowser.currentURI.displaySpec);
+          card.hidden = !`${label} ${host}`.toLowerCase().includes(query);
+        }
+      };
+
+      search.addEventListener("input", () => {
+        filter();
+        pick(
+          search.value.trim() ? shownCards()[0] : cardOf(gBrowser.selectedTab)
+        );
+      });
 
       // Every tab, folders flattened: Firefox's visibleTabs leaves out the
       // tabs of a closed folder.
@@ -187,39 +217,28 @@
           closeSurface();
           return;
         }
-        if (
-          next.length === grid.childElementCount &&
-          next.every((card, i) => card === grid.children[i])
-        ) {
-          return;
-        }
-        // Re-inserting nodes drops focus: restore it, or move it to a
-        // neighbour if the focused card went.
-        const active = document.activeElement;
-        const focusedCard = active?.closest(".koi-card");
-        let neighbour = null;
-        if (focusedCard && !next.includes(focusedCard)) {
-          const index = [...grid.children].indexOf(focusedCard);
-          neighbour = grid.children[index + 1] ?? grid.children[index - 1];
-        }
+        const index = shownCards().indexOf(picked);
         grid.replaceChildren(...next);
-        if (neighbour?.isConnected) {
-          neighbour.focus();
-        } else if (surface.contains(active)) {
-          active.focus();
+        filter();
+        if (!picked?.isConnected) {
+          pick(shownCards().at(index) ?? shownCards().at(-1));
         }
       };
 
-      // Selection changes close the surface, so only these need redrawing.
-      const REDRAWN = ["label", "image", "soundplaying", "muted"];
+      const REDRAWN = ["selected", "label", "image", "soundplaying", "muted"];
       const onTabAttrModified = event => {
         if (event.detail.changed.some(attr => REDRAWN.includes(attr))) {
           cardOf(event.target)?.koiRedraw();
         }
       };
 
-      // Any tab switch (a card, ⌘1, another caller) dismisses the surface.
-      const onTabSelect = () => closeSurface();
+      // Any tab switch (a card, ⌘1, another caller) dismisses the surface,
+      // except the one closing the current card makes.
+      const onTabSelect = () => {
+        if (!closingCard) {
+          closeSurface();
+        }
+      };
 
       // Bound only while the surface shows.
       const tabListeners = [
@@ -232,6 +251,12 @@
         ["TabAttrModified", onTabAttrModified],
       ];
 
+      const setOpen = value => {
+        open = value;
+        document.documentElement.toggleAttribute("koi-board-open", open);
+        boardButton.toggleAttribute("open", open);
+      };
+
       const toggleSurface = () => {
         if (open) {
           closeSurface();
@@ -241,11 +266,10 @@
         for (const [type, listener] of tabListeners) {
           gBrowser.tabContainer.addEventListener(type, listener);
         }
-        open = true;
-        surface.toggleAttribute("open", true);
-        (
-          grid.querySelector(".koi-card-current") ?? grid.firstElementChild
-        )?.focus();
+        setOpen(true);
+        search.value = "";
+        search.focus();
+        pick(cardOf(gBrowser.selectedTab));
       };
 
       // Focus returns to the page on close, unless the user moved it
@@ -254,9 +278,8 @@
         if (!open) {
           return;
         }
-        open = false;
         // The cards stay until the leave has faded them (below).
-        surface.removeAttribute("open");
+        setOpen(false);
         captureQueue.length = 0;
         for (const [type, listener] of tabListeners) {
           gBrowser.tabContainer.removeEventListener(type, listener);
@@ -281,74 +304,67 @@
         }
       });
 
-      // A click on the scrim (not on a card) dismisses.
-      surface.addEventListener("click", event => {
-        if (event.target === surface || event.target === grid) {
+      // A click between the cards dismisses.
+      grid.addEventListener("click", event => {
+        if (event.target === grid) {
           closeSurface();
         }
       });
 
-      // Focus moving somewhere real (the address field, the findbar)
-      // dismisses and stays there. XUL chrome is -moz-user-focus: ignore, so
-      // clicking a toolbar button never blurs a card, and a window blur has
-      // no relatedTarget.
-      surface.addEventListener("focusout", event => {
-        if (
-          open &&
-          event.relatedTarget &&
-          !surface.contains(event.relatedTarget)
-        ) {
+      // The mouse never takes the keyboard from the search.
+      grid.addEventListener("mousedown", event => event.preventDefault());
+
+      // Focus moving somewhere real (the address field, the find bar)
+      // dismisses and stays there. A tab switch landing late only blurs the
+      // search (_adjustFocusBeforeTabSwitch, Tabbrowser.sys.mjs), so it takes
+      // focus back. A window losing focus is neither.
+      search.addEventListener("focusout", event => {
+        if (!open) {
+          return;
+        }
+        if (event.relatedTarget) {
+          closeSurface({ restoreFocus: false });
+        } else if (document.activeElement === document.body) {
+          search.focus();
+        }
+      });
+
+      // The page on screen is asking something (SubDialog.sys.mjs), behind the
+      // board: make way.
+      addEventListener("dialogopen", () => {
+        if (gBrowser.selectedBrowser.hasAttribute("tabDialogShowing")) {
           closeSurface({ restoreFocus: false });
         }
       });
 
-      // Cards are role=button divs, so Enter and Space activate them by hand.
-      // Arrows move between cards (up and down by rendered row), Tab cycles
-      // within the surface, Escape closes. Handled here, not on the window,
-      // because focus is always inside while it is open.
-      surface.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          closeSurface();
+      // Up and down move by rendered row; Tab moves as the arrows do. With a
+      // modifier they are Firefox's (⌃Tab, ⌥⌘→) or the text's (⌘←).
+      search.addEventListener("keydown", event => {
+        if (event.ctrlKey || event.altKey || event.metaKey) {
           return;
         }
-        if (event.key === "Tab") {
-          // Wrap at either end; Firefox handles the steps between.
-          const stops = [
-            ...surface.querySelectorAll(".koi-card, .koi-card button"),
-          ].filter(node => node.offsetParent);
-          const active = document.activeElement;
-          if (event.shiftKey && active === stops[0]) {
-            event.preventDefault();
-            stops.at(-1).focus();
-          } else if (!event.shiftKey && active === stops.at(-1)) {
-            event.preventDefault();
-            stops[0].focus();
-          }
-          return;
-        }
-        const cards = [...grid.children];
-        const index = cards.indexOf(document.activeElement);
-        if (index < 0) {
-          return;
-        }
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          cards[index].click();
-          return;
-        }
-        const columns =
-          cards.filter(c => c.offsetTop === cards[0].offsetTop).length || 1;
+        const cards = shownCards();
+        const columns = cards.filter(
+          card => card.offsetTop === cards[0].offsetTop
+        ).length;
         const step = {
           ArrowRight: 1,
           ArrowLeft: -1,
           ArrowDown: columns,
           ArrowUp: -columns,
+          Tab: event.shiftKey ? -1 : 1,
         }[event.key];
         if (step) {
-          event.preventDefault();
-          cards[Math.min(cards.length - 1, Math.max(0, index + step))].focus();
+          const index = cards.indexOf(picked) + step;
+          pick(cards[Math.max(0, Math.min(cards.length - 1, index))]);
+        } else if (event.key === "Enter") {
+          picked?.click();
+        } else if (event.key === "Escape") {
+          closeSurface();
+        } else {
+          return;
         }
+        event.preventDefault();
       });
 
       // A XUL <key> in Koi's own keyset, as WebExtensions add theirs

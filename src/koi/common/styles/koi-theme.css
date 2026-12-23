@@ -38,7 +38,7 @@
    * chrome's rows and bars, the address field and a chip. TILE-SMALL is a
    * tab, a pin, a panel's button and text field, and an icon's tile in a
    * row. ROW is a panel row (48 with a second line), an address result and
-   * a board card's header. TILE carries an icon on a fill in a panel's
+   * a board card's name. TILE carries an icon on a fill in a panel's
    * head; TILE-LARGE is Koi's icon in the agents panel. */
   --koi-box: 20px;
   --koi-pill-small: 24px;
@@ -122,7 +122,7 @@
 
   /* Colour ----------------------------------------------------------------
    * The chrome's only colour of its own is the accent, meaning "this one,
-   * now" (focus rings, a switch that is on, the board's focused card). It
+   * now" (focus rings, a switch that is on, the board's picked card). It
    * is the macOS accent, live from System Settings, so Koi imposes nothing;
    * Graphite makes it grey, accepted. Everything else below names a state. */
   --koi-accent: AccentColor;
@@ -193,7 +193,7 @@
    * solid's LIFT, below):
    *   WELL   — any glyph's hover (focus is the caret's job)
    *   HOVER  — a hovered pill, a pressed glyph
-   *   RAISED — the active surface (a selected row, the board's current card) */
+   *   RAISED — the active surface (a selected row) */
   --koi-window-tint: var(--koi-solid);
   --koi-window-tint-private: oklch(from var(--koi-private) 0.2 0.06 h);
   --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 65%, transparent);
@@ -206,8 +206,7 @@
    * The one opaque surface: the ground behind a page that paints no
    * background, the address field, and everything Firefox or Koi floats
    * over the page (panels, the address dropdown, findbar, status label,
-   * bookmark menus, board cards). Opaque because nothing behind it can be
-   * blurred and page text ghosts through anything less: a panel takes it at
+   * bookmark menus). Opaque because nothing behind it can be blurred and page text ghosts through anything less: a panel takes it at
    * 98%, which only softens it over a bright page (95% lets the text read
    * through). A neutral near-black, edged by --koi-hair so a surface over a
    * dark page still reads. Light pages get --koi-solid-light.
@@ -233,10 +232,7 @@
   --koi-panel-width: 304px;
   --koi-panel-width-wide: 352px;
 
-  /* The scrim under the board, a full takeover. Dim only (see Glass). */
-  --koi-scrim-board: rgba(8, 10, 14, 0.52);
-
-  /* Shadows: HIGH for anything lifted or large (the page card, board cards);
+  /* Shadows: HIGH for anything lifted or large (the page card);
    * LIFT, above, is a hovered row's. A ring is composed at the use site:
    *   box-shadow: var(--koi-shadow-high), 0 0 0 0.5px var(--koi-hair);
    * The window's own shadow is the window server's; no CSS reaches it. */

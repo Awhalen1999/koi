@@ -50,13 +50,6 @@ body {
   border-block-start: none;
 }
 
-/* The containing block for the empty-state card and the board, which are
- * positioned over the page card. Firefox's `translate: 0` here (sidebar.css,
- * a workaround for bug 1930674) happens to form one too; don't rely on it. */
-#tabbrowser-tabbox {
-  position: relative;
-}
-
 /* The card --------------------------------------------------------------------
  * The toolbar, any notification bars and the page under them are one card,
  * rounded and inset by the gutter so the wallpaper frames it; the selected
