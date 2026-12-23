@@ -4,7 +4,7 @@
 
 /* Browser-window globals (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global MozXULElement, PanelMultiView, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, TabContextMenu, BrowsingContext */
+/* global MozXULElement, PanelMultiView, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, TabContextMenu, BrowsingContext, Tabbrowser */
 
 /* Agent Connect, each window's half (KoiAgents.sys.mjs is the app's):
  *   - ☰ ▸ Agent Connect, a switch after Developer Mode, off until asked
@@ -278,7 +278,7 @@
 
     const strip = gBrowser.tabContainer;
     const isAgentChip = node =>
-      gBrowser.isTabGroupLabel(node) && node.group.hasAttribute("koi-agent");
+      Tabbrowser.isTabGroupLabel(node) && node.group.hasAttribute("koi-agent");
 
     // The chip: Koi's menu instead of Firefox's editor. Capture, ahead of
     // Firefox's listener on the label.
