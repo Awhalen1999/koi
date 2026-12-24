@@ -19,6 +19,10 @@ Download the latest release from [koi.surf](https://koi.surf) or [here](https://
 
 <img src=".github/assets/screenshot.png" alt="Koi with two tabs in split view and a folder">
 
+## Feedback
+
+Found a bug or have an idea? [Open an issue](https://github.com/Awhalen1999/koi/issues/new/choose). For a security problem, [report it privately](https://github.com/Awhalen1999/koi/security/advisories/new).
+
 ## License
 
 Koi is available under the [Mozilla Public License 2.0](LICENSE). It's built on Firefox, Mozilla's work, with [surfer](https://github.com/zen-browser/surfer).
