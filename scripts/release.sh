@@ -4,7 +4,7 @@
 # dist/koi.mar for installed copies to update from, signed with Koi's update
 # key, and dist/update.xml, the file update.koi.surf serves for it
 # (koi-updates). Needs the Developer ID certificate in the login keychain, the
-# notarytool profile `koi` (xcrun notarytool store-credentials), xz, and in
+# notarytool profile `notarization` (xcrun notarytool store-credentials), xz, and in
 # ~/.koi-keys the update key and safebrowsing.dat, without which the build
 # silently ships with phishing and malware protection off.
 #
@@ -48,7 +48,7 @@ trap 'rm -rf "$TMP"' EXIT
 # The app gets its own ticket, so it opens offline once it has left the DMG
 # (Apple's syspolicy_check calls a missing one fatal).
 ditto -c -k --keepParent "$TMP/dmg/Koi.app" "$TMP/koi.zip"
-xcrun notarytool submit "$TMP/koi.zip" --keychain-profile koi --wait
+xcrun notarytool submit "$TMP/koi.zip" --keychain-profile notarization --wait
 xcrun stapler staple "$TMP/dmg/Koi.app"
 
 # `codesign --strict` fails on the app inside: hdiutil's HFS image gives every
@@ -60,7 +60,7 @@ mkdir -p "$(dirname "$DMG")"
   --dsstore browser/branding/release/dsstore \
   "$TMP/dmg" "$DMG"
 codesign -s "$IDENTITY" "$DMG"
-xcrun notarytool submit "$DMG" --keychain-profile koi --wait
+xcrun notarytool submit "$DMG" --keychain-profile notarization --wait
 xcrun stapler staple "$DMG"
 spctl -a -t open --context context:primary-signature -v "$DMG"
 
