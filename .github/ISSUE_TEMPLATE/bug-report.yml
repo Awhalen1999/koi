@@ -1,0 +1,30 @@
+name: Bug Report
+description: Something in Koi isn't working
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Drag a screenshot in here if it helps.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open…
+        2. Click…
+  - type: input
+    attributes:
+      label: Koi version
+      description: In the menu bar, choose Koi ▸ About Koi.
+      placeholder: 0.6.2
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: macOS version
+      description: In the Apple menu, choose About This Mac.
+      placeholder: "26.1"
+    validations:
+      required: true
