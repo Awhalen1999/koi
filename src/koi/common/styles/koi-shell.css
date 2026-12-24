@@ -141,7 +141,7 @@ body {
 }
 
 /* The page ground, behind a page that has not painted yet or paints no
- * background: the solid, light or dark with the page.
+ * background: the ground, light or dark with the page.
  *
  * `.browserContainer` fills the card and shows whenever the browser is not
  * painting: `browser:is([blank], [pendingpaint])` drops to opacity 0 on every
@@ -151,10 +151,10 @@ body {
  * Firefox does. Opaque because Koi keeps that opacity rule: a transparent
  * ground would show the desktop through loading tabs. */
 #tabbrowser-tabpanels .browserSidebarContainer .browserContainer {
-  background: var(--koi-solid-light);
+  background: var(--koi-ground-light);
 
   @media (-moz-content-prefers-color-scheme: dark) {
-    background: var(--koi-solid);
+    background: var(--koi-ground);
   }
 }
 
@@ -165,5 +165,5 @@ body {
  * devtools), and outside the fullscreen guard because the panels are
  * transparent in every window state. */
 #tabbrowser-tabpanels .browserSidebarContainer browser[type="content"]:not([transparent]) {
-  background: light-dark(var(--koi-solid-light), var(--koi-solid));
+  background: light-dark(var(--koi-ground-light), var(--koi-ground));
 }

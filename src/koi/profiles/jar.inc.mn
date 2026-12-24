@@ -7,3 +7,4 @@
 
         content/browser/koi-profiles/koi-profiles.css           (../../koi/profiles/koi-profiles.css)
         content/browser/koi-profiles/koi-profiles.js            (../../koi/profiles/koi-profiles.js)
+        content/browser/koi-profiles/KoiProfiles.sys.mjs        (../../koi/profiles/KoiProfiles.sys.mjs)

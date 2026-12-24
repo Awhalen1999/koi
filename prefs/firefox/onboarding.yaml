@@ -38,3 +38,9 @@
 # limit of 0 turns it off (PdfJsFeaturesNotification.sys.mjs).
 - name: pdfjs.featuresNotificationImpressionLimit
   value: 0
+
+# The "Open previous tabs?" bar on the second launch: Firefox shows it at 1 and
+# counts up only from 0 (SessionWindowUI.sys.mjs). History ▸ Restore Previous
+# Session stays.
+- name: browser.startup.couldRestoreSession.count
+  value: 2

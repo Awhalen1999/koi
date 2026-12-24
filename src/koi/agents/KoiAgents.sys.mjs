@@ -8,7 +8,8 @@
  * which drives the two remote-control servers Firefox can start at runtime
  * (RemoteControlServers.sys.mjs, allowed by agents.yaml). The machinery is
  * Firefox's; this module decides when it runs and who may use it:
- *   - Allow agents is a setting (ENABLED_PREF). Once on, the servers wait for
+ *   - Allow coding agents is a setting (ENABLED_PREF, Settings ▸ Agents),
+ *     which also shows Agent Connect's button. Once on, the servers wait for
  *     agents until the user turns it off, and start again at launch unless
  *     Koi was launched for automation. A runtime start leaves the profile's
  *     prefs alone (WebDriverBiDi.sys.mjs start), so waiting costs browsing
@@ -22,7 +23,7 @@
  *   - Asking: Firefox asks before any session it was not launched for
  *     (ConnectionPrompt.sys.mjs), in a modal window; its show() is replaced
  *     by Koi's prompt. Once allowed, connections are let in without asking
- *     until Koi quits, the user disconnects or Allow agents goes off: the
+ *     until Koi quits, the user disconnects or the setting goes off: the
  *     connector drops its session after 30 idle minutes and takes a new one
  *     on its next call, which would otherwise ask mid-task. Firefox allows
  *     one session and refuses a second before asking (WebDriverBiDi.sys.mjs
@@ -34,8 +35,8 @@
  *   - Steps: what the agent does, in words, and the moment it acts
  *     (KoiAgentSteps.sys.mjs).
  *   - Tabs: the agent works in a folder of its own, in the background, and
- *     sees only its tabs (KoiAgentTabs.sys.mjs). Allow agents off releases
- *     the folder into an ordinary one.
+ *     sees only its tabs (KoiAgentTabs.sys.mjs). The setting going off
+ *     releases the folder into an ordinary one.
  *
  * Windows listen on "koi-agents" (state changed) and answer the prompt
  * through window.gKoiAgents.ask(). */
@@ -51,7 +52,6 @@ import {
 } from "chrome://remote/content/shared/webdriver/ConnectionPrompt.sys.mjs";
 
 const ENABLED_PREF = "koi.agents.enabled";
-const SHOWN_PREF = "koi.agents.shown";
 const MARIONETTE_PORT_PREF = "marionette.port";
 const REMOTE_AGENT_PORT = 9222;
 const DENY_MS = 60 * 1000;
@@ -223,17 +223,17 @@ function sync() {
 export const KoiAgents = {
   setup: SERVER.join(" "),
 
-  /** Allow agents: the user's setting. */
-  get enabled() {
-    return Services.prefs.getBoolPref(ENABLED_PREF, false);
+  /** Claude Code's row by its status: the note, and the button if any. */
+  CLAUDE: {
+    found: ["Use Koi from Claude Code", "Add"],
+    added: ["Added for every project", ""],
+    missing: ["Not installed", ""],
+    failed: ["Couldn’t add Koi", "Try Again"],
   },
 
-  /**
-   * Agent Connect's button is in the tab row: switched on from ☰, and held
-   * on while Allow agents is, so a browser that listens always shows it.
-   */
-  get shown() {
-    return this.enabled || Services.prefs.getBoolPref(SHOWN_PREF, false);
+  /** Allow coding agents: the user's setting. */
+  get enabled() {
+    return Services.prefs.getBoolPref(ENABLED_PREF, false);
   },
 
   /** True while the servers are up, waiting for an agent or serving one. */
@@ -264,24 +264,11 @@ export const KoiAgents = {
     return problem;
   },
 
-  /** @param {boolean} on Turns Allow agents on or off. */
+  /** @param {boolean} on Whether agents are allowed. */
   setEnabled(on) {
     allowed &&= on;
     Services.prefs.setBoolPref(ENABLED_PREF, on);
     return sync();
-  },
-
-  /**
-   * @param {boolean} on Shows or hides the button. Hiding it turns Allow
-   *   agents off too.
-   */
-  setShown(on) {
-    Services.prefs.setBoolPref(SHOWN_PREF, on);
-    if (!on) {
-      return this.setEnabled(false);
-    }
-    notify();
-    return Promise.resolve();
   },
 
   /** Starts or stops the servers to match the setting, as after a problem. */
@@ -313,23 +300,27 @@ export const KoiAgents = {
   },
 
   /**
-   * @returns {Promise<boolean>} Whether Claude Code runs this Koi's command:
-   *   an entry from an older Koi counts as missing, so Add replaces it.
+   * @returns {Promise<string>} CLAUDE's key. An entry from an older Koi, with
+   *   another command, counts as not added, so Add replaces it.
    */
-  async claudeHasKoi() {
+  async claudeStatus() {
+    if (!(await this.claudePath())) {
+      return "missing";
+    }
     try {
-      const koi = (await IOUtils.readJSON(CLAUDE_CONFIG)).mcpServers?.koi;
-      return !!koi && [koi.command, ...koi.args].join(" ") == this.setup;
+      const { koi } = (await IOUtils.readJSON(CLAUDE_CONFIG)).mcpServers;
+      const added = [koi.command, ...koi.args].join(" ") == this.setup;
+      return added ? "added" : "found";
     } catch {
-      return false;
+      return "found";
     }
   },
 
-  /** @returns {Promise<boolean>} Whether `claude mcp add` succeeded. */
+  /** @returns {Promise<string>} CLAUDE's key after `claude mcp add`. */
   async addToClaude() {
     const command = await this.claudePath();
     if (!command) {
-      return false;
+      return "missing";
     }
     const { Subprocess } = ChromeUtils.importESModule(
       "resource://gre/modules/Subprocess.sys.mjs"
@@ -347,13 +338,19 @@ export const KoiAgents = {
     try {
       // `mcp add` refuses a name it has, so an older Koi's entry goes first.
       await claude(["remove", "--scope", "user", "koi"]);
-      return (
-        (await claude(["add", "--scope", "user", "koi", "--", ...SERVER])) === 0
-      );
+      const code = await claude([
+        "add",
+        "--scope",
+        "user",
+        "koi",
+        "--",
+        ...SERVER,
+      ]);
+      return code ? "failed" : "added";
     } catch (error) {
       // A claude that exists but will not run.
       console.error(error);
-      return false;
+      return "failed";
     }
   },
 };

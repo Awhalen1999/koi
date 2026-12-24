@@ -19,7 +19,7 @@
 
 body {
   margin: 0;
-  background: light-dark(var(--koi-solid-light), var(--koi-solid));
+  background: light-dark(var(--koi-ground-light), var(--koi-ground));
   color: var(--koi-rights-ink);
   font: var(--koi-text-15) / 1.65 var(--koi-font-sans);
 }

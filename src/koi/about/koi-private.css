@@ -22,7 +22,8 @@ body {
   place-items: center;
   min-height: 100vh;
   margin: 0;
-  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--koi-private) var(--koi-tint-strong), transparent), transparent 70%), var(--koi-solid);
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--koi-private) var(--koi-tint-strong), transparent), transparent 70%), var(--koi-ground);
   color: var(--koi-fg);
   font: var(--koi-text-15) / 1.6 var(--koi-font-sans);
   text-align: center;

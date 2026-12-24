@@ -315,13 +315,6 @@ panel[type="arrow"] moz-promo {
   --icon-color-accent-primary-desaturated: var(--koi-fg-2);
 }
 
-/* Koi's switches in the app menu (Developer Mode, Agent Connect) take a
- * menu row's geometry. */
-.koi-appmenu-switch {
-  margin: var(--panel-menuitem-margin);
-  padding: var(--panel-menuitem-padding);
-}
-
 /* The app menu's account row. A user who never signed in gets a promo card
  * from Firefox (a heading, a line and a button, panelUI-shared.css) in
  * place of the row; Koi keeps the row in every state and draws it as one

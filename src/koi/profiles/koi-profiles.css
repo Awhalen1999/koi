@@ -7,7 +7,7 @@
  * photo. The colours are Firefox's --appmenu-profiles-theme-bg and -fg, set
  * on the row, and on the root for this profile. */
 
-/* The pill and ☰ ▸ New Profile replace Firefox's rows in the app menu and the
+/* The pill and Settings replace Firefox's rows in the app menu and the
  * account panel. */
 #appMenu-create-profile-button,
 #appMenu-profiles-button,
@@ -15,12 +15,6 @@
 #PanelUI-fxa-menu-profile-buttons,
 #PanelUI-fxa-menu-profiles-separator {
   display: none;
-}
-
-/* The profile's colour tints a normal window by the window's recipe
- * (koi-theme.css, Glass); a private window stays violet. */
-:root[koi-profile-tint]:not([privatebrowsingmode]) {
-  --koi-window-tint: oklch(from var(--appmenu-profiles-theme-bg) 0.2 0.06 h);
 }
 
 .koi-profiles-picture {

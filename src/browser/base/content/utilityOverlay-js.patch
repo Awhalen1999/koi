@@ -1,0 +1,27 @@
+diff --git a/browser/base/content/utilityOverlay.js b/browser/base/content/utilityOverlay.js
+index 397864627f0cd0adb382450ce320fad6c15aadf2..71ac97ea62f479ea77fca24dbfc006e8edae7dc8 100644
+--- a/browser/base/content/utilityOverlay.js
++++ b/browser/base/content/utilityOverlay.js
+@@ -432,6 +432,22 @@ function openReferralsPage() {
+ }
+ 
+ async function openPreferences(paneID, extraArgs) {
++  // Koi: Settings is a window of its own (koi/settings/); a named pane is
++  // Firefox's page.
++  if (!paneID) {
++    const settings = Services.ww.getWindowByName("koi-settings");
++    if (settings) {
++      settings.focus();
++      return;
++    }
++    (BrowserWindowTracker.getTopWindow() || window).openDialog(
++      "chrome://browser/content/koi-settings/koi-settings.xhtml",
++      "koi-settings",
++      "chrome,dialog=no,non-private,centerscreen,resizable=no,width=720,height=496"
++    );
++    return;
++  }
++
+   // This function is duplicated from preferences.js.
+   function internalPrefCategoryNameToFriendlyName(aName) {
+     return (aName || "").replace(/^pane./, function (toReplace) {

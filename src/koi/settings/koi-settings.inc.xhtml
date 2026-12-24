@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Koi's Settings window (koi-settings.js), opened by openPreferences
+# (utilityOverlay-js.patch). Laid out as Firefox's About window: macWindow
+# brings the menu bar and its shortcuts, ⌘W among them. Its windowtype is how
+# the widget knows to back it with the wallpaper (nsCocoaWindow-mm.patch).
+
+<?csp default-src chrome: resource:; img-src chrome: blob:; object-src 'none'; ?>
+
+<window id="koi-settings"
+        xmlns:html="http://www.w3.org/1999/xhtml"
+        xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        windowtype="Koi:Settings"
+        customtitlebar="true"
+        title="Settings">
+#include ../../browser/base/content/macWindow.inc.xhtml
+
+  <linkset>
+    <html:link rel="stylesheet" href="chrome://global/skin/global.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/content/koi-styles/koi-theme.css"/>
+    <html:link rel="stylesheet" href="chrome://browser/content/koi-settings/koi-settings.css"/>
+    <html:link rel="localization" href="browser/profiles.ftl"/>
+  </linkset>
+
+  <html:body>
+    <html:nav>
+      <html:div id="koi-settings-lights"/>
+      <html:div id="koi-settings-profile" hidden="hidden">
+        <html:img alt=""/>
+        <html:span/>
+      </html:div>
+    </html:nav>
+    <html:main>
+      <html:h1/>
+      <html:div id="koi-settings-groups"/>
+    </html:main>
+  </html:body>
+
+  <script src="chrome://browser/content/koi-settings/koi-settings.js"/>
+</window>

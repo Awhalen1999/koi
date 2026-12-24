@@ -4,20 +4,18 @@
 
 /* Browser-window globals (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global MozXULElement, PanelMultiView, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, TabContextMenu, BrowsingContext */
+/* global MozXULElement, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, TabContextMenu, BrowsingContext */
 
 /* Agent Connect, each window's half (KoiAgents.sys.mjs is the app's):
- *   - ☰ ▸ Agent Connect, a switch after Developer Mode, off until asked
- *     for: it shows the button, and stays on while Allow agents is.
- *   - Its own button in the tab row, before downloads, on every page. It
- *     opens a setting, so it has no pressed state.
+ *   - Its own button in the tab row, before downloads, on every page while
+ *     Allow coding agents is on (Settings ▸ Agents). It opens a panel, so it
+ *     has no pressed state.
  *   - The agents panel (the panel kit, koi-agents.css): the agent's status
- *     and the actions for it, the Allow agents switch, sharing this tab, then
- *     Claude Code added in one click (its own `claude mcp add`) and Copy for
- *     any other agent.
+ *     and the actions for it, sharing this tab, then Claude Code added in one
+ *     click (its own `claude mcp add`) and Copy for any other agent.
  *   - Koi's prompt before a connection (gKoiAgents.ask, called by the
  *     module): Allow or Don't Allow. An Allow holds until Koi quits, the
- *     agent is disconnected or Allow agents goes off (KoiAgents.sys.mjs). It
+ *     agent is disconnected or agents are switched off (KoiAgents.sys.mjs). It
  *     stays up until answered or UNANSWERED_MS; with Koi in the background,
  *     a macOS notification says it is waiting.
  *   - "Agent" at the end of the address field on the agent's tabs while one
@@ -34,7 +32,7 @@
  *     and the folder leads the "Add Tab to Folder" list. While an agent is
  *     connected its tabs stay awake, and tabs its pages open stay in the
  *     background.
- * Built after delayed startup, once koi-devmode.js has placed its switch. */
+ * Built after delayed startup. */
 
 (() => {
   const XHTML = "http://www.w3.org/1999/xhtml";
@@ -45,22 +43,13 @@
     return node;
   };
 
-  // The panel's [state]: off, ready, connected, or KoiAgents.problem, with
-  // its title and note. Connected's note is written by render.
+  // The panel's [state]: ready, connected, or KoiAgents.problem, with its
+  // title and note. Connected's note is written by render.
   const HEADS = {
-    off: ["Agents", "Let coding agents work in your tabs."],
     ready: ["Waiting for an agent", "Koi asks before one connects."],
     connected: ["Connected", ""],
     port: ["Couldn’t start", "Another app is using port 9222."],
     error: ["Couldn’t start", "Koi couldn’t open the connection."],
-  };
-
-  // Claude Code's row by its [status]: the note, and the button if any.
-  const CLAUDE = {
-    found: ["Use Koi from Claude Code", "Add"],
-    added: ["Added for every project", ""],
-    missing: ["Not installed", ""],
-    failed: ["Couldn’t add Koi", "Try Again"],
   };
 
   function build() {
@@ -89,8 +78,6 @@
             <html:button class="koi-agents-disconnect">Disconnect</html:button>
             <html:button class="koi-agents-retry koi-agents-primary">Try Again</html:button>
           </html:div>
-          <html:moz-toggle class="koi-agents-switch" label="Allow agents" inputlayout="inline-end"/>
-          <html:span class="koi-agents-caption">Koi asks the first time an agent connects, and stays ready until you turn this off.</html:span>
           <html:div class="koi-agents-row koi-agents-this-tab">
             <html:span class="koi-agents-who">This tab</html:span>
             <html:button class="koi-agents-share"/>
@@ -172,7 +159,6 @@
     const stepsCloseTabs = steps.querySelector(".koi-steps-close-tabs");
     const stepsDisconnect = steps.querySelector(".koi-steps-disconnect");
     const prompt = fragment.getElementById("koi-agents-prompt");
-    const toggle = panel.querySelector(".koi-agents-switch");
     const title = panel.querySelector(".koi-agents-title");
     const note = panel.querySelector(".koi-agents-note");
     const claudeRow = panel.querySelector(".koi-agents-claude");
@@ -201,17 +187,6 @@
     button.addEventListener("command", () =>
       panel.openPopup(button, "bottomright topright")
     );
-    // ☰ ▸ Agent Connect, after Developer Mode and built the same way.
-    const menuToggle = el("moz-toggle", "koi-appmenu-switch");
-    menuToggle.setAttribute("label", "Agent Connect");
-    menuToggle.setAttribute("inputlayout", "inline-end");
-    menuToggle.addEventListener("toggle", () =>
-      KoiAgents.setShown(menuToggle.pressed)
-    );
-    PanelMultiView.getViewNode(document, "koi-appmenu-devmode").after(
-      menuToggle
-    );
-
     // An agent works across the window, so its button is in the tab row,
     // before downloads (koi-chrome.css orders the row's end).
     document.getElementById("TabsToolbar-customization-target").append(button);
@@ -233,7 +208,7 @@
     };
 
     const setClaude = status => {
-      const [text, action] = CLAUDE[status];
+      const [text, action] = KoiAgents.CLAUDE[status];
       claudeRow.setAttribute("status", status);
       claudeRow.querySelector(".koi-agents-sub").textContent = text;
       addButton.textContent = action;
@@ -245,16 +220,9 @@
         return;
       }
       render();
-      if (!(await KoiAgents.claudePath())) {
-        setClaude("missing");
-      } else {
-        setClaude((await KoiAgents.claudeHasKoi()) ? "added" : "found");
-      }
+      setClaude(await KoiAgents.claudeStatus());
     });
 
-    toggle.addEventListener("toggle", () =>
-      KoiAgents.setEnabled(toggle.pressed)
-    );
     panel
       .querySelector(".koi-agents-retry")
       .addEventListener("click", () => KoiAgents.sync());
@@ -319,7 +287,7 @@
     });
 
     // The tab menu: "Share with Agent" after "Add Tab to Folder", present
-    // while Allow agents is on and the window is not private. Firefox lays
+    // while agents are allowed and the window is not private. Firefox lays
     // the menu out from a list of its items on first show and refuses one it
     // does not know (MenuSectionLayout), so the item is added after that and
     // taken out again when the menu closes. In the "Add Tab to Folder" list
@@ -369,7 +337,7 @@
 
     addButton.addEventListener("click", async () => {
       addButton.disabled = true;
-      setClaude((await KoiAgents.addToClaude()) ? "added" : "failed");
+      setClaude(await KoiAgents.addToClaude());
       addButton.disabled = false;
     });
 
@@ -603,9 +571,9 @@
           // Ends here even if the popup was refused and never opened.
           const expire = setTimeout(finish, UNANSWERED_MS);
         });
-        // The prompt hangs off the button, which shows while Allow agents is
-        // on but not in fullscreen: page fullscreen ends, as for Firefox's
-        // permission prompts, and window fullscreen reveals the toolbar.
+        // The prompt hangs off the button, which is out of reach in fullscreen:
+        // page fullscreen ends, as for Firefox's permission prompts, and window
+        // fullscreen reveals the toolbar.
         if (document.fullscreenElement) {
           await document.exitFullscreen();
         }
@@ -743,27 +711,20 @@
     // Rendering. The window follows the module's state; it holds none.
 
     const render = () => {
-      const { enabled, shown, listening, connected, problem } = KoiAgents;
+      const { enabled, listening, connected, problem } = KoiAgents;
       // Turned off under an open prompt: the agent is refused.
       if (!listening) {
         prompt.hidePopup();
       }
-      button.hidden = !shown;
-      menuToggle.toggleAttribute("pressed", shown);
+      button.hidden = !enabled;
       const onAgentTab = KoiAgentTabs.is(gBrowser.selectedTab);
       label.hidden = !connected || !onAgentTab;
-      toggle.toggleAttribute("pressed", enabled);
       const group = KoiAgentTabs.group(window);
       showButton.hidden = !group;
       group?.toggleAttribute("koi-live", connected);
       wake(connected);
       shareButton.textContent = onAgentTab ? "Take Back" : "Share";
-      let state = "off";
-      if (connected) {
-        state = "connected";
-      } else if (enabled) {
-        state = problem ?? "ready";
-      }
+      const state = connected ? "connected" : (problem ?? "ready");
       panel.setAttribute("state", state);
       title.textContent = HEADS[state][0];
       if (connected) {
@@ -799,7 +760,7 @@
 
     render();
 
-    // Allow agents survives a restart. Firefox means a start to wait for the
+    // The setting survives a restart. Firefox means a start to wait for the
     // window's idle tasks, but awaits the {promise, resolve} pair itself, which
     // does not wait (RemoteAgent.sys.mjs startAtRuntime). Every window asks;
     // the first starts and the rest find it running.

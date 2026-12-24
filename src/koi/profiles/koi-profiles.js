@@ -18,11 +18,9 @@
  *     picture and colour, saved as they change, then Choose Photo… and
  *     Delete Profile…, which is Firefox's about:deleteprofile. A new
  *     profile's Koi opens on it.
- *   - ☰ ▸ New Profile while there is one profile. Firefox's own rows are
- *     hidden (koi-profiles.css) and the menu bar's New Profile comes here.
- *   - The colour as the window's tint (koi-profiles.css). It is kept in the
- *     profile's theme fields, which Firefox paints the Dock badge and its
- *     pages' pictures from. */
+ * The first new profile is made in Settings (koi-settings.js) or the menu
+ * bar, whose New Profile comes here; Firefox's own rows in ☰ are hidden
+ * (koi-profiles.css). KoiProfiles.sys.mjs is the app-wide half. */
 
 (() => {
   const XHTML = "http://www.w3.org/1999/xhtml";
@@ -37,28 +35,12 @@
     "paw-print",
     "video-game-controller",
   ];
-  // The folder colours but purple, a private window's. Gray is no tint.
-  const COLORS = [
-    "gray",
-    "blue",
-    "cyan",
-    "orange",
-    "yellow",
-    "pink",
-    "green",
-    "red",
-  ];
-  // Written into a new profile's prefs, so its first window opens the editor.
-  const NEW_PREF = "koi.profiles.new";
 
   // Firefox copies the add-on theme's colours into the profile at startup and
   // on every appearance change. Themes are off in Koi, so that would only
   // overwrite the profile's colour. Set before Firefox's service starts
   // observing, after the first window.
   SelectableProfileService.updateProfileThemeColors = () => {};
-
-  const colorOf = profile =>
-    COLORS.find(color => profile.theme.themeId == `koi-${color}`) ?? "gray";
 
   // Firefox's names for a profile's colours, read by its row styles
   // (panelUI-shared.css) and by Koi's.
@@ -67,16 +49,10 @@
     node.style.setProperty("--appmenu-profiles-theme-fg", theme.themeFg);
   };
 
-  const setColor = (profile, color) => {
-    const style = getComputedStyle(document.documentElement);
-    return profile.setThemeAsync({
-      themeId: `koi-${color}`,
-      themeBg: style.getPropertyValue(`--koi-folder-${color}`),
-      themeFg: style.getPropertyValue("--koi-solid"),
-    });
-  };
-
   async function build() {
+    const { KoiProfiles } = ChromeUtils.importESModule(
+      "chrome://browser/content/koi-profiles/KoiProfiles.sys.mjs"
+    );
     const service = SelectableProfileService;
     await service.init();
 
@@ -99,7 +75,7 @@
             <vbox class="panel-subview-body">
               <html:input class="koi-profiles-name" type="text" aria-label="Name"/>
               <html:div class="koi-profiles-pictures" role="radiogroup" aria-label="Picture"/>
-              <html:moz-visual-picker class="koi-profiles-colors" aria-label="Colour"/>
+              <html:moz-visual-picker class="koi-profiles-colors" aria-label="Color"/>
               <toolbarseparator/>
               <toolbarbutton class="subviewbutton subviewbutton-iconic koi-profiles-photo" label="Choose Photo…"/>
               <toolbarbutton class="subviewbutton subviewbutton-iconic koi-profiles-delete" label="Delete Profile…"/>
@@ -136,7 +112,7 @@
       button.append(glyph);
       pictures.append(button);
     }
-    for (const color of COLORS) {
+    for (const color of KoiProfiles.COLORS) {
       const item = document.createElementNS(XHTML, "moz-visual-picker-item");
       item.setAttribute("value", color);
       const swatch = document.createElementNS(XHTML, "span");
@@ -167,23 +143,10 @@
       .querySelector("#TabsToolbar > .private-browsing-indicator-with-label")
       .after(pill);
 
-    // ☰ ▸ New Profile, where Firefox's own row was.
-    const menuRow = document.createXULElement("toolbarbutton");
-    menuRow.className = "subviewbutton";
-    menuRow.setAttribute("label", "New Profile");
-    PanelMultiView.getViewNode(document, "appMenu-profiles-button").after(
-      menuRow
-    );
-
     const update = async () => {
       const current = service.currentProfile;
       const many = (await service.getAllProfiles()).length > 1;
       pill.hidden = !many;
-      menuRow.hidden = many || !service.isEnabled;
-      document.documentElement.toggleAttribute(
-        "koi-profile-tint",
-        many && colorOf(current) != "gray"
-      );
       // The window's title names the profile; Firefox renews it only when the
       // count crosses one (SelectableProfileService's #updateTitlebar).
       gBrowser.updateTitlebar();
@@ -196,29 +159,7 @@
       for (const button of pictures.children) {
         button.setAttribute("aria-checked", button.value == current.avatar);
       }
-      colors.value = colorOf(current);
-    };
-
-    // A new profile takes a colour at random, so two windows are told apart,
-    // and Koi's gray for the first one Firefox made from this profile.
-    // Nothing asks at launch: Firefox turns its profile chooser on with the
-    // first new profile, and without it the last profile used opens.
-    const create = async () => {
-      const profile = await service.createNewProfile(false, null, "koi");
-      await service.setShowProfileSelectorWindow(false);
-      if (!service.currentProfile.theme.themeId.startsWith("koi-")) {
-        await setColor(service.currentProfile, "gray");
-      }
-      await setColor(
-        profile,
-        COLORS[1 + Math.floor(Math.random() * (COLORS.length - 1))]
-      );
-      await IOUtils.writeUTF8(
-        PathUtils.join(profile.path, "prefs.js"),
-        `user_pref("${NEW_PREF}", true);\n`,
-        { mode: "append" }
-      );
-      service.launchInstance(profile);
+      colors.value = KoiProfiles.colorOf(current);
     };
 
     const open = isNew => {
@@ -263,7 +204,7 @@
     });
     panel.querySelector(".koi-profiles-new").addEventListener("command", () => {
       close();
-      create();
+      KoiProfiles.create(window);
     });
     editRow.addEventListener("command", () =>
       PanelMultiView.forNode(multiview).showSubView(editor, editRow)
@@ -297,7 +238,7 @@
       }
     });
     colors.addEventListener("change", () =>
-      setColor(service.currentProfile, colors.value)
+      KoiProfiles.setColor(service.currentProfile, colors.value, window)
     );
 
     // Cropped to a circle, as Firefox's own photo picker saves one
@@ -360,7 +301,6 @@
     // Entry points -----------------------------------------------------------
 
     pill.addEventListener("click", () => open(false));
-    menuRow.addEventListener("command", create);
     // The menu bar's Profiles menu keeps Firefox's list of profiles, once
     // there are two (browser-menubar.js fills it as it opens); its New Profile
     // is Koi's, and Manage Profiles, a page of Firefox themes, goes.
@@ -376,7 +316,7 @@
       .getElementById("Profiles:CreateProfile")
       .addEventListener("command", event => {
         event.stopPropagation();
-        create();
+        KoiProfiles.create(window);
       });
     document.getElementById("menu_manageProfiles").hidden = true;
     document.getElementById("profilesSeparator").hidden = true;
@@ -397,8 +337,8 @@
     );
     await update();
 
-    if (Services.prefs.getBoolPref(NEW_PREF, false)) {
-      Services.prefs.clearUserPref(NEW_PREF);
+    if (Services.prefs.getBoolPref(KoiProfiles.NEW_PREF, false)) {
+      Services.prefs.clearUserPref(KoiProfiles.NEW_PREF);
       open(true);
     }
   }

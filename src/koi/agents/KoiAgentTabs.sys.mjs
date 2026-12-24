@@ -11,7 +11,7 @@
  * agent opens, tabs those open (Firefox puts a related tab in its opener's
  * group), and any tab the user shares. Taking a tab back ungroups it, which
  * sets it down right after the folder. The folder is never made in a
- * private window; with Allow agents off it is released into an ordinary
+ * private window; with agents switched off it is released into an ordinary
  * folder. The attribute is not persisted, so after a restart a folder from
  * the last session is an ordinary one too.
  *

@@ -228,8 +228,7 @@ after every bump.
 - mozbuild hides build output when `CLAUDECODE` is in the env. To see real
   errors: `cd engine && env -u CLAUDECODE ./mach build`.
 - **Quit Koi with ⌘Q.** Ctrl+C in the `npm start` terminal counts as a crash:
-  the next launch shows Firefox's "Open previous tabs?" bar, and two in a row
-  land on about:sessionrestore. A normal quit shows neither.
+  two in a row land on about:sessionrestore.
 - **A running Koi absorbs the next `mach run`**: the second launch hands its
   URL to the running instance. Compare process start time with file mtime
   before debugging code that "did not take".
@@ -716,7 +715,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 40 rows, all
+After `npm run import`, `git -C engine status --short` shows 41 rows, all
 attributable. Check the list, not the number:
 
 | Rows | Source |
@@ -727,7 +726,7 @@ attributable. Check the list, not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/browser.xhtml`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 18 patches |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{browser.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 19 patches |
 | ` T ` × 14 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
@@ -788,7 +787,7 @@ named.
 - **The toolbar is the top of the card, and the selected tab is the
   toolbar's** (2026-11-09; koi-shell.css, The card; koi-chrome.css, The
   selected tab). The glass is the window and is always dark: the window's tint
-  (the solid's colour, unless tinted) at 65% on the blur (2026-11-27; 75%
+  (the solid's near-black, or the colour picked in Settings, with stronger films) at 65% on the blur (2026-11-27; 75%
   read too strong and a lighter grey film read as a tint), white ink,
   resting tab names and the tab row's buttons
   at the second ink (60%; white under the pointer or open), above 4.5:1
@@ -840,20 +839,20 @@ named.
   buttons were cut), and ⚒ holds the rest. Everything reuses Firefox's
   machinery. A runtime-registered window actor must declare
   `safeForUntrustedWebProcess`, or it never runs in web or file processes;
-  its modules load from Koi's chrome:// dir. Settings ▸ General was declined
-  as its home: three Firefox patches.
+  its modules load from Koi's chrome:// dir. Its switch is in Settings ▸
+  General.
 - **Agent Connect** (src/koi/agents/; KoiAgents.sys.mjs's header has the
   mechanics). A coding agent drives Koi's tabs through Mozilla's
-  firefox-devtools-mcp. Its own button in the tab row, on every page, is off
-  until ☰ ▸ Agent Connect shows it (`koi.agents.shown`), and stays while
-  Allow agents is on, so a browser that listens always shows it; switching
-  it off turns Allow agents off too. Allow agents is a setting (`koi.agents.enabled`), never switched off
+  firefox-devtools-mcp. One switch, Settings ▸ Agents ▸ Allow coding agents
+  (`koi.agents.enabled`), does both halves: it lets agents connect and shows
+  the button in the tab row, on every page, so a browser that listens always
+  shows it. It is never switched off
   for the user: while on, Firefox's remote-control servers wait for agents
   from launch, and an agent that disconnects, idles out (the connector drops
   its session after 30 minutes) or is disconnected leaves them waiting.
   Koi's prompt replaces Firefox's modal one. Once allowed, connections are
-  let in without asking until Koi quits, the user disconnects or Allow
-  agents goes off (2026-10-31): the connector's idle drop would otherwise
+  let in without asking until Koi quits, the user disconnects or the
+  switch goes off (2026-10-31): the connector's idle drop would otherwise
   ask again mid-task. It is
   `noautohide`, so clicks elsewhere and app switches cannot close it (a
   switch to Koi used to, which read as a refusal); only Don't Allow (or
@@ -879,7 +878,7 @@ named.
   the folder, Take Back ungroups a tab (Firefox sets it down after the
   folder), and selecting a tab or raising a window is a no-op for the agent,
   so the user's view and keyboard focus never change. Its chip has a small
-  native menu instead of the editor; Allow agents off releases it into an
+  native menu instead of the editor; the switch going off releases it into an
   ordinary folder, as does a restart (the attribute is not persisted). A
   pinned-last folder with new tabs placed before it was built and taken out:
   simpler to let it sit like any folder. Firefox's
@@ -926,7 +925,7 @@ named.
   runs frame callbacks for an occluded window, so captures are stale and a
   wait on requestAnimationFrame never ends. Run test Python with `-I`: a
   helper named enum.py once shadowed the stdlib.
-  A second instance cannot listen while the real Koi has Allow agents on:
+  A second instance cannot listen while the real Koi allows agents:
   9222 is taken, and it shows "Port 9222 in use".
 - **The board is a plain grid** (⇧⌘E, koi-board.js): every tab as a card,
   folders flattened, on the window's own glass with the page and both rows
@@ -1009,8 +1008,8 @@ named.
   `about:crashes` are compiled out (`#ifdef MOZ_NORMANDY` /
   `MOZ_CRASHREPORTER`); hiding a page that exists would need a C++ flag, so
   nothing is hidden.
-- **Private windows are violet**, the chrome's one colour besides the
-  accent (`--koi-private`), so one is never mistaken for a normal window:
+- **Private windows are violet** (`--koi-private`), a colour Settings does not
+  offer, so one is never mistaken for a normal window:
   the window takes the glass recipe in violet, the whole window at the
   normal strengths, so it reads as well as a normal one (koi-shell.css),
   the tab row ends in a violet "Private" pill (koi-chrome.css), and every
@@ -1060,11 +1059,12 @@ named.
   profile's picture and colour; a window never changes profile) and
   about:deleteprofile. Koi adds the UI: a pill last in the tab row once there
   are two profiles, its switcher, an editor built like the folder editor
-  (name, eight of Firefox's pictures, the folder colours but purple, gray for
-  no tint, Choose Photo…, Delete Profile…), ☰ ▸ New Profile while there is
-  one, and the menu bar's New Profile routed to Koi's (its list of profiles
-  shows from two, Manage Profiles is hidden). With one profile nothing says
-  profiles but that New Profile, as Firefox badges the Dock only from two.
+  (name, eight of Firefox's pictures, the folder colours but purple, Choose
+  Photo…, Delete Profile…), Settings ▸ General ▸ Profiles, and the menu bar's
+  New Profile routed to Koi's (its list of profiles shows from two, Manage
+  Profiles is hidden). With one profile nothing in the chrome says profiles, as
+  Firefox badges the Dock only from two. A profile's colour is its icon's and
+  nothing else's: the window's is picked in Settings (2026-12-23).
   Firefox's about:newprofile and about:editprofile are not used:
   they pick add-on themes, which are off. The colour lives in the profile's
   theme fields (themeId `koi-<colour>`), which Firefox draws the badge from,
@@ -1182,7 +1182,22 @@ named.
   private window's second indicator (the flame) is off (chrome-ui.yaml);
   one placeholder, "Search or enter address"; the private pill says
   "Private"; the alerts service is made on first use, not at startup.
-- **Settings leaves groups out rather than hiding them.**
+- **Settings is a window of Koi's own** (2026-12-23; src/koi/settings/), 720 ×
+  496 on the browser window's glass, one at a time: five sections with every
+  setting most people change, in PANES, one list in koi-settings.js where a
+  new setting is a new row. Each row reads and writes the pref or service
+  Firefox does, so Firefox's page, a tab reached from "Browser Settings", and
+  Koi's window never disagree. utilityOverlay-js.patch routes
+  `openPreferences()` there when it names no pane; a caller that names one
+  gets Firefox's page. Declined: "ask before quitting", a strength for the
+  colour, a section for profiles, a colour step at first launch.
+- **The window's colour** (2026-12-23; koi-theme.css, The window's colour):
+  `koi.tint`, "none" at first, picked in Settings ▸ Appearance and kept per
+  profile. It tints both rows, the address field, every panel, the find bar,
+  the board and Settings; a private window stays violet. The sheet follows the
+  pref through Gecko's `@media -moz-pref()`, so every open window changes at
+  once and no script is involved.
+- **Firefox's settings page leaves groups out rather than hiding them.**
   preferences-js.patch drops group ids from `CONFIG_PANES`, so they are never
   built and search cannot find them: Firefox Home (Koi's new windows and tabs
   are the empty state), the vertical-tabs layout, Mozilla's help, feedback
@@ -1224,7 +1239,7 @@ named.
   hover; a site with no favicon gets Firefox's globe, where letter tiles on
   six colours were.
 
-**Not yet done:** a tint picker for a window with one profile (decided 2026-11-27: subtle, the whole window; it sets `--koi-window-tint` to a dark colour at the solid's lightness carrying the picked hue, as a private window does; with two profiles each profile's colour is that tint, koi-profiles.css), Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
+**Not yet done:** Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
 tint, re-pointing View › Show All Tabs at the board, a bookmarks surface with
 folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision. No fox shows by default; the urlbar's "Firefox View" quick action
 (typed) still has one. Help ▸ Get Help, Share Ideas and Feedback and

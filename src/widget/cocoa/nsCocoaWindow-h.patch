@@ -1,14 +1,14 @@
 diff --git a/widget/cocoa/nsCocoaWindow.h b/widget/cocoa/nsCocoaWindow.h
-index 08b15d87df2e2149a2b90f101cc0b41fa9f8aa4f..90660831486d3cbc270acc1af1eef70e3b6dc307 100644
+index 379161e8ee9d34c9bc45b52c5a971e29e8245849..caca879b14f04896404d169a1ccd84f0b58cddc6 100644
 --- a/widget/cocoa/nsCocoaWindow.h
 +++ b/widget/cocoa/nsCocoaWindow.h
-@@ -423,6 +423,16 @@ class nsCocoaWindow final : public nsIWidget {
+@@ -436,6 +436,16 @@ class nsCocoaWindow final : public nsIWidget {
      return mNonDraggableRegion.Region();
    }
  
-+  // Koi: back browser windows with an NSVisualEffectView so the desktop shows
-+  // through the chrome. SetWindowClass is where a widget learns it is a
-+  // browser window rather than a popup or a dialog.
++  // Koi: back browser windows and Koi's Settings with an NSVisualEffectView so
++  // the desktop shows through the chrome. SetWindowClass is where a widget
++  // learns it is one of them rather than a popup or a dialog.
 +  void SetWindowClass(const nsAString& aXulWinType,
 +                      const nsAString& aXulWinClass,
 +                      const nsAString& aXulWinName) override;
@@ -19,13 +19,13 @@ index 08b15d87df2e2149a2b90f101cc0b41fa9f8aa4f..90660831486d3cbc270acc1af1eef70e
    void LookUpDictionary(const nsAString& aText,
                          const nsTArray<mozilla::FontRange>& aFontRangeArray,
                          const bool aIsVertical,
-@@ -663,6 +673,9 @@ class nsCocoaWindow final : public nsIWidget {
+@@ -686,6 +696,9 @@ class nsCocoaWindow final : public nsIWidget {
  
    bool mModal = false;
    bool mIsAnimationSuppressed = false;
 +  // Koi: set once by SetWindowClass. Gates both the vibrancy pref callback
 +  // registration and its teardown in the destructor.
-+  bool mIsBrowserWindow = false;
++  bool mHasKoiMaterial = false;
  
    bool mInReportMoveEvent = false;  // true if in a call to ReportMoveEvent().
    bool mInResize = false;           // true if in a call to DoResize().

@@ -1,0 +1,13 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# Included through koi-assets.jar.inc.mn into browser/base/jar.mn, so source
+# paths are relative to browser/base/. Rules: src/koi/common/jar.inc.mn.
+#
+# The window is preprocessed, and .inc.xhtml is the name Firefox's formatter
+# leaves alone.
+
+*       content/browser/koi-settings/koi-settings.xhtml         (../../koi/settings/koi-settings.inc.xhtml)
+        content/browser/koi-settings/koi-settings.css           (../../koi/settings/koi-settings.css)
+        content/browser/koi-settings/koi-settings.js            (../../koi/settings/koi-settings.js)

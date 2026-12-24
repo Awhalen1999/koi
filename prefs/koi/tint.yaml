@@ -1,0 +1,8 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+# The window's colour, picked in Settings (koi-theme.css, The window's
+# colour): none, or a folder colour's name but purple, a private window's.
+- name: koi.tint
+  value: "none"

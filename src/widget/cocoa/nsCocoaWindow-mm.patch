@@ -1,8 +1,8 @@
 diff --git a/widget/cocoa/nsCocoaWindow.mm b/widget/cocoa/nsCocoaWindow.mm
-index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..785a9bbe80cb8330608889734e78b5bdd2f2d00b 100644
+index 244a680ece5b49845ed74ab3d871b5c20cff1e3e..bcfbaa4c1c56130f595b019fa35cc6c2ef8e53a3 100644
 --- a/widget/cocoa/nsCocoaWindow.mm
 +++ b/widget/cocoa/nsCocoaWindow.mm
-@@ -86,6 +86,7 @@
+@@ -88,6 +88,7 @@
  #include "mozilla/StaticPrefs_browser.h"
  #include "mozilla/StaticPrefs_general.h"
  #include "mozilla/StaticPrefs_gfx.h"
@@ -10,14 +10,15 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..785a9bbe80cb8330608889734e78b5bd
  #include "mozilla/StaticPrefs_mozilla.h"
  #include "mozilla/StaticPrefs_ui.h"
  #include "mozilla/StaticPrefs_widget.h"
-@@ -1441,6 +1442,95 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
+@@ -1470,6 +1471,97 @@ - (NSRect)_opaqueRectForWindowMoveWhenInTitlebar {
  }
  @end
  
-+// Koi: back browser windows with an NSVisualEffectView so the chrome borrows
-+// the desktop behind it. CSS cannot do this — backdrop-filter samples the
-+// compositor, which holds no desktop pixels; only the window server does.
-+// Firefox already uses this idiom for menus and tooltips, in
++// Koi: back browser windows and Koi's Settings with an NSVisualEffectView so
++// the chrome borrows the desktop behind it. CSS cannot do this —
++// backdrop-filter samples the compositor, which holds no desktop pixels; only
++// the window server does. Firefox already uses this idiom for menus and
++// tooltips, in
 +// -[BaseWindow setEffectViewWrapperForStyle:].
 +//
 +// Note the chrome must also stop painting over the effect view, which is what
@@ -56,11 +57,12 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..785a9bbe80cb8330608889734e78b5bd
 +void nsCocoaWindow::SetWindowClass(const nsAString& aXulWinType,
 +                                   const nsAString& aXulWinClass,
 +                                   const nsAString& aXulWinName) {
-+  if (mWindowType != WindowType::TopLevel || mIsBrowserWindow ||
-+      !aXulWinType.EqualsLiteral("navigator:browser")) {
++  if (mWindowType != WindowType::TopLevel || mHasKoiMaterial ||
++      !(aXulWinType.EqualsLiteral("navigator:browser") ||
++        aXulWinType.EqualsLiteral("Koi:Settings"))) {
 +    return;
 +  }
-+  mIsBrowserWindow = true;
++  mHasKoiMaterial = true;
 +  Preferences::RegisterCallback(KoiWindowVibrancyPrefChanged,
 +                                kKoiWindowVibrancyPref, this);
 +  UpdateWindowMaterial();
@@ -106,11 +108,11 @@ index a12d7ac38124cc6f1df06e30434ef9bfe1848e06..785a9bbe80cb8330608889734e78b5bd
  void nsCocoaWindow::UpdateWindowDraggingRegion(
      const LayoutDeviceIntRegion& aRegion) {
    // mChildView returns YES from mouseDownCanMoveWindow, so we need to put
-@@ -5090,6 +5180,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
+@@ -5130,6 +5222,10 @@ - (BOOL)wantsBestResolutionOpenGLSurface {
  nsCocoaWindow::~nsCocoaWindow() {
    NS_OBJC_BEGIN_TRY_IGNORE_BLOCK;
  
-+  if (mIsBrowserWindow) {
++  if (mHasKoiMaterial) {
 +    Preferences::UnregisterCallback(KoiWindowVibrancyPrefChanged,
 +                                    kKoiWindowVibrancyPref, this);
 +  }

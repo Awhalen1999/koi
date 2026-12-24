@@ -4,8 +4,8 @@
 
 /* Browser-window globals (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global gBrowser, ConfirmationHint, PanelMultiView, ShortcutUtils,
-   SiteDataManager, delayedStartupPromise */
+/* global gBrowser, ConfirmationHint, ShortcutUtils, SiteDataManager,
+   delayedStartupPromise */
 
 /* Developer mode, each window's half (KoiDevMode.sys.mjs is the app's).
  * While the selected tab is in dev mode (KoiDevMode.isActive), [koi-devmode]
@@ -19,8 +19,6 @@
  * once the devtools have registered their keys. */
 
 (() => {
-  const XHTML = "http://www.w3.org/1999/xhtml";
-
   function build() {
     const { KoiDevMode } = ChromeUtils.importESModule(
       "chrome://browser/content/koi-devmode/KoiDevMode.sys.mjs"
@@ -36,20 +34,6 @@
       }
       return node;
     };
-
-    // ☰ ▸ Developer Mode, after More Tools. The view may still be in the
-    // menu's template; the node keeps its listener when the template is
-    // moved into the document on first open.
-    const toggle = document.createElementNS(XHTML, "moz-toggle");
-    toggle.id = "koi-appmenu-devmode";
-    toggle.className = "koi-appmenu-switch";
-    toggle.setAttribute("label", "Developer Mode");
-    // Switch at the row's end, where the menu keeps its other controls.
-    toggle.setAttribute("inputlayout", "inline-end");
-    toggle.addEventListener("toggle", () => {
-      KoiDevMode.enabled = toggle.pressed;
-    });
-    PanelMultiView.getViewNode(document, "appMenu-more-button2").after(toggle);
 
     // The two buttons.
     const cluster = element("toolbaritem", {
@@ -203,7 +187,7 @@
     document.getElementById("unified-extensions-button").before(cluster);
 
     // Rendering. The window follows the module's state; it holds none.
-    const renderTab = () => {
+    const render = () => {
       const browser = gBrowser.selectedBrowser;
       document.documentElement.toggleAttribute(
         "koi-devmode",
@@ -225,17 +209,10 @@
       menuButton.toggleAttribute("disabled", inert);
     };
 
-    const render = () => {
-      toggle.toggleAttribute("pressed", KoiDevMode.enabled);
-      renderTab();
-    };
-
     const observer = {
       observe(subject, topic) {
-        if (topic == "koi-devmode") {
+        if (topic == "koi-devmode" || subject == gBrowser.selectedBrowser) {
           render();
-        } else if (subject == gBrowser.selectedBrowser) {
-          renderTab();
         }
       },
     };
@@ -250,7 +227,7 @@
       { once: true }
     );
 
-    gBrowser.tabContainer.addEventListener("TabSelect", renderTab);
+    gBrowser.tabContainer.addEventListener("TabSelect", render);
     gBrowser.addTabsProgressListener({
       onLocationChange(browser, webProgress) {
         if (!webProgress.isTopLevel) {
@@ -258,7 +235,7 @@
         }
         KoiDevMode.reapply(browser);
         if (browser == gBrowser.selectedBrowser) {
-          renderTab();
+          render();
         }
       },
     });

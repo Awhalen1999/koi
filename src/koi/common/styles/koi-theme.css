@@ -174,10 +174,9 @@
    * patch), and page content renders out of process; backdrop-filter has
    * nothing to sample in either place. These films carry the chrome band.
    *
-   * Every window is one recipe in one colour, its TINT: the neutral solid,
-   * or a dark colour at the solid's lightness carrying a hue (oklch 20%
-   * lightness, 0.06 chroma), so the white ink reads the same on any of
-   * them. A private window is violet (koi-shell.css).
+   * Every window is one recipe in one colour, its TINT: the neutral ground,
+   * the colour picked in Settings (The window's colour, below), or a private
+   * window's violet (koi-shell.css).
    *   SHELL — the window's own film, the tint at 65%: the wallpaper tints
    *           the window but never decides it, and a bright one is held
    *           down for the white ink (resting tab names stay above 4.5:1
@@ -194,7 +193,7 @@
    *   WELL   — any glyph's hover (focus is the caret's job)
    *   HOVER  — a hovered pill, a pressed glyph
    *   RAISED — the active surface (a selected row) */
-  --koi-window-tint: var(--koi-solid);
+  --koi-window-tint: var(--koi-ground);
   --koi-window-tint-private: oklch(from var(--koi-private) 0.2 0.06 h);
   --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 65%, transparent);
   --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 75%, transparent);
@@ -203,20 +202,23 @@
   --koi-glass-raised: rgba(255, 255, 255, 0.27);
 
   /* Solid ------------------------------------------------------------------
-   * The one opaque surface: the ground behind a page that paints no
-   * background, the address field, and everything Firefox or Koi floats
-   * over the page (panels, the address dropdown, findbar, status label,
-   * bookmark menus). Opaque because nothing behind it can be blurred and page text ghosts through anything less: a panel takes it at
-   * 98%, which only softens it over a bright page (95% lets the text read
-   * through). A neutral near-black, edged by --koi-hair so a surface over a
-   * dark page still reads. Light pages get --koi-solid-light.
+   * The one opaque surface: the address field and everything Firefox or Koi
+   * floats over the page (panels, the address dropdown, findbar, status
+   * label, bookmark menus). Opaque because nothing behind it can be blurred
+   * and page text ghosts through anything less: a panel takes it at 98%,
+   * which only softens it over a bright page (95% lets the text read
+   * through). A neutral near-black unless the window has a colour, edged by
+   * --koi-hair so a surface over a dark page still reads. GROUND is that
+   * near-black whatever the colour: behind a page that paints no background,
+   * where light pages get --koi-ground-light.
    *
    * On the solid, films step from LIFT: a hovered row and a control at rest
    * (a lighter fill, and for a row a small shadow); HOVER, a hovered control
    * or a pressed row; then the glass WELL for a pressed control. RULE is the
    * hairline between groups of rows. */
-  --koi-solid: #121212;
-  --koi-solid-light: #fff;
+  --koi-ground: #121212;
+  --koi-ground-light: #fff;
+  --koi-solid: var(--koi-ground);
   /* LIFT mixed opaque, for a surface on the solid that also leaves it: the
    * address field, whose results hang over the page. */
   --koi-solid-lift: color-mix(in srgb, #fff 9%, var(--koi-solid));
@@ -261,6 +263,47 @@
   /* A status leaving: slower than it arrived, so a glance still catches it
    * (the agent's ring and tag, koi-agents.css). */
   --koi-fade-out: 500ms ease-out;
+}
+
+/* The window's colour, picked in Settings (koi.tint): Firefox follows the
+ * pref in every open window. One dark lightness, so the white ink reads the
+ * same on each, with the films a little stronger than the neutral ones, or
+ * the wallpaper washes the colour out. Everything opaque takes it whole. A
+ * private window keeps its violet. */
+:root:not([privatebrowsingmode="temporary"]) {
+  @media not -moz-pref("koi.tint", "none") {
+    --koi-solid: var(--koi-window-tint);
+    --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 78%, transparent);
+    --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 80%, transparent);
+  }
+
+  @media -moz-pref("koi.tint", "blue") {
+    --koi-window-tint: oklch(0.28 0.055 258);
+  }
+
+  @media -moz-pref("koi.tint", "cyan") {
+    --koi-window-tint: oklch(0.28 0.048 211);
+  }
+
+  @media -moz-pref("koi.tint", "orange") {
+    --koi-window-tint: oklch(0.28 0.055 52);
+  }
+
+  @media -moz-pref("koi.tint", "yellow") {
+    --koi-window-tint: oklch(0.28 0.055 94);
+  }
+
+  @media -moz-pref("koi.tint", "pink") {
+    --koi-window-tint: oklch(0.28 0.055 345);
+  }
+
+  @media -moz-pref("koi.tint", "green") {
+    --koi-window-tint: oklch(0.28 0.055 152);
+  }
+
+  @media -moz-pref("koi.tint", "red") {
+    --koi-window-tint: oklch(0.28 0.055 21);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

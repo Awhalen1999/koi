@@ -182,7 +182,6 @@
     box-shadow: 0 0 0 2px var(--koi-solid);
   }
 
-  #koi-agents-panel[state="off"] &,
   #koi-agents-steps:not([connected]) & {
     background-color: var(--koi-fill-lift);
     fill: var(--koi-fg-2);
@@ -215,28 +214,14 @@
   padding: 0 calc(var(--koi-inset) - var(--koi-panel-padding)) var(--koi-space-8);
 }
 
-/* [state] is off, ready, connected, port or error (koi-agents.js render). */
+/* [state] is ready, connected, port or error (koi-agents.js render). */
 #koi-agents-panel {
-  &:is([state="off"], [state="ready"]) .koi-agents-actions,
-  &:not([state="off"]) .koi-agents-caption,
+  &[state="ready"] .koi-agents-actions,
   &:not([state="ready"], [state="connected"]) .koi-agents-this-tab,
   &:not([state="connected"]) :is(.koi-agents-show, .koi-agents-disconnect),
   &:not([state="port"], [state="error"]) .koi-agents-retry {
     display: none;
   }
-}
-
-/* The switch is a ROW: moz-toggle's box is 22px around its 20px track. */
-.koi-agents-switch {
-  padding: calc((var(--koi-row) - 22px) / 2) var(--koi-inset);
-}
-
-/* What Allow agents does, under the switch while it is off. */
-.koi-agents-caption {
-  padding: 0 var(--koi-inset) var(--koi-space-8);
-  color: var(--koi-fg-3);
-  font-size: var(--koi-text-12);
-  line-height: var(--koi-line-12);
 }
 
 .koi-agents-row {
