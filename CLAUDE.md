@@ -373,7 +373,9 @@ first: the update deletes it. Wait for the baseline commit before touching
    one Rust crate on one core).
 4. Check the user agent still ends in `Firefox/<version>` (App identity),
    and diff the new `firefox.js` against the old for features to switch
-   off or to put to the PM.
+   off or to put to the PM. Hold what the update adds against the rule on
+   Mozilla (Decisions): new strings with the brand name in them, links to
+   mozilla.org, `kit-*` pictures and promos.
 5. Look at everything against captures from the previous version: both
    rows, the address field, folders and their editor, the board, the find
    bar, the dropdown, the panels, Settings, the empty state, error pages, a
@@ -626,7 +628,7 @@ then `npm run import`.
 Some Firefox brand glyphs live in Mozilla's theme dirs, out of branding's
 reach. Surfer's `copyManual` handles them: any non-`.patch` file under
 `src/<mozilla path>` replaces Mozilla's file with a symlink to Koi's and is
-listed in `engine/.gitignore`. Zero patches. Koi replaces fourteen:
+listed in `engine/.gitignore`. Zero patches. Koi replaces twenty-four:
 
 - `src/browser/themes/shared/sidebar/firefox.svg` — the monochrome "this
   browser" glyph (About Koi nav item, Settings headers). Bare mark,
@@ -640,19 +642,28 @@ listed in `engine/.gitignore`. Zero patches. Koi replaces fourteen:
   badge in about:addons and the address bar's quick action, and the logo of
   Firefox's private page and Nova's indicator button, neither shown in Koi.
   One file under two names: the ghost on a `--koi-private` disk.
-- `src/toolkit/themes/shared/illustrations/kit-{concerned,happy,confetti,holding-lock,in-circle}.svg`
-  and `src/toolkit/themes/shared/extensions/kit-addons.svg` — the fox-kit
-  illustrations, one Koi file under six names. Every consumer is a
+- `src/toolkit/themes/shared/illustrations/kit-{concerned,happy,confetti,holding-lock,in-circle}.svg`,
+  `src/toolkit/themes/shared/extensions/kit-addons.svg` and
+  `src/browser/themes/shared/sidebar/kit-history-import.svg` — the fox-kit
+  promos, one Koi file under seven names. Every consumer is a
   `moz-promo`, four of them `imagedisplay="cover"` (cropped to the card's
   text height), which rules out the tile: the bare mark at 40% on a
   transparent square, centred, `context-fill` (40%, not 50%, because a
-  one-line card crops the top ~30%). Seen on the default-browser card and
-  Add-ons' empty list.
-- `src/toolkit/themes/shared/illustrations/{no-connection,security-error}.svg`
-  — the fox on the error pages (a page that would not load, a connection
-  that is not secure; the only two illustrations they use,
-  net-error-illustrations.mjs). The mark in flat `#889098`, since the page
-  draws one image for light and dark.
+  one-line card crops the top ~30%). Seen on the default-browser card,
+  Add-ons' empty list and the History sidebar's import card.
+- `src/toolkit/themes/shared/illustrations/{no-connection,security-error,kit-sympathetic}.svg`,
+  `src/browser/themes/shared/sidebar/kit-{page-history,tabs-devices,tabs-devices-error,qr-tabs-devices-empty}.svg`,
+  `src/toolkit/components/satchel/megalist/content/icons/cpm-fox-illustration.svg`
+  and `src/devtools/client/themes/images/fox-smiling.svg` — the fox on the
+  pages that draw one image for light and dark, one Koi file under nine
+  names: the mark in flat `#889098`. The error pages (their only two,
+  net-error-illustrations.mjs), about:restartrequired, the empty History and
+  Synced Tabs sidebars (one was a QR code for Firefox's phone app), the empty
+  passwords page and devtools' Performance panel.
+- `src/browser/base/content/default-bookmarks.html` — an empty list, where
+  Firefox gives a new profile a "Mozilla Firefox" folder.
+- `src/browser/base/content/overrides/app-license.html` — the top of
+  about:license, which says who made these binaries.
 - `src/toolkit/mozapps/update/updater/release_{primary,secondary}.der` —
   the public half of Koi's update signing key, in both of the release
   channel's slots: the updater applies only updates signed
@@ -676,6 +687,10 @@ the sandbox pref (Workflow).
   (postinstall)**, or `npm install` silently reverts them: surfer's
   `branding-patch.js` (the URLs of surfer's original project, hardcoded) and
   `async-icns/icns.js` (`rmdir(…, {recursive})`, removed in Node ≥ 24).
+- **surfer.json's `vendor` is Mozilla on purpose.** Surfer writes it only into
+  `-vendor-short-name` (and Windows files), and Firefox's strings use that
+  name for what Mozilla does: its list of sites closed to extensions, reports
+  about an extension. `MOZ_APP_VENDOR` is separate, and Koi.
 - `.surfer/patchCount` records the patch count at last import; if it
   disagrees with `src/`, `surfer build` emits a blocking warning.
 - **`surfer reset` runs `git clean -fdx` inside `engine/`**, deleting the
@@ -715,7 +730,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 41 rows, all
+After `npm run import`, `git -C engine status --short` shows 56 rows, all
 attributable. Check the list, not the number:
 
 | Rows | Source |
@@ -726,8 +741,8 @@ attributable. Check the list, not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{browser.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 19 patches |
-| ` T ` × 14 | the replaced assets above |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{aboutDialog.xhtml,browser.xhtml,browser-menubar.inc.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs`, `browser/locales/en-US/browser/{firefoxView.ftl,preferences/fxaPairDevice.ftl}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 24 patches |
+| ` T ` × 24 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
 ---
@@ -1163,8 +1178,8 @@ named.
   join a bundle in a hash set's order), and a second copy of a Firefox file
   in a higher-priority source (every message not in the copy went
   unresolved). Firefox's panels beyond words: the app menu's sign-in promo
-  card and the history and bookmarks views' sync promos are hidden, Learn
-  More leaves permission prompts, the bookmark editor says Bookmark Added
+  card and the history and bookmarks views' sync promos are hidden, the
+  bookmark editor says Bookmark Added
   with Remove and Done, site information is headed by the host alone, and
   the folder editor's actions carry glyphs and Delete Folder says what it
   closes. The polish pass of 2026-10-30 (a pilot of the packaged build in a
@@ -1206,11 +1221,25 @@ named.
   leave search matching them: a pane heading over nothing. The nav's help
   button is `hidden` in preferences-xhtml.patch. "Firefox Relay" stays: it
   names Mozilla's service.
+- **Koi and Mozilla** (2026-12-24). The rule, app-wide: anything that speaks
+  for Koi is Koi's own, anything advertising Mozilla's products goes, and
+  anything Mozilla really provides stays as it is, its name included. Koi does
+  not hide that it is built on Firefox. So Terms, Privacy and feedback lead to
+  Koi, whose feedback is its GitHub issues; there is no Get Help, donation
+  line, starter bookmarks, Firefox View or fox; and nothing offers a Koi for
+  phones, since the app that syncs with Koi there is Firefox, which is what the
+  pairing window says. Kept: Learn More links to Mozilla's support site,
+  wherever Firefox has them (a permission prompt, a result's "…" menu), the
+  extension store, the Mozilla account, about:credits. An item goes in the
+  menu bar's markup (browser-menubar-inc-xhtml.patch) rather than a script:
+  macOS shows the same menu with no window open, where Koi's scripts do not
+  run. Lines on Firefox's pages go in koi-pages.css.
 - **What is switched off** (`prefs/firefox/`): vertical tabs
   locked off, the trust panel off, the "Firefox Suggest" label, trending
   searches, the auto-opening downloads panel, CFR, UITour, every
-  AI feature and Nimbus rollouts (2026-11-28, telemetry.yaml: with studies
-  already off, Koi changes only with a release). Firefox's tab hover
+  AI feature, Firefox Relay's offer on sign-up fields, Mozilla's message feed,
+  and Nimbus rollouts and updates to the built-in add-ons (telemetry.yaml:
+  with studies already off, Koi changes only with a release). Firefox's tab hover
   previews stay, on trial.
 - **The address bar suggests only the user's own things**
   (firefox/urlbar.yaml): history, bookmarks, open tabs, recent searches, top
@@ -1241,11 +1270,9 @@ named.
 
 **Not yet done:** Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
 tint, re-pointing View › Show All Tabs at the board, a bookmarks surface with
-folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision. No fox shows by default; the urlbar's "Firefox View" quick action
-(typed) still has one. Help ▸ Get Help, Share Ideas and Feedback and
-Switching to a New Device still lead to Mozilla's Firefox pages until Koi
-has its own. Strings naming Firefox literally ("Firefox
-Labs") go into koi.ftl as they are found.
+folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision, a
+help page of Koi's own. Strings naming Firefox literally go into koi.ftl as
+they are found.
 
 **Known issues, found and not yet fixed:**
 

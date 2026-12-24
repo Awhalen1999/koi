@@ -295,9 +295,9 @@ toolbarseparator.proton-zap {
   display: none;
 }
 
-/* Nova makes Help's "Switching to a New Device" a promo card (panelUI.js);
- * the app menu's promos are hidden, and the item stays in the Help menu. */
-#appMenu-nova-switch-device-promo {
+/* The account menu's "Get Koi for Android or iOS" (browser-sync.js shows it
+ * while sync is off): there is no such Koi. */
+#PanelUI-fxa-menu-get-firefox-mobile {
   display: none;
 }
 
@@ -386,12 +386,6 @@ panel[type="arrow"] moz-promo {
  * dismissed one state at a time). Koi shows none. */
 #PanelUI-history-sync-promo,
 #PanelUI-bookmarks-sync-promo {
-  display: none;
-}
-
-/* Permission prompts: no Learn More. The link explains the permission on
- * Mozilla's support site; the prompt says what the site asks for. */
-.popup-notification-learnmore-link {
   display: none;
 }
 

@@ -547,15 +547,10 @@
   /* A result's "…" menu holds Remove from History, the only way to drop a
    * page from suggestions, so it stays. It is a panel-list drawn
    * inside the dropdown, so it takes the solid; its tokens are in a
-   * shadow root this document outranks. "Learn more" (Mozilla's support
-   * site) goes; keyboard navigation skips hidden items (panel-list.mjs). */
+   * shadow root this document outranks. */
   & .urlbarView-result-menu {
     --panel-list-background-color: var(--koi-solid);
     --panel-list-border-color: var(--koi-hair);
-  }
-
-  & .urlbarView-result-menuitem[data-command="help"] {
-    display: none;
   }
 
   /* The rows: a result's address at the third ink and the secondary size

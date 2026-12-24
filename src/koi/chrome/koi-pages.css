@@ -28,6 +28,22 @@
     --background-color-information: color-mix(in srgb, AccentColor 12%, transparent);
     --icon-color-information: AccentColor;
   }
+
+  /* Lines that speak as Koi and lead to Mozilla: About Koi's community,
+   * donation and help lines, about:support's "our support website", and
+   * about:restartrequired's "we're working on a fix" (a Mozilla bug). */
+  #communityDesc,
+  #contributeDesc,
+  #aboutDialogHelpLink,
+  [data-l10n-id="page-subtitle"],
+  [data-l10n-id^="restart-required-fix-"] {
+    display: none;
+  }
+
+  /* Its gap from the help link before it. */
+  description > #submit-feedback {
+    margin-inline-start: 0;
+  }
 }
 
 /* The PDF viewer is shown under the PDF's own address, which no URL rule

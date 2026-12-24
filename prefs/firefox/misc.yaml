@@ -6,6 +6,20 @@
 - name: browser.preferences.moreFromMozilla
   value: false
 
+# Firefox Relay's "Get a free email mask" on sign-up fields. Its checkbox in
+# Settings still turns it on.
+- name: signon.firefoxRelay.feature
+  value: "disabled"
+
+# Where Koi's own words lead, in place of Mozilla's: Share Ideas and Feedback
+# (Help, About Koi), and the button in a backup file that offers the browser it
+# came from.
+- name: app.feedback.baseURL
+  value: "https://github.com/Awhalen1999/koi/issues"
+
+- name: browser.backup.template.fallback-download.release
+  value: "https://koi.surf/"
+
 # A build this many days old checks for an update at startup. Surfer's
 # branding never defines it, and without it the old-build check throws in
 # BrowserGlue._onFirstWindowLoaded, silently skipping everything after it:

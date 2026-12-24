@@ -36,6 +36,12 @@
 - name: nimbus.rollouts.enabled
   value: false
 
+# The same for the add-ons built into Firefox (form autofill, site fixes):
+# Mozilla's server can replace them between releases. The site fixes' own list
+# still updates (remote settings).
+- name: extensions.systemAddon.update.enabled
+  value: false
+
 # Sends interest data to Mozilla for add-on recommendations.
 - name: browser.discovery.enabled
   value: false

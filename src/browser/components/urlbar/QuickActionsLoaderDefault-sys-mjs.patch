@@ -1,0 +1,16 @@
+diff --git a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+index 1208f16c8c9b7c8c963bbb97693fa0e57c82b170..7047c4ba134b6683aad379c1e25931f4e1761d51 100644
+--- a/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
++++ b/browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs
+@@ -391,7 +391,10 @@ export class QuickActionsLoaderDefault {
+   static #loadedPromise = null;
+ 
+   static async load() {
+-    let keys = Object.keys(DEFAULT_ACTIONS);
++    // Koi: Firefox's help and features, not Koi's.
++    let keys = Object.keys(DEFAULT_ACTIONS).filter(
++      key => !["help", "firefoxview", "labs"].includes(key)
++    );
+     for (const key of keys) {
+       let actionData = DEFAULT_ACTIONS[key];
+       let messages = await lazy.gFluentStrings.formatMessages(

@@ -24,6 +24,12 @@
 - name: browser.newtabpage.activity-stream.asrouter.userprefs.cfr.features
   value: false
 
+# The feed those come from, which ASRouter fetches from Mozilla every hour: it
+# also carries announcements that no switch above covers. Firefox's own value
+# with enabled turned off.
+- name: browser.newtabpage.activity-stream.asrouter.providers.cfr
+  value: '{"id":"cfr","enabled":false,"type":"remote-settings","collection":"cfr","updateCycleInMs":3600000}'
+
 # UITour lets mozilla.org pages open and highlight parts of the chrome.
 - name: browser.uitour.enabled
   value: false

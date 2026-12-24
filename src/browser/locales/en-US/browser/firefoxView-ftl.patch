@@ -1,0 +1,13 @@
+diff --git a/browser/locales/en-US/browser/firefoxView.ftl b/browser/locales/en-US/browser/firefoxView.ftl
+index 78cda581da39c7970f65ee62017d04f1f7377995..08cc501838ee5a0c3870d736ddc4e7d67a4edc02 100644
+--- a/browser/locales/en-US/browser/firefoxView.ftl
++++ b/browser/locales/en-US/browser/firefoxView.ftl
+@@ -35,7 +35,7 @@ firefoxview-syncedtabs-adddevice-primarybutton = Try { -brand-product-name } for
+ 
+ # "Your tabs called" - this is playful messaging indicating that a user can find their synced tabs on their phone.
+ firefoxview-syncedtabs-adddevice-header-3 = Your tabs called. They’re on your phone.
+-firefoxview-syncedtabs-adddevice-description-3 = Scan the QR code to get { -brand-product-name } for mobile and start syncing your open tabs and more. Learn how to <a data-l10n-name="url">connect additional devices</a>.
++firefoxview-syncedtabs-adddevice-description-3 = Sign in to the same account in Firefox on your phone, or in { -brand-product-name } on another Mac, to see its tabs here. Learn how to <a data-l10n-name="url">connect additional devices</a>.
+ 
+ firefoxview-tabpickup-synctabs-primarybutton = Sync open tabs
+ firefoxview-tabpickup-synctabs-primarybutton-2 = Turn on tab syncing

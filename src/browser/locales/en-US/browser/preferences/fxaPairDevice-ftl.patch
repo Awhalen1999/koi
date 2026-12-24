@@ -1,0 +1,15 @@
+diff --git a/browser/locales/en-US/browser/preferences/fxaPairDevice.ftl b/browser/locales/en-US/browser/preferences/fxaPairDevice.ftl
+index 9090377b52bde1dc35cccc013393afb3c1c69b6a..f5ffa997dcaa54596bb5be6e6b6c388df24ca498 100644
+--- a/browser/locales/en-US/browser/preferences/fxaPairDevice.ftl
++++ b/browser/locales/en-US/browser/preferences/fxaPairDevice.ftl
+@@ -5,8 +5,8 @@
+ fxa-pair-device-dialog-sync2 =
+     .style = min-width: 32em;
+ 
+-fxa-qrcode-pair-title = Sync { -brand-product-name } on your phone or tablet
+-fxa-qrcode-pair-step1 = 1. Open { -brand-product-name } on your mobile device.
++fxa-qrcode-pair-title = Sync with Firefox on your phone or tablet
++fxa-qrcode-pair-step1 = 1. Open Firefox on your mobile device.
+ 
+ fxa-qrcode-pair-step2-device-steps = 2. Go to the menu and tap <strong>Sign in</strong>
+ 

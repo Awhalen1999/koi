@@ -48,9 +48,6 @@ koi-bookmarks-manage-bookmarks =
 koi-appmenu-developer-tools-subheader = Browser Tools
 koi-appmenu-developer-tools-extensions =
     .label = Extensions for Developers
-koi-appmenu-get-help =
-    .label = Get Help
-    .accesskey = h
 koi-appmenu-help-more-troubleshooting-info =
     .label = More Troubleshooting Information
     .accesskey = t
@@ -66,6 +63,12 @@ koi-appmenu-help-not-deceptive =
 koi-appmenu-help-exit-troubleshoot-mode =
     .label = Turn Troubleshoot Mode Off
     .accesskey = M
+
+## Tools menu (browser/menubar.ftl)
+
+koi-menu-tools-fxa-re-auth =
+    .label = Reconnect to Sync…
+    .accesskey = R
 
 ## The chrome (browser/browser.ftl)
 
