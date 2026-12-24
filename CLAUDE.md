@@ -787,11 +787,10 @@ named.
 - **The toolbar is the top of the card, and the selected tab is the
   toolbar's** (2026-11-09; koi-shell.css, The card; koi-chrome.css, The
   selected tab). The glass is the window and is always dark: the window's tint
-  (the solid's near-black, or the colour picked in Settings, with stronger films) at 65% on the blur (2026-11-27; 75%
-  read too strong and a lighter grey film read as a tint), white ink,
+  (the solid's near-black, or the colour picked in Settings, with stronger films), a step lighter so the selected tab shows over a dark wallpaper (2026-12-24), at 70% on the blur, white ink,
   resting tab names and the tab row's buttons
   at the second ink (60%; white under the pointer or open), above 4.5:1
-  over a white wallpaper (5.0 at its lightest, 2026-11-28). The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 9% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
+  over a white wallpaper. The toolbar and the selected tab are BAR, the tint at 75% on that film, so about 8% of the wallpaper comes through (the two never overlap, which would show), and so is the empty tab's card, under which the blank page paints nothing (koi-newtab.css); the address field is the solid's LIFT, mixed opaque for its
   dropdown. Tabs have no fill at rest and a pill under the
   pointer (2026-11-11; a resting fill was taken out); the selected
   one runs down into the toolbar with a curve at each foot, so the join is
@@ -1194,9 +1193,10 @@ named.
 - **The window's colour** (2026-12-23; koi-theme.css, The window's colour):
   `koi.tint`, "none" at first, picked in Settings ▸ Appearance and kept per
   profile. It tints both rows, the address field, every panel, the find bar,
-  the board and Settings; a private window stays violet. The sheet follows the
-  pref through Gecko's `@media -moz-pref()`, so every open window changes at
-  once and no script is involved.
+  the board and Settings; a private window stays violet. All seven share one
+  lightness and strength, picked on real screens (2026-12-24: 0.6.0's were too
+  strong). The sheet follows the pref through Gecko's `@media -moz-pref()`, so
+  every open window changes at once and no script is involved.
 - **Firefox's settings page leaves groups out rather than hiding them.**
   preferences-js.patch drops group ids from `CONFIG_PANES`, so they are never
   built and search cannot find them: Firefox Home (Koi's new windows and tabs

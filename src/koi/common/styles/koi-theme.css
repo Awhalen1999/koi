@@ -177,15 +177,16 @@
    * Every window is one recipe in one colour, its TINT: the neutral ground,
    * the colour picked in Settings (The window's colour, below), or a private
    * window's violet (koi-shell.css).
-   *   SHELL — the window's own film, the tint at 65%: the wallpaper tints
-   *           the window but never decides it, and a bright one is held
-   *           down for the white ink (resting tab names stay above 4.5:1
-   *           over white). Over a dark wallpaper it falls to the card's
-   *           own black, so the selected tab carries an edge (koi-chrome.css).
+   *   SHELL — the window's own film, the tint a step lighter, at 70%: the
+   *           wallpaper tints the window but never decides it, and a bright
+   *           one is held down for the white ink (resting tab names stay
+   *           above 4.5:1 over white). Lighter, or over a dark wallpaper the
+   *           selected tab fades into its row; the step is small there, so
+   *           the tab also carries an edge (koi-chrome.css).
    *   BAR   — the tint at 75% on the shell: the toolbar, its notification
    *           bars, the selected tab and the empty tab's card. On the shell,
    *           so the wallpaper reaching it is both shares multiplied (about
-   *           9%) and the window reads as one piece. Only where the
+   *           8%) and the window reads as one piece. Only where the
    *           wallpaper is behind: over a page nothing is blurred. Its
    *           pieces must never overlap, or the join shows.
    * On the shell, a ladder of white films (a folder's tray rests on the
@@ -195,7 +196,8 @@
    *   RAISED — the active surface (a selected row) */
   --koi-window-tint: var(--koi-ground);
   --koi-window-tint-private: oklch(from var(--koi-private) 0.2 0.06 h);
-  --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 65%, transparent);
+  --koi-window-shell: oklch(from var(--koi-window-tint) calc(l + 0.04) c h);
+  --koi-glass-shell: color-mix(in srgb, var(--koi-window-shell) 70%, transparent);
   --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 75%, transparent);
   --koi-glass-well: rgba(255, 255, 255, 0.17);
   --koi-glass-hover: rgba(255, 255, 255, 0.22);
@@ -273,36 +275,36 @@
 :root:not([privatebrowsingmode="temporary"]) {
   @media not -moz-pref("koi.tint", "none") {
     --koi-solid: var(--koi-window-tint);
-    --koi-glass-shell: color-mix(in srgb, var(--koi-window-tint) 78%, transparent);
+    --koi-glass-shell: color-mix(in srgb, var(--koi-window-shell) 80%, transparent);
     --koi-glass-bar: color-mix(in srgb, var(--koi-window-tint) 80%, transparent);
   }
 
   @media -moz-pref("koi.tint", "blue") {
-    --koi-window-tint: oklch(0.28 0.055 258);
+    --koi-window-tint: oklch(0.26 0.045 258);
   }
 
   @media -moz-pref("koi.tint", "cyan") {
-    --koi-window-tint: oklch(0.28 0.048 211);
+    --koi-window-tint: oklch(0.26 0.045 211);
   }
 
   @media -moz-pref("koi.tint", "orange") {
-    --koi-window-tint: oklch(0.28 0.055 52);
+    --koi-window-tint: oklch(0.26 0.045 52);
   }
 
   @media -moz-pref("koi.tint", "yellow") {
-    --koi-window-tint: oklch(0.28 0.055 94);
+    --koi-window-tint: oklch(0.26 0.045 94);
   }
 
   @media -moz-pref("koi.tint", "pink") {
-    --koi-window-tint: oklch(0.28 0.055 345);
+    --koi-window-tint: oklch(0.26 0.045 345);
   }
 
   @media -moz-pref("koi.tint", "green") {
-    --koi-window-tint: oklch(0.28 0.055 152);
+    --koi-window-tint: oklch(0.26 0.045 152);
   }
 
   @media -moz-pref("koi.tint", "red") {
-    --koi-window-tint: oklch(0.28 0.055 21);
+    --koi-window-tint: oklch(0.26 0.045 21);
   }
 }
 
