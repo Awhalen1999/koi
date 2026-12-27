@@ -4,7 +4,8 @@
 
 /* What Koi brings over from Safari, Chrome and Firefox, a browser profile at
  * a time, all of it into the Koi profile that is running. The setup's Import
- * page shows it (koi-onboarding.js).
+ * page (koi-onboarding.js) and a new profile's editor (koi-profiles.js) show
+ * it.
  *
  * The work is done by Firefox's migrators (MigratorBase.sys.mjs), used
  * directly: Chrome's as it is, Safari's taught about Safari's profiles, and
@@ -408,7 +409,8 @@ const rowsOf = async browser => {
   }
   if (rows.length > 1) {
     for (const row of rows) {
-      row.name += ` (${row.profile.name})`;
+      row.own = row.profile.name;
+      row.name += ` (${row.own})`;
     }
   }
   return rows;
@@ -416,10 +418,11 @@ const rowsOf = async browser => {
 
 export const KoiImport = {
   /**
-   * @returns {Promise<{icon: string, name: string, brings: string,
-   *   locked?: boolean}[]>} Every browser profile on this Mac with something to
-   *   bring, those of the browser links open in first. A locked one goes to
-   *   open() before import().
+   * @returns {Promise<{icon: string, name: string, own?: string,
+   *   brings: string, locked?: boolean}[]>} Every browser profile on this Mac
+   *   with something to bring, those of the browser links open in first. `own`
+   *   is its own name, if its browser has several. A locked one goes to open()
+   *   before import().
    */
   async rows() {
     const rows = await Promise.all(

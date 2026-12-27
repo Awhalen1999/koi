@@ -350,8 +350,8 @@
       for (const topic of topics) {
         Services.obs.addObserver(onUpdateChange, topic);
       }
-      // The setup brings bookmarks and their icons over while the card is
-      // already up under it (src/koi/onboarding/).
+      // The setup, or a new profile's editor, brings bookmarks and their icons
+      // over while the card is already up (src/koi/onboarding/, profiles/).
       addEventListener("koi-setup-done", () => {
         if (marked.length) {
           refreshPins(cardTab);

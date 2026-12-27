@@ -66,6 +66,13 @@
   &[hidden] {
     display: none;
   }
+
+  & > span {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* The switcher ------------------------------------------------------------- */
@@ -119,11 +126,11 @@
 
 /* The editor, as the folder editor: the name, a row of pictures, the colours.
  * Delete Profile… is for this profile, in the error ink of Delete Folder
- * (tabs.css), whose id outranks the panel rows' colour; a new one has Done
- * instead. */
+ * (tabs.css), whose id outranks the panel rows' colour; a new one has Import
+ * from and Done instead. */
 #koi-profiles-editor {
   &[koi-new] .koi-profiles-delete,
-  &:not([koi-new]) .panel-footer {
+  &:not([koi-new], [koi-pending]) :is(.koi-profiles-import, .panel-footer) {
     display: none;
   }
 
@@ -177,6 +184,63 @@
       background-color: var(--koi-glass-well);
       box-shadow: inset 0 0 0 1.5px var(--appmenu-profiles-theme-bg);
       color: var(--appmenu-profiles-theme-bg);
+    }
+  }
+}
+
+/* A row with a pop-up button drawn as in Settings (koi-settings.css), and a
+ * line on what the pick brings. The menu is macOS's own. */
+.koi-profiles-import {
+  & > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--koi-tile-small);
+    padding: 0 var(--koi-space-4) 0 var(--koi-inset);
+  }
+
+  & > p {
+    margin: 0;
+    padding: 0 var(--koi-inset) var(--koi-space-6);
+    color: var(--koi-fg-2);
+    font-size: var(--koi-text-12);
+    line-height: var(--koi-line-12);
+  }
+
+  & menulist {
+    appearance: none;
+    min-width: 0;
+    max-width: 180px;
+    height: var(--koi-pill-height);
+    margin: 0;
+    padding: 0 var(--koi-pill-height) 0 var(--koi-inset);
+    border: none;
+    border-radius: var(--koi-radius-pill);
+    background:
+      url("chrome://browser/content/koi-icons/chevron-up-chevron-down.svg") right 9px center / var(--koi-icon-10) no-repeat,
+      radial-gradient(circle, var(--koi-fill-hover) 9.5px, transparent 10px) right 4px center / var(--koi-box) var(--koi-box) no-repeat;
+    -moz-context-properties: fill, fill-opacity;
+    fill: var(--koi-fg);
+    color: var(--koi-fg);
+    font: inherit;
+
+    &:hover {
+      background-color: var(--koi-fill-lift);
+    }
+
+    &:disabled {
+      padding: 0 var(--koi-space-6);
+      background: none;
+      color: var(--koi-fg-2);
+    }
+
+    &::part(label-box) {
+      margin: 0;
+      padding: 0;
+    }
+
+    &::part(icon) {
+      display: none;
     }
   }
 }

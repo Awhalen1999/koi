@@ -1100,9 +1100,13 @@ named.
   Koi opens on the editor; Firefox's chooser at launch is turned off, so the
   last profile used opens. Firefox does not tell other running Koi about a
   deleted profile, so a window coming forward calls its `databaseChanged`
-  as another Koi's change would, which also takes the badge off. Import is the
-  setup's (below), in a profile's first launch only. A Mozilla account syncs
-  data inside one profile, never the list of profiles.
+  as another Koi's change would, which also takes the badge off. A new
+  profile's editor has Import from: any browser profile on this Mac, whose name
+  and picture it takes until the user gives it others (2026-12-27), brought by
+  the setup's importer (below). A Mozilla account syncs data inside one
+  profile, never the list of profiles. Testing: a Koi started by one running
+  `--marionette` inherits its port and quits; give it another through
+  `MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS`.
 - **A new profile opens on a setup, in the first window** (2026-12-27;
   src/koi/onboarding/, koi-onboarding.js's header). It is the real window at
   the size it opens at, in the middle of the screen, with both rows and the
@@ -1140,9 +1144,10 @@ named.
   end. A setup quit half way opens on it again. The ember is the film's alone,
   used nowhere else in Koi.
   Declined: an account or email, a tour, pinning sites, an agents step, a
-  picker that matches browser profiles to Koi profiles, a window that starts
-  small and grows, and "Keep Koi in the Dock" (Firefox pins by killing the
-  Dock, and the whole screen blinks).
+  picker that matches browser profiles to Koi profiles, making several Koi
+  profiles in one import (only a profile's own Koi can write to it, so each
+  would need a hidden one), a window that starts small and grows, and "Keep Koi
+  in the Dock" (Firefox pins by killing the Dock, and the whole screen blinks).
   Testing: Welcome takes no click until the film's words arrive, so skip it
   first; `ui.prefersReducedMotion` = 1 shows the still. Every Marionette
   command moves focus to the page, so judge the

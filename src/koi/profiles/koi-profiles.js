@@ -17,7 +17,7 @@
  *   - The editor, the switcher's second view, for this profile: name,
  *     picture and colour, saved as they change, then Choose Photo… and
  *     Delete Profile…, which is Firefox's about:deleteprofile. A new
- *     profile's Koi opens on it.
+ *     profile's Koi opens on it, with Import from in place of Delete.
  * The first new profile is made in Settings (koi-settings.js) or the menu
  * bar, whose New Profile comes here; Firefox's own rows in ☰ are hidden
  * (koi-profiles.css). KoiProfiles.sys.mjs is the app-wide half. */
@@ -35,6 +35,8 @@
     "paw-print",
     "video-game-controller",
   ];
+  // The pictures that go without saying, for a profile named after a browser's.
+  const PICTURE_OF = { work: "briefcase", personal: "heart", school: "book" };
 
   // Firefox copies the add-on theme's colours into the profile at startup and
   // on every appearance change. Themes are off in Koi, so that would only
@@ -79,6 +81,11 @@
               <toolbarseparator/>
               <toolbarbutton class="subviewbutton subviewbutton-iconic koi-profiles-photo" label="Choose Photo…"/>
               <toolbarbutton class="subviewbutton subviewbutton-iconic koi-profiles-delete" label="Delete Profile…"/>
+              <vbox class="koi-profiles-import" hidden="true">
+                <toolbarseparator/>
+                <html:div>Import from<menulist native="true" aria-label="Import from"/></html:div>
+                <html:p role="status">This profile starts empty</html:p>
+              </vbox>
             </vbox>
             <html:moz-button-group class="panel-footer">
               <html:moz-button type="primary" class="koi-profiles-done" label="Done"/>
@@ -97,9 +104,12 @@
     const name = editor.querySelector(".koi-profiles-name");
     const pictures = editor.querySelector(".koi-profiles-pictures");
     const colors = editor.querySelector(".koi-profiles-colors");
+    const done = editor.querySelector(".koi-profiles-done");
     document.getElementById("mainPopupSet").append(fragment);
     // A Koi panel closes itself: Firefox's close-on-click is CustomizableUI's.
     const close = () => PanelMultiView.hidePopup(panel);
+    // What the editor's button does: Done, until there is something to import.
+    let act = close;
 
     for (const avatar of PICTURES) {
       const button = document.createElementNS(XHTML, "button");
@@ -168,12 +178,25 @@
         isNew ? "koi-profiles-editor" : "koi-profiles-list"
       );
       editor.toggleAttribute("koi-new", isNew);
+      // A pick waits in Edit Profile if the panel was closed on it.
+      editor.toggleAttribute("koi-pending", act != close);
       if (isNew) {
         title.textContent = "New Profile";
       }
       PanelMultiView.openPopup(panel, pill, "bottomright topright").catch(
         console.error
       );
+    };
+
+    // macOS's dialogs close the panel. A new profile's editor comes back.
+    const aside = async ask => {
+      const isNew = editor.hasAttribute("koi-new");
+      close();
+      const answer = await ask();
+      if (isNew) {
+        open(true);
+      }
+      return answer;
     };
 
     // The switcher -----------------------------------------------------------
@@ -228,7 +251,7 @@
     });
     name.addEventListener("keydown", event => {
       if (event.key == "Enter") {
-        close();
+        done.click();
       }
     });
     pictures.addEventListener("click", event => {
@@ -246,7 +269,6 @@
     editor
       .querySelector(".koi-profiles-photo")
       .addEventListener("command", async () => {
-        close();
         const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
           Ci.nsIFilePicker
         );
@@ -256,7 +278,9 @@
           Ci.nsIFilePicker.modeOpen
         );
         picker.appendFilters(Ci.nsIFilePicker.filterImages);
-        const result = await new Promise(resolve => picker.open(resolve));
+        const result = await aside(
+          () => new Promise(resolve => picker.open(resolve))
+        );
         if (result != Ci.nsIFilePicker.returnOK) {
           return;
         }
@@ -290,7 +314,109 @@
         close();
         openTrustedLinkIn("about:deleteprofile", "tab");
       });
-    editor.querySelector(".koi-profiles-done").addEventListener("click", close);
+    done.addEventListener("click", () => act());
+
+    // A new profile can start as a copy of a browser's. Its name and picture
+    // follow the pick until the user gives it others.
+    const offerImport = async () => {
+      const { KoiImport } = ChromeUtils.importESModule(
+        "chrome://browser/content/koi-onboarding/KoiImport.sys.mjs"
+      );
+      const block = editor.querySelector(".koi-profiles-import");
+      const menu = block.querySelector("menulist");
+      const line = block.querySelector("p");
+      let found = await KoiImport.rows();
+      if (!found.length) {
+        return;
+      }
+      block.hidden = false;
+
+      const first = {
+        name: service.currentProfile.name,
+        avatar: service.currentProfile.avatar,
+      };
+      const given = { ...first };
+      const follow = async row => {
+        const { currentProfile } = service;
+        const own = row?.own ?? row?.name ?? first.name;
+        if (currentProfile.name == given.name) {
+          const taken = (await service.getAllProfiles())
+            .filter(({ id }) => id != currentProfile.id)
+            .map(profile => profile.name.toLowerCase());
+          given.name = own;
+          for (let n = 2; taken.includes(given.name.toLowerCase()); n++) {
+            given.name = `${own} ${n}`;
+          }
+          name.value = given.name;
+          await currentProfile.setNameAsync(given.name);
+        }
+        if (currentProfile.avatar == given.avatar) {
+          given.avatar = PICTURE_OF[own.toLowerCase()] ?? first.avatar;
+          await currentProfile.setAvatar(given.avatar);
+        }
+      };
+
+      const bring = async row => {
+        act = () => {};
+        menu.disabled = done.disabled = true;
+        done.label = line.textContent = "Importing…";
+        const { came, whole } = await KoiImport.import(row).catch(error => {
+          console.error(error);
+          return { whole: false };
+        });
+        // macOS's question about a browser's passwords closes the panel, just
+        // after it is answered.
+        await new Promise(resolve => setTimeout(resolve, 100));
+        line.textContent = whole
+          ? came
+          : `Koi could not bring everything from ${row.name}.`;
+        done.label = "Done";
+        done.disabled = false;
+        act = close;
+        if (panel.state != "open") {
+          open(true);
+        }
+        // The empty tab draws what came over (koi-newtab.js).
+        dispatchEvent(new Event("koi-setup-done"));
+      };
+
+      const items = new Map();
+      const pick = row => {
+        menu.selectedItem = items.get(row);
+        line.textContent = row?.brings ?? "This profile starts empty";
+        done.label = row ? "Import" : "Done";
+        act = row ? () => bring(row) : close;
+        return follow(row);
+      };
+      const fill = () => {
+        menu.removeAllItems();
+        items.clear();
+        items.set(undefined, menu.appendItem("None", ""));
+        menu.menupopup.append(document.createXULElement("menuseparator"));
+        for (const row of found) {
+          const item = menu.appendItem(row.name, "");
+          item.setAttribute("image", row.icon);
+          items.set(row, item);
+        }
+      };
+      fill();
+      pick();
+
+      menu.addEventListener("command", async ({ target }) => {
+        const [row] = [...items].find(([, item]) => item == target);
+        if (!row?.locked) {
+          pick(row);
+          return;
+        }
+        // macOS asks about Safari's folder, and a yes brings its profiles.
+        const opened = await aside(() => KoiImport.open(row, window));
+        found = found.flatMap(other =>
+          other == row && opened.length ? opened : [other]
+        );
+        fill();
+        pick(opened[0]);
+      });
+    };
 
     panel.addEventListener("popuphidden", event => {
       if (event.target == panel) {
@@ -339,6 +465,7 @@
 
     if (Services.prefs.getBoolPref(KoiProfiles.NEW_PREF, false)) {
       Services.prefs.clearUserPref(KoiProfiles.NEW_PREF);
+      await offerImport().catch(console.error);
       open(true);
     }
   }
