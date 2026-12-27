@@ -1,0 +1,436 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* First launch (koi-onboarding.js): the setup's pages, over the first browser
+ * window while both rows and the page are hidden. [koi-onboarding] on the
+ * root names the page on show, then "leaving" while Koi fades in.
+ *
+ * The pages are read once and hold little, so they set what the chrome never
+ * needs: a display face, a box to sit in, slower timings. Everything else is
+ * koi-theme.css. */
+
+/* Newsreader (SIL Open Font License, newsreader-ofl.txt), the headings'
+ * face. Latin only, as the pages are. */
+@font-face {
+  font-family: "Koi Display";
+  font-weight: 200 800;
+  src: url("chrome://browser/content/koi-onboarding/newsreader.woff2") format("woff2");
+}
+
+:root[koi-onboarding] {
+  /* A page arrives as the last one finishes leaving. */
+  --koi-onboarding-in: 400ms cubic-bezier(0.2, 0, 0, 1) 120ms;
+  --koi-onboarding-out: 150ms linear;
+
+  /* The pages' box and the row above it: the window goes no smaller while
+   * they are up. */
+  min-width: 600px;
+  min-height: 580px;
+
+  /* The glass settling into Koi's own, and a change of its colour. */
+  & body {
+    transition: background-color 400ms linear;
+  }
+
+  /* The rows and the page stay laid out, so Koi is ready underneath, but
+   * out of sight and out of the keyboard's reach. All but the window's own
+   * three buttons, which macOS draws only where their box is painted. */
+  & :is(#browser, #nav-bar, #notifications-toolbar, #TabsToolbar > :not(.titlebar-buttonbox-container)) {
+    :root:not([koi-onboarding="leaving"]) & {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    :root[koi-onboarding="leaving"] & {
+      transition: opacity 450ms linear 150ms;
+    }
+  }
+
+  /* Clearer glass than Koi's, while the wallpaper is the picture. From the
+   * page that picks its colour on, it is Koi's own. */
+  &:is([koi-onboarding="welcome"], [koi-onboarding="import"], [koi-onboarding="extensions"]) {
+    --koi-glass-shell: color-mix(in srgb, var(--koi-window-shell) 46%, transparent);
+  }
+}
+
+#koi-onboarding {
+  position: fixed;
+  inset: 0;
+  color: var(--koi-fg);
+  color-scheme: dark;
+  font: var(--koi-text-13) / var(--koi-line-13) var(--koi-font-sans);
+  -moz-window-dragging: drag;
+
+  :root[koi-onboarding="leaving"] & {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms linear;
+  }
+
+  & :is(button, label, input) {
+    -moz-window-dragging: no-drag;
+  }
+
+  & :is(button, input) {
+    appearance: none;
+    flex: none;
+    margin: 0;
+    border: 0;
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  & :focus-visible {
+    outline: 2px solid var(--koi-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Around the pages ----------------------------------------------------------
+ * Where you are, the way out and the way back: on every page but the first. */
+.koi-onboarding-steps,
+.koi-onboarding-skip,
+.koi-onboarding-back {
+  position: absolute;
+  transition:
+    opacity var(--koi-onboarding-out),
+    visibility var(--koi-onboarding-out);
+
+  :root[koi-onboarding="welcome"] & {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+.koi-onboarding-steps {
+  top: calc((var(--koi-tabs-height) - var(--koi-space-6)) / 2);
+  left: 50%;
+  display: flex;
+  gap: var(--koi-space-8);
+  translate: -50%;
+
+  & > i {
+    width: var(--koi-space-6);
+    height: var(--koi-space-6);
+    border-radius: var(--koi-space-6);
+    background: var(--koi-fg-3);
+    transition:
+      width 200ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 200ms linear;
+
+    &.koi-onboarding-on {
+      width: 20px;
+      background: var(--koi-fg);
+    }
+  }
+}
+
+.koi-onboarding-quiet {
+  height: var(--koi-pill-height);
+  padding: 0 var(--koi-inset);
+  border-radius: var(--koi-radius-pill);
+  background: none;
+  color: var(--koi-fg-2);
+
+  &:hover {
+    background-color: var(--koi-fill-hover);
+    color: var(--koi-fg);
+  }
+
+  &:active {
+    background-color: var(--koi-glass-well);
+  }
+}
+
+.koi-onboarding-skip {
+  top: calc((var(--koi-tabs-height) - var(--koi-pill-height)) / 2);
+  inset-inline-end: var(--koi-space-12);
+}
+
+/* Beside the main button, clear of Import's two. */
+.koi-onboarding-back {
+  bottom: var(--koi-space-4);
+  inset-inline-start: 62px;
+  width: var(--koi-tile-small);
+  height: var(--koi-tile-small);
+  background-image: url("chrome://browser/content/koi-icons/chevron-left.svg");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: var(--koi-icon-16);
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+/* A page ----------------------------------------------------------------------
+ * They share one box in the middle of the window, so the headings and the
+ * buttons never move. The next fades in where the last faded out. */
+.koi-onboarding-pages {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  width: 560px;
+  height: 468px;
+  translate: -50% -50%;
+
+  & > section {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--koi-onboarding-out),
+      visibility var(--koi-onboarding-out);
+
+    &.koi-onboarding-on {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity var(--koi-onboarding-in);
+    }
+
+    & > :is(h1, h2) {
+      margin: 0;
+      font:
+        400 38px/1.1 "Koi Display",
+        serif;
+      letter-spacing: -0.018em;
+    }
+
+    & > h1 {
+      font-size: 46px;
+    }
+
+    /* The first ink, not the second: on the clear glass a pale wallpaper
+     * leaves the second too faint to read. */
+    & > p {
+      max-width: 25em;
+      margin: var(--koi-space-12) 0 0;
+      font-size: var(--koi-text-15);
+      line-height: var(--koi-line-15);
+      text-wrap: balance;
+    }
+
+    /* Says what went wrong, and on Import where everything goes. Its line is
+     * always kept, so nothing moves when it speaks. */
+    & > .koi-onboarding-note {
+      max-width: none;
+      min-height: var(--koi-line-12);
+      margin-top: var(--koi-space-16);
+      color: var(--koi-fg-2);
+      font-size: var(--koi-text-12);
+      line-height: var(--koi-line-12);
+    }
+  }
+}
+
+.koi-onboarding-actions {
+  display: flex;
+  gap: var(--koi-space-8);
+  margin-top: auto;
+
+  & > button {
+    height: var(--koi-tile);
+    padding: 0 var(--koi-space-16);
+    border-radius: var(--koi-radius-tile);
+  }
+
+  /* The main action is white, as in the panels (koi-panels.css). */
+  & > .koi-onboarding-main {
+    min-width: 148px;
+    background: var(--koi-fg);
+    color: var(--koi-ground);
+    font-weight: 600;
+
+    &:hover {
+      background: color-mix(in srgb, var(--koi-fg) 88%, transparent);
+    }
+
+    &:active {
+      background: color-mix(in srgb, var(--koi-fg) 80%, transparent);
+    }
+
+    &:disabled {
+      background: var(--koi-glass-raised);
+      color: var(--koi-fg);
+    }
+  }
+}
+
+/* Welcome: the mark, plain white, over the words. Its ring's centre, not its
+ * box's, is on the centre line. */
+[data-page="welcome"] {
+  & > .koi-onboarding-mark {
+    width: calc(100px * 448 / 512);
+    height: 100px;
+    margin-block: 106px 34px;
+    background: var(--koi-fg);
+    mask: url("chrome://browser/content/koi-common/koi-mark.svg") center / contain no-repeat;
+    translate: calc(100% * (224 - 192) / 448);
+  }
+
+  & > .koi-onboarding-actions {
+    margin-top: var(--koi-space-32);
+  }
+}
+
+/* Rows: the browsers to bring things from, and the extensions. A tray on
+ * the glass, each row a picture, its words and a box or a switch. */
+.koi-onboarding-rows {
+  width: 420px;
+  margin-top: auto;
+  overflow: hidden auto;
+  border-radius: var(--koi-radius-page);
+  background: var(--koi-fill-lift);
+  text-align: start;
+
+  & > label {
+    display: flex;
+    align-items: center;
+    gap: var(--koi-space-12);
+    height: 56px;
+    padding: 0 var(--koi-space-16);
+
+    & + label {
+      box-shadow: inset 0 1px var(--koi-rule);
+    }
+
+    &:hover {
+      background: var(--koi-rule);
+    }
+
+    & > img {
+      width: var(--koi-tile-small);
+      height: var(--koi-tile-small);
+    }
+
+    & > span {
+      flex: 1;
+      min-width: 0;
+    }
+
+    & b,
+    & small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & b {
+      font-weight: 600;
+    }
+
+    & small {
+      color: var(--koi-fg-2);
+      font-size: var(--koi-text-12);
+      line-height: var(--koi-line-12);
+    }
+  }
+
+  & input:not([role]) {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 1.5px var(--koi-fg-3);
+
+    &:checked {
+      background: url("chrome://browser/content/koi-icons/checkmark.svg") center / var(--koi-icon-12) no-repeat var(--koi-fg);
+      box-shadow: none;
+      -moz-context-properties: fill;
+      fill: var(--koi-ground);
+    }
+  }
+
+  /* The panels' switch (koi-panels.css), as a plain checkbox. */
+  & input[role="switch"] {
+    width: 32px;
+    height: var(--koi-box);
+    border-radius: var(--koi-box);
+    background: radial-gradient(circle at 10px, var(--koi-fg) 7.5px, transparent 8px) var(--koi-hair);
+
+    &:checked {
+      background: radial-gradient(circle at 22px, var(--koi-fg) 7.5px, transparent 8px) var(--koi-accent);
+    }
+  }
+
+  /* A browser with several profiles has a row for each: one line high, wide
+   * enough for both of its halves, and a list that scrolls after seven, the
+   * eighth half in view. */
+  .koi-onboarding-several > & {
+    width: 500px;
+    max-height: calc(7.5 * var(--koi-row));
+    margin-top: 30px;
+    scrollbar-color: var(--koi-fg-3) transparent;
+    scrollbar-width: thin;
+
+    & > label {
+      flex: none;
+      height: var(--koi-row);
+
+      & > img {
+        width: var(--koi-icon-20);
+        height: var(--koi-icon-20);
+      }
+
+      & > span {
+        display: flex;
+        gap: var(--koi-space-16);
+        align-items: baseline;
+        justify-content: space-between;
+      }
+
+      & small {
+        flex: none;
+      }
+    }
+  }
+}
+
+/* The colours: the tints of koi-theme.css as the folder colours' dots, as
+ * Settings shows them, at a size to choose from once. */
+.koi-onboarding-colors {
+  display: flex;
+  gap: var(--koi-space-16);
+  margin-top: auto;
+
+  & > input {
+    width: var(--koi-tile);
+    height: var(--koi-tile);
+    border-radius: 50%;
+    background: var(--koi-onboarding-color);
+    box-shadow: inset 0 0 0 1px var(--koi-hair);
+
+    /* No colour: a struck-out ring. */
+    &[value="none"] {
+      background: linear-gradient(135deg, transparent 48%, var(--koi-fg-2) 48% 52%, transparent 52%), var(--koi-fill-lift);
+      box-shadow: inset 0 0 0 1.5px var(--koi-fg-3);
+    }
+
+    &:checked {
+      outline: 2px solid var(--koi-fg);
+      outline-offset: 3px;
+    }
+  }
+
+  & + b {
+    margin-top: var(--koi-space-16);
+    font-weight: 600;
+  }
+}
+
+[data-page="default"] > img {
+  width: 96px;
+  height: 96px;
+  margin-top: auto;
+}
+
+/* Over every transition above, whatever its selector. */
+@media (prefers-reduced-motion: reduce) {
+  :root[koi-onboarding] :is(body, #browser, #navigator-toolbox *, #koi-onboarding, #koi-onboarding *) {
+    transition: none !important;
+  }
+}

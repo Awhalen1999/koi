@@ -350,6 +350,13 @@
       for (const topic of topics) {
         Services.obs.addObserver(onUpdateChange, topic);
       }
+      // The setup brings bookmarks and their icons over while the card is
+      // already up under it (src/koi/onboarding/).
+      addEventListener("koi-setup-done", () => {
+        if (marked.length) {
+          refreshPins(cardTab);
+        }
+      });
       addEventListener(
         "unload",
         () => {

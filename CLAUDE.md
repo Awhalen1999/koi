@@ -77,9 +77,9 @@ moz.build in `src/koi/`; shared JS goes another way (below).
   `ChromeUtils.importESModule("chrome://browser/content/koi-….sys.mjs")`:
   no moz.build, no patch. A shared helper would go in `src/koi/common/`
   the same way; none exists yet. Window scripts are IIFEs. `el()` is in
-  koi-newtab.js and koi-board.js, with a variant that also sets text in
-  koi-agents.js: three six-line copies still cost less than the
-  indirection. The trigger is a helper worth sharing that is more than a
+  koi-newtab.js and koi-board.js, with variants in koi-agents.js,
+  koi-settings.js and koi-onboarding.js: five six-line copies still cost less
+  than the indirection. The trigger is a helper worth sharing that is more than a
   few lines.
 - **`src/koi/about/` is the content-page dir**, with rules no chrome dir has:
   its own `default-src chrome:` CSP, chrome:// assets (koi-theme.css
@@ -192,7 +192,8 @@ after every bump.
 - To read chrome state without touching the running Koi, start a second
   instance on a throwaway profile: `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 koi
   --marionette --remote-allow-system-access --no-remote --profile <dir>`
-  (set `marionette.port` in its user.js). Marionette speaks length-prefixed
+  (set `marionette.port` in its user.js, and `koi.onboarding.done` to true,
+  or a new profile opens on the setup). Marionette speaks length-prefixed
   JSON (`WebDriver:NewSession`, `Marionette:SetContext {value: "chrome"}`,
   `WebDriver:ExecuteScript`); without system access the chrome context is
   refused, and only the environment variable grants it
@@ -267,7 +268,8 @@ after every bump.
   as a stranger would: mark the DMG as a download (`xattr -w
   com.apple.quarantine "0083;<hex time>;Koi;<uuid>"`), drag Koi to
   Applications in its window, and expect only macOS's "downloaded from the
-  Internet" prompt. Then Google's test page,
+  Internet" prompt. Koi opens on its setup
+  (Decisions): walk it once. Then Google's test page,
   `testsafebrowsing.appspot.com/s/phishing.html`, must say "Deceptive site
   ahead" (the lists arrive about a minute after first launch;
   `about:url-classifier` shows each provider's last update). A new profile
@@ -731,7 +733,8 @@ the sandbox pref (Workflow).
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
 After `npm run import`, `git -C engine status --short` shows 56 rows, all
-attributable. Check the list, not the number:
+attributable (a release build adds `?? libgkrust.a.lto.o/`). Check the list,
+not the number:
 
 | Rows | Source |
 |---|---|
@@ -1087,9 +1090,45 @@ named.
   Koi opens on the editor; Firefox's chooser at launch is turned off, so the
   last profile used opens. Firefox does not tell other running Koi about a
   deleted profile, so a window coming forward calls its `databaseChanged`
-  as another Koi's change would, which also takes the badge off. No import yet: Firefox's migration wizard is the
-  route, for onboarding. A Mozilla account syncs data inside one profile,
-  never the list of profiles.
+  as another Koi's change would, which also takes the badge off. Import is the
+  setup's (below), in a profile's first launch only. A Mozilla account syncs
+  data inside one profile, never the list of profiles.
+- **A new profile opens on a setup, in the first window** (2026-12-27;
+  src/koi/onboarding/, koi-onboarding.js's header). It is the real window at
+  the size it opens at, in the middle of the screen, with both rows and the
+  page hidden under five short pages; at the end they fade in, and nothing is
+  ever resized or moved.
+  `koi.onboarding.done` is true once set up, false while a setup is unfinished
+  and unset in a profile from before, which never sees it; it has no default,
+  and a test profile sets it true. Quitting half way comes back to the setup,
+  until something is imported (bookmarks brought twice are there twice);
+  closing the window ends it. An extra profile opens on its editor instead
+  (Profiles). The menus and shortcuts are locked; a second window is an
+  ordinary one. The glass is clearer than the chrome's until the Color page,
+  which shows Koi's own. A page with nothing to ask is left out.
+  **Welcome. Import** (KoiImport.sys.mjs's header): Safari, Chrome and Firefox,
+  a row for each browser profile, as many as wanted, all into the one Koi
+  profile. A row says what it brings and then what came. Safari's folder is
+  locked by macOS, so its first tick opens macOS's dialog, and a yes splits
+  the row into Safari's profiles. Firefox's passwords need that profile's key
+  and are not offered. **Recommended extensions**: uBlock Origin (on) and
+  Privacy Badger (off), from addons.mozilla.org, in private windows too: Koi
+  has no blocker of its own. **Color**: `koi.tint`, live. **Default
+  Browser**: macOS asks in a dialog of its own and tells Koi nothing, so the
+  page reads the answer off the system. Headings are Newsreader (OFL, shipped
+  in the dir); the rest is the system font.
+  Declined: an account or email, a tour, pinning sites, an agents step, a
+  picker that matches browser profiles to Koi profiles, a window that starts
+  small and grows, and "Keep Koi in the Dock" (Firefox pins by killing the
+  Dock, and the whole screen blinks). An opening film was built and taken out
+  for later.
+  Testing: every Marionette command moves focus to the page, so judge the
+  keyboard with real key presses, and finish with real clicks: a script's
+  `.click()` reaches a control a real one cannot. In the VM a click on bare
+  wallpaper hides every window (macOS's reveal-desktop), which looks like a
+  crash, and nothing locks Safari's folder (`chmod 000` on its History.db
+  plays the lock). Chrome's passwords make macOS ask for a Keychain password:
+  never answer it for the user.
 - **Folders are Firefox's tab groups** (src/koi/folders/; koi-folders.css's
   header has the DOM and the drawing, its "While a drag is on" section the
   drag states, koi-folders.js's header what Koi adds). A tinted tray around

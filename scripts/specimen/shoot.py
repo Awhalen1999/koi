@@ -62,6 +62,8 @@ os.mkdir(at("profile"))
 with open(at("profile/user.js"), "w") as f:
     for name, value in {
         "marionette.port": PORT,
+        # A new profile opens on the setup (src/koi/onboarding).
+        "koi.onboarding.done": True,
         "remote.prefs.recommended": False,
         "network.proxy.type": 1,
         "network.proxy.ssl": "127.0.0.1",
