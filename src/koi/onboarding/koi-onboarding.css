@@ -22,6 +22,9 @@
   /* A page arrives as the last one finishes leaving. */
   --koi-onboarding-in: 400ms cubic-bezier(0.2, 0, 0, 1) 120ms;
   --koi-onboarding-out: 150ms linear;
+  /* Into the film: when its band reaches the mark, and when the words arrive. */
+  --koi-onboarding-lit: 1.55s;
+  --koi-onboarding-words: 4.3s;
 
   /* The pages' box and the row above it: the window goes no smaller while
    * they are up. */
@@ -84,6 +87,75 @@
   & :focus-visible {
     outline: 2px solid var(--koi-accent);
     outline-offset: 2px;
+  }
+}
+
+/* The film (koi-film.worker.js) ---------------------------------------------
+ * It ends on Welcome: the band lights the mark as it passes, and the words
+ * arrive as the last of the black fades. Once the canvas is gone, faded or
+ * skipped, none of this applies again. */
+.koi-onboarding-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: koi-onboarding-gone 800ms ease-in-out var(--koi-onboarding-words) forwards;
+  /* Black from the window's first moment, before the worker has drawn. */
+  transition: background-color 0s 1s;
+
+  @starting-style {
+    background-color: #060606;
+  }
+}
+
+.koi-onboarding-film ~ .koi-onboarding-pages > [data-page="welcome"] {
+  & > * {
+    animation: koi-onboarding-arrive 700ms ease-in-out var(--koi-onboarding-words) backwards;
+  }
+
+  & > p {
+    animation-delay: calc(var(--koi-onboarding-words) + 200ms);
+  }
+
+  & > .koi-onboarding-actions {
+    animation-delay: calc(var(--koi-onboarding-words) + 400ms);
+  }
+
+  & > .koi-onboarding-mark {
+    animation: koi-onboarding-lit 1s linear var(--koi-onboarding-lit) backwards;
+  }
+}
+
+/* For the still frame: its light goes first, then its black. Faded together,
+ * the band is so bright that it hangs over the glass. */
+@keyframes koi-onboarding-gone {
+  35% {
+    filter: brightness(0);
+    opacity: 1;
+  }
+
+  to {
+    filter: brightness(0);
+    opacity: 0;
+  }
+}
+
+@keyframes koi-onboarding-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* In the band's own light, then cooling to white. */
+@keyframes koi-onboarding-lit {
+  from {
+    background-color: #ffbd75;
+    opacity: 0;
+  }
+
+  25% {
+    background-color: #ffbd75;
+    opacity: 1;
   }
 }
 
@@ -428,9 +500,15 @@
   margin-top: auto;
 }
 
-/* Over every transition above, whatever its selector. */
+/* Over every transition above, whatever its selector. The film is one still
+ * frame, which fades to Welcome. */
 @media (prefers-reduced-motion: reduce) {
-  :root[koi-onboarding] :is(body, #browser, #navigator-toolbox *, #koi-onboarding, #koi-onboarding *) {
+  :root[koi-onboarding] {
+    --koi-onboarding-lit: 0s;
+    --koi-onboarding-words: 1.5s;
+  }
+
+  :root[koi-onboarding] :is(body, #browser, #navigator-toolbox *, #koi-onboarding, #koi-onboarding *:not(.koi-onboarding-film)) {
     transition: none !important;
   }
 }

@@ -6,6 +6,7 @@
 # paths are relative to browser/base/. Rules: src/koi/common/jar.inc.mn.
 
         content/browser/koi-onboarding/firefox.png              (../../koi/onboarding/firefox.png)
+        content/browser/koi-onboarding/koi-film.worker.js       (../../koi/onboarding/koi-film.worker.js)
         content/browser/koi-onboarding/koi-onboarding.css       (../../koi/onboarding/koi-onboarding.css)
         content/browser/koi-onboarding/koi-onboarding.js        (../../koi/onboarding/koi-onboarding.js)
         content/browser/koi-onboarding/KoiImport.sys.mjs        (../../koi/onboarding/KoiImport.sys.mjs)

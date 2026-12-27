@@ -9,7 +9,7 @@
 /* First launch: five short pages over the first browser window of a new
  * profile. It is the real window, where it opens and at the size it opens
  * at, with both rows and the page hidden underneath; at the end they fade
- * in and nothing has moved.
+ * in and nothing has moved. A short film (koi-film.worker.js) opens it.
  *
  * MARKUP is every page, in order. PAGES is what each does besides going on
  * to the next, and one with nothing to ask is left out. The page on show is
@@ -50,6 +50,7 @@
 
   const MARKUP = `
     <html:div id="koi-onboarding" role="dialog" aria-label="Set Up Koi">
+      <html:canvas class="koi-onboarding-film" aria-hidden="true"/>
       <html:div class="koi-onboarding-steps" aria-hidden="true"/>
       <html:button class="koi-onboarding-skip koi-onboarding-quiet">Skip Setup</html:button>
       <html:div class="koi-onboarding-pages">
@@ -423,6 +424,48 @@
       .append(...sections.slice(1).map(() => el("i")));
   };
 
+  // The film -------------------------------------------------------------------------
+
+  // Plays once, under Welcome, whose mark and words wait for it while the
+  // canvas is there (koi-onboarding.css). The canvas starts to fade as the
+  // words arrive. Until then Welcome takes no answer, and a click or a key
+  // cuts straight to it.
+  const play = () => {
+    since = Infinity;
+    const film = layer.querySelector(".koi-onboarding-film");
+    const worker = new Worker(
+      "chrome://browser/content/koi-onboarding/koi-film.worker.js"
+    );
+    // By the first frame the window has its size.
+    requestAnimationFrame(() => {
+      film.width = innerWidth * devicePixelRatio;
+      film.height = innerHeight * devicePixelRatio;
+      const canvas = film.transferControlToOffscreen();
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      worker.postMessage({ canvas, still }, [canvas]);
+    });
+
+    const playing = new AbortController();
+    const arrive = () => {
+      since = performance.now();
+      playing.abort();
+    };
+    const end = () => {
+      worker.terminate();
+      film.remove();
+    };
+    const cut = () => {
+      arrive();
+      end();
+    };
+    film.addEventListener("animationstart", arrive);
+    film.addEventListener("animationend", end);
+    addEventListener("mousedown", cut, { signal: playing.signal });
+    addEventListener("keydown", cut, { signal: playing.signal });
+    // No WebGL to draw with.
+    worker.addEventListener("error", cut);
+  };
+
   // Starting -------------------------------------------------------------------------
 
   const build = () => {
@@ -431,6 +474,7 @@
     sections = [...layer.querySelectorAll("section")];
     lock();
     show(sections[0]);
+    play();
 
     const ready = prepare();
     const [welcome] = sections;

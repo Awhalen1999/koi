@@ -1127,12 +1127,25 @@ named.
   Browser**: macOS asks in a dialog of its own and tells Koi nothing, so the
   page reads the answer off the system. Headings are Newsreader (OFL, shipped
   in the dir); the rest is the system font.
+  **A film opens it** (koi-film.worker.js): grained black, one band of ember
+  light that lights the mark as it passes, a beat of only the mark on black,
+  and the black fading evenly to the glass; the words arrive at 4.3 seconds.
+  (A black that lifted behind the band, like a wipe, was built and turned
+  down.) A click or a key cuts straight to Welcome (a fade was built and
+  turned down), and nothing on screen says so: a label would be read instead
+  of the film. Reduce Motion gets one still frame, and without WebGL there is
+  none. It is a shader in a worker, since the main thread drops frames while
+  Koi starts, and it draws only the light: the mark and the words are
+  Welcome's own, timed in koi-onboarding.css, so nothing is handed over at the
+  end. A setup quit half way opens on it again. The ember is the film's alone,
+  used nowhere else in Koi.
   Declined: an account or email, a tour, pinning sites, an agents step, a
   picker that matches browser profiles to Koi profiles, a window that starts
   small and grows, and "Keep Koi in the Dock" (Firefox pins by killing the
-  Dock, and the whole screen blinks). An opening film was built and taken out
-  for later.
-  Testing: every Marionette command moves focus to the page, so judge the
+  Dock, and the whole screen blinks).
+  Testing: Welcome takes no click until the film's words arrive, so skip it
+  first; `ui.prefersReducedMotion` = 1 shows the still. Every Marionette
+  command moves focus to the page, so judge the
   keyboard with real key presses, and finish with real clicks: a script's
   `.click()` reaches a control a real one cannot. In the VM a click on bare
   wallpaper hides every window (macOS's reveal-desktop), which looks like a
