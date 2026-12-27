@@ -272,7 +272,10 @@ after every bump.
   (Decisions): walk it once. Then Google's test page,
   `testsafebrowsing.appspot.com/s/phishing.html`, must say "Deceptive site
   ahead" (the lists arrive about a minute after first launch;
-  `about:url-classifier` shows each provider's last update). A new profile
+  `about:url-classifier` shows each provider's last update). Protected video
+  must play too, on a real service: only a release build showed Widevine
+  unsigned files (ChromiumCDMAdapter patch), so a dev build proves nothing.
+  A new profile
   runs as `*.default-release`, not `*.default`: a test user.js goes there.
   To test an update without the public server, point the installed copy at
   one in the VM: Firefox reads macOS policies from the app's defaults domain
@@ -739,7 +742,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 59 rows, all
+After `npm run import`, `git -C engine status --short` shows 60 rows, all
 attributable (a release build adds `?? libgkrust.a.lto.o/`). Check the list,
 not the number:
 
@@ -751,7 +754,7 @@ not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{aboutDialog.xhtml,browser.xhtml,browser-menubar.inc.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs`, `browser/extensions/webcompat/experiment-apis/appConstants.js`, `browser/locales/en-US/browser/{firefoxView.ftl,preferences/fxaPairDevice.ftl}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/{AddonManager.sys.mjs,content/aboutaddons.css,internal/AddonUpdateChecker.sys.mjs}`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 27 patches |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{aboutDialog.xhtml,browser.xhtml,browser-menubar.inc.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs`, `browser/extensions/webcompat/experiment-apis/appConstants.js`, `browser/locales/en-US/browser/{firefoxView.ftl,preferences/fxaPairDevice.ftl}`, `browser/moz.configure`, `dom/media/gmp/ChromiumCDMAdapter.cpp`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/{AddonManager.sys.mjs,content/aboutaddons.css,internal/AddonUpdateChecker.sys.mjs}`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 28 patches |
 | ` T ` × 24 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 

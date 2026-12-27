@@ -1,0 +1,25 @@
+diff --git a/dom/media/gmp/ChromiumCDMAdapter.cpp b/dom/media/gmp/ChromiumCDMAdapter.cpp
+index 3afba39c6a92dcfe2ef2afc5d2592e51d80729af..95aee81f0296d830f90548808d194d5fa18a5e11 100644
+--- a/dom/media/gmp/ChromiumCDMAdapter.cpp
++++ b/dom/media/gmp/ChromiumCDMAdapter.cpp
+@@ -68,7 +68,10 @@ void* ChromiumCdmHostCompat(int aHostInterfaceVersion, void* aUserData) {
+   return aUserData;
+ }
+ 
+-#ifdef MOZILLA_OFFICIAL
++// Koi: Firefox's builds show Widevine files that Google has signed. Koi's are
++// not signed, and a build that shows them anyway is refused by video services
++// that let an unsigned one play. Define this if Google ever signs Koi.
++#ifdef KOI_SIGNED_FOR_WIDEVINE
+ static cdm::HostFile TakeToCDMHostFile(HostFileData& aHostFileData) {
+   return cdm::HostFile(aHostFileData.mBinary.Path().get(),
+                        aHostFileData.mBinary.TakePlatformFile(),
+@@ -84,7 +87,7 @@ GMPErr ChromiumCDMAdapter::GMPInit(const GMPPlatformAPI* aPlatformAPI) {
+     return GMPGenericErr;
+   }
+ 
+-#ifdef MOZILLA_OFFICIAL
++#ifdef KOI_SIGNED_FOR_WIDEVINE
+   // Note: we must call the VerifyCdmHost_0 function if it's present before
+   // we call the initialize function.
+   auto verify = reinterpret_cast<decltype(::VerifyCdmHost_0)*>(
