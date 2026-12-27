@@ -50,10 +50,10 @@ export const KoiProfiles = {
 
   /**
    * Makes a profile and opens its Koi. It takes a colour at random, so two
-   * icons are told apart, and Koi's gray goes to the first one, which Firefox
-   * makes from this profile. Nothing asks at launch: Firefox turns its profile
-   * chooser on with the first new profile, and without it the last profile
-   * used opens.
+   * icons are told apart. The first one, which Firefox makes from this
+   * profile, gets Koi's gray and is Main, as the setup calls it. Nothing asks
+   * at launch: Firefox turns its profile chooser on with the first new
+   * profile, and without it the last profile used opens.
    *
    * @param {Window} window As for setColor.
    */
@@ -62,6 +62,7 @@ export const KoiProfiles = {
     const profile = await service.createNewProfile(false, null, "koi");
     await service.setShowProfileSelectorWindow(false);
     if (!service.currentProfile.theme.themeId.startsWith("koi-")) {
+      await service.currentProfile.setNameAsync("Main");
       await this.setColor(service.currentProfile, "gray", window);
     }
     await this.setColor(
