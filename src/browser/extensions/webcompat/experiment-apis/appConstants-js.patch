@@ -1,0 +1,14 @@
+diff --git a/browser/extensions/webcompat/experiment-apis/appConstants.js b/browser/extensions/webcompat/experiment-apis/appConstants.js
+index 578430caac12516d4ff7ac35db9858c736597931..35fb60c7b2d25770f6c2684c1aefffe1fbdf5b25 100644
+--- a/browser/extensions/webcompat/experiment-apis/appConstants.js
++++ b/browser/extensions/webcompat/experiment-apis/appConstants.js
+@@ -34,7 +34,8 @@ this.appConstants = class extends ExtensionAPI {
+           return Services.env.get("MOZ_ANDROID_PACKAGE_NAME");
+         },
+         getAppVersion: () => {
+-          return Services.appinfo.version;
++          // Koi: the Gecko version, which Mozilla's site fixes are gated on.
++          return Services.appinfo.platformVersion;
+         },
+         getEffectiveUpdateChannel: () => {
+           const ver = AppConstants.MOZ_APP_VERSION_DISPLAY;

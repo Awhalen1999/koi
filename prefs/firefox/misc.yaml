@@ -33,6 +33,12 @@
 - name: app.update.badgeWaitTime
   value: 0
 
+# Where the parts Firefox downloads come from: Widevine, which plays protected
+# video, and OpenH264. Mozilla's server goes by the Firefox version and lists
+# nothing for Koi's own (%VERSION% in Firefox's URL).
+- name: media.gmp-manager.url
+  value: "https://aus5.mozilla.org/update/3/GMP/%PLATFORM_VERSION%/%BUILD_ID%/%BUILD_TARGET%/%LOCALE%/%CHANNEL%/%OS_VERSION%/%DISTRIBUTION%/%DISTRIBUTION_VERSION%/update.xml"
+
 # Matches --with-unsigned-addon-scopes=app,system: Mozilla does not sign
 # Koi's builds.
 - name: xpinstall.signatures.required

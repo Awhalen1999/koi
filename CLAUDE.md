@@ -420,6 +420,13 @@ The objdir is `obj-aarch64-apple-darwin` because `configs/macos` passes
   `Firefox`. Without it the UA ends in `koi/<Koi version>`
   (`MOZ_APP_UA_VERSION`), which breaks sites; with it the Koi version stays
   out of the UA.
+- **Mozilla's servers go by the Firefox version, and Koi's own means nothing
+  to them.** Sent 0.7.0, they list no Widevine (no protected video) and no
+  extension updates, with no error anywhere. So whatever asks Mozilla for
+  something, or compares with a version Mozilla wrote, takes
+  `Services.appinfo.platformVersion`: `media.gmp-manager.url` (misc.yaml) and
+  the AddonManager, AddonUpdateChecker and webcompat patches. After a Firefox
+  update, grep the new tree for `appinfo.version` and `%VERSION%`.
 - `MOZ_APP_BASENAME=Koi` is application.ini's `Name` and the macOS profile
   dir. (`MOZ_USER_DIR` is not a mozconfig env var; it stays `Mozilla`.)
 - `MOZ_APP_DISPLAYNAME`, the menu-bar name, comes from `brandShortName` via
@@ -732,7 +739,7 @@ the sandbox pref (Workflow).
 
 Right after `surfer download`: exactly ` M browser/extensions/moz.build`.
 
-After `npm run import`, `git -C engine status --short` shows 56 rows, all
+After `npm run import`, `git -C engine status --short` shows 59 rows, all
 attributable (a release build adds `?? libgkrust.a.lto.o/`). Check the list,
 not the number:
 
@@ -744,7 +751,7 @@ not the number:
 | `browser/extensions/moz.build` | surfer download no-op |
 | `browser/installer/windows/nsis/shared.nsh` | surfer branding, Publisher |
 | `build/application.ini.in` | surfer `setUpdateURLs` |
-| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{aboutDialog.xhtml,browser.xhtml,browser-menubar.inc.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs`, `browser/locales/en-US/browser/{firefoxView.ftl,preferences/fxaPairDevice.ftl}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/content/aboutaddons.css`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 24 patches |
+| `.stylelintrc.js`, `build/moz.build`, `build/moz.configure/update-programs.configure`, `browser/base/content/{aboutDialog.xhtml,browser.xhtml,browser-menubar.inc.xhtml,utilityOverlay.js}`, `browser/base/jar.mn`, `browser/components/about/AboutRedirector.cpp`, `browser/components/preferences/preferences.{js,xhtml}`, `browser/components/tabbrowser/Tabbrowser.sys.mjs`, `browser/components/urlbar/QuickActionsLoaderDefault.sys.mjs`, `browser/extensions/webcompat/experiment-apis/appConstants.js`, `browser/locales/en-US/browser/{firefoxView.ftl,preferences/fxaPairDevice.ftl}`, `browser/moz.configure`, `toolkit/moz.configure`, `toolkit/modules/LightweightThemeConsumer.sys.mjs`, `toolkit/mozapps/extensions/{AddonManager.sys.mjs,content/aboutaddons.css,internal/AddonUpdateChecker.sys.mjs}`, `modules/libpref/moz.build`, `modules/libpref/init/StaticPrefList.yaml`, `remote/shared/webdriver/Capabilities.sys.mjs`, `widget/cocoa/nsCocoaWindow.{h,mm}` | the 27 patches |
 | ` T ` × 24 | the replaced assets above |
 | `?? browser/branding/release/` | generated branding |
 
