@@ -140,7 +140,8 @@
 
 .koi-profiles-name,
 .koi-profiles-pictures,
-.koi-profiles-colors {
+.koi-profiles-colors,
+.koi-profiles-import > :is(div, p) {
   margin: var(--panel-menuitem-margin);
 }
 
@@ -197,7 +198,6 @@
   }
 
   & > p {
-    margin: 0;
     padding: 0 var(--koi-inset) var(--koi-space-6);
     color: var(--koi-fg-2);
     font-size: var(--koi-text-12);

@@ -132,6 +132,13 @@ panel[type="arrow"] .panel-header {
   }
 }
 
+/* Firefox drops a panel's bottom padding when a footer follows the body,
+ * shown or not (panelUI-shared.css). These two hide theirs: Customize
+ * (koi-chrome.css), and Done in Edit Profile (koi-profiles.css). */
+:is(#widget-overflow-mainView, #koi-profiles-editor:not([koi-new], [koi-pending])) > .panel-subview-body {
+  padding-bottom: var(--panel-subview-body-padding-block);
+}
+
 /* The tab preview (tab-hover-preview.css): the title in the row weight, the
  * host as a result's address is (third ink, 12), the thumbnail on a pill's
  * corner with the hairline. */
