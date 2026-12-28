@@ -28,6 +28,9 @@ export const KoiProfiles = {
   // Written into a new profile's prefs, so its first window opens the editor.
   NEW_PREF: "koi.profiles.new",
 
+  // The first profile's name.
+  MAIN: "Main",
+
   colorOf(profile) {
     return (
       COLORS.find(color => profile.theme.themeId == `koi-${color}`) ?? "gray"
@@ -62,7 +65,7 @@ export const KoiProfiles = {
     const profile = await service.createNewProfile(false, null, "koi");
     await service.setShowProfileSelectorWindow(false);
     if (!service.currentProfile.theme.themeId.startsWith("koi-")) {
-      await service.currentProfile.setNameAsync("Main");
+      await service.currentProfile.setNameAsync(this.MAIN);
       await this.setColor(service.currentProfile, "gray", window);
     }
     await this.setColor(

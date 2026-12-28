@@ -30,6 +30,7 @@
     "appmenuitem-fullscreen",
     "appmenuitem-help-and-report",
     "appmenu-help-and-report-header",
+    "appmenu-create-profile2",
     "appmenu-recently-closed-tabs",
     "appmenu-recently-closed-windows",
     "appmenu-search-history",

@@ -1089,8 +1089,10 @@ named.
   (name, eight of Firefox's pictures, the folder colours but purple, Choose
   Photo…, Delete Profile…), Settings ▸ General ▸ Profiles, and the menu bar's
   New Profile routed to Koi's (its list of profiles shows from two, Manage
-  Profiles is hidden). With one profile nothing in the chrome says profiles, as
-  Firefox badges the Dock only from two. A profile's colour is its icon's and
+  Profiles is hidden). With one profile the app menu has New Profile too, since
+  that is where people look, and gives it up to the pill; nothing else in the
+  chrome says profiles, as Firefox badges the Dock only from two. The first
+  profile is Main, as the setup calls it. A profile's colour is its icon's and
   nothing else's: the window's is picked in Settings (2026-12-23).
   Firefox's about:newprofile and about:editprofile are not used:
   they pick add-on themes, which are off. The colour lives in the profile's
@@ -1100,13 +1102,13 @@ named.
   Koi opens on the editor; Firefox's chooser at launch is turned off, so the
   last profile used opens. Firefox does not tell other running Koi about a
   deleted profile, so a window coming forward calls its `databaseChanged`
-  as another Koi's change would, which also takes the badge off. A new
-  profile's editor has Import from: any browser profile on this Mac, whose name
-  and picture it takes until the user gives it others (2026-12-27), brought by
-  the setup's importer (below). A Mozilla account syncs data inside one
-  profile, never the list of profiles. Testing: a Koi started by one running
-  `--marionette` inherits its port and quits; give it another through
-  `MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS`.
+  as another Koi's change would, which also takes the badge off. The
+  editor has Import from: any browser profile on this Mac, brought by the
+  setup's importer (below). A new profile takes its name and picture until the
+  user gives it others; in Edit Profile they stay (2026-12-27). A Mozilla
+  account syncs data inside one profile, never the list of profiles. Testing: a
+  Koi started by one running `--marionette` inherits its port and quits; give it
+  another through `MOZ_MARIONETTE_PREF_STATE_ACROSS_RESTARTS`.
 - **A new profile opens on a setup, in the first window** (2026-12-27;
   src/koi/onboarding/, koi-onboarding.js's header). It is the real window at
   the size it opens at, in the middle of the screen, with both rows and the

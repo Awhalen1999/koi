@@ -15,12 +15,13 @@
  *     profile's picture and name. It opens the switcher, every profile, then
  *     New Profile and Edit Profile.
  *   - The editor, the switcher's second view, for this profile: name,
- *     picture and colour, saved as they change, then Choose Photo… and
- *     Delete Profile…, which is Firefox's about:deleteprofile. A new
- *     profile's Koi opens on it, with Import from in place of Delete.
- * The first new profile is made in Settings (koi-settings.js) or the menu
- * bar, whose New Profile comes here; Firefox's own rows in ☰ are hidden
- * (koi-profiles.css). KoiProfiles.sys.mjs is the app-wide half. */
+ *     picture and colour, saved as they change, then Choose Photo…, Delete
+ *     Profile…, which is Firefox's about:deleteprofile, and Import from. A
+ *     new profile's Koi opens on it, without Delete.
+ * The first new profile is made in Settings (koi-settings.js), the menu bar
+ * or the app menu, whose New Profile comes here; Firefox's rows in the account
+ * panel are hidden (koi-profiles.css). KoiProfiles.sys.mjs is the app-wide
+ * half. */
 
 (() => {
   const XHTML = "http://www.w3.org/1999/xhtml";
@@ -110,6 +111,8 @@
     const close = () => PanelMultiView.hidePopup(panel);
     // What the editor's button does: Done, until there is something to import.
     let act = close;
+    // Chooses what Import from brings, nothing by default (offerImport).
+    let pick = () => {};
 
     for (const avatar of PICTURES) {
       const button = document.createElementNS(XHTML, "button");
@@ -153,10 +156,23 @@
       .querySelector("#TabsToolbar > .private-browsing-indicator-with-label")
       .after(pill);
 
+    // The app menu's New Profile, there until the pill is, does what the menu
+    // bar's does. Firefox's opens a page about profiles first, and gives way to
+    // a row for this profile.
+    const menuRow = PanelMultiView.getViewNode(
+      document,
+      "appMenu-create-profile-button"
+    );
+    menuRow.classList.remove("subviewbutton-nav");
+    menuRow.removeAttribute("closemenu");
+    menuRow.setAttribute("command", "Profiles:CreateProfile");
+    gProfiles._onPanelShowing = () => {};
+
     const update = async () => {
       const current = service.currentProfile;
       const many = (await service.getAllProfiles()).length > 1;
       pill.hidden = !many;
+      menuRow.hidden = many || !service.isEnabled;
       // The window's title names the profile; Firefox renews it only when the
       // count crosses one (SelectableProfileService's #updateTitlebar).
       gBrowser.updateTitlebar();
@@ -172,30 +188,23 @@
       colors.value = KoiProfiles.colorOf(current);
     };
 
-    const open = isNew => {
-      multiview.setAttribute(
-        "mainViewId",
-        isNew ? "koi-profiles-editor" : "koi-profiles-list"
-      );
+    const open = (view, isNew = false) => {
+      multiview.setAttribute("mainViewId", view.id);
       editor.toggleAttribute("koi-new", isNew);
-      // A pick waits in Edit Profile if the panel was closed on it.
-      editor.toggleAttribute("koi-pending", act != close);
-      if (isNew) {
-        title.textContent = "New Profile";
+      if (view == editor) {
+        title.textContent = isNew ? "New Profile" : "Edit Profile";
       }
       PanelMultiView.openPopup(panel, pill, "bottomright topright").catch(
         console.error
       );
     };
 
-    // macOS's dialogs close the panel. A new profile's editor comes back.
+    // macOS's dialogs close the panel, and the editor comes back.
+    const reopen = () => open(editor, editor.hasAttribute("koi-new"));
     const aside = async ask => {
-      const isNew = editor.hasAttribute("koi-new");
       close();
       const answer = await ask();
-      if (isNew) {
-        open(true);
-      }
+      reopen();
       return answer;
     };
 
@@ -229,14 +238,22 @@
       close();
       KoiProfiles.create(window);
     });
-    editRow.addEventListener("command", () =>
-      PanelMultiView.forNode(multiview).showSubView(editor, editRow)
-    );
+    editRow.addEventListener("command", () => {
+      // What came last time gives way to another import; a pick not brought
+      // yet waits.
+      if (act == close) {
+        pick();
+      }
+      PanelMultiView.forNode(multiview).showSubView(editor, editRow);
+    });
 
     // The editor -------------------------------------------------------------
 
-    editor.addEventListener("ViewShowing", () => {
+    let offer;
+    editor.addEventListener("ViewShowing", event => {
       name.value = service.currentProfile.name;
+      offer ??= offerImport().catch(console.error);
+      event.detail.addBlocker(offer);
     });
     editor.addEventListener("ViewShown", () => {
       if (editor.hasAttribute("koi-new")) {
@@ -316,8 +333,8 @@
       });
     done.addEventListener("click", () => act());
 
-    // A new profile can start as a copy of a browser's. Its name and picture
-    // follow the pick until the user gives it others.
+    // A browser's profile can be copied into this one. A new profile's name and
+    // picture follow the pick until the user gives it others.
     const offerImport = async () => {
       const { KoiImport } = ChromeUtils.importESModule(
         "chrome://browser/content/koi-onboarding/KoiImport.sys.mjs"
@@ -337,6 +354,9 @@
       };
       const given = { ...first };
       const follow = async row => {
+        if (!editor.hasAttribute("koi-new")) {
+          return;
+        }
         const { currentProfile } = service;
         const own = row?.own ?? row?.name ?? first.name;
         if (currentProfile.name == given.name) {
@@ -374,19 +394,20 @@
         done.disabled = false;
         act = close;
         if (panel.state != "open") {
-          open(true);
+          reopen();
         }
         // The empty tab draws what came over (koi-newtab.js).
         dispatchEvent(new Event("koi-setup-done"));
       };
 
       const items = new Map();
-      const pick = row => {
+      pick = row => {
+        menu.disabled = false;
         menu.selectedItem = items.get(row);
         line.textContent = row?.brings ?? "This profile starts empty";
         done.label = row ? "Import" : "Done";
         act = row ? () => bring(row) : close;
-        return follow(row);
+        editor.toggleAttribute("koi-pending", !!row);
       };
       const fill = () => {
         menu.removeAllItems();
@@ -403,18 +424,18 @@
       pick();
 
       menu.addEventListener("command", async ({ target }) => {
-        const [row] = [...items].find(([, item]) => item == target);
-        if (!row?.locked) {
-          pick(row);
-          return;
+        let [row] = [...items].find(([, item]) => item == target);
+        if (row?.locked) {
+          // macOS asks about Safari's folder, and a yes brings its profiles.
+          const opened = await aside(() => KoiImport.open(row, window));
+          found = found.flatMap(other =>
+            other == row && opened.length ? opened : [other]
+          );
+          fill();
+          [row] = opened;
         }
-        // macOS asks about Safari's folder, and a yes brings its profiles.
-        const opened = await aside(() => KoiImport.open(row, window));
-        found = found.flatMap(other =>
-          other == row && opened.length ? opened : [other]
-        );
-        fill();
-        pick(opened[0]);
+        pick(row);
+        follow(row);
       });
     };
 
@@ -426,7 +447,7 @@
 
     // Entry points -----------------------------------------------------------
 
-    pill.addEventListener("click", () => open(false));
+    pill.addEventListener("click", () => open(list));
     // The menu bar's Profiles menu keeps Firefox's list of profiles, once
     // there are two (browser-menubar.js fills it as it opens); its New Profile
     // is Koi's, and Manage Profiles, a page of Firefox themes, goes.
@@ -465,8 +486,7 @@
 
     if (Services.prefs.getBoolPref(KoiProfiles.NEW_PREF, false)) {
       Services.prefs.clearUserPref(KoiProfiles.NEW_PREF);
-      await offerImport().catch(console.error);
-      open(true);
+      open(editor, true);
     }
   }
 

@@ -231,7 +231,7 @@
 
   // Every profile runs as a Koi of its own, so picking one opens it, and the
   // one in use here stays picked. Until a second is made Firefox keeps none,
-  // and the only one has the name Firefox will give it.
+  // and the only one has the name it will be given.
   const profiles = {
     async get() {
       await SelectableProfileService.init();
@@ -250,10 +250,7 @@
       const all = await SelectableProfileService.getAllProfiles();
       const choices = all.map(({ name, id }) => [name, id]);
       if (!choices.length) {
-        choices.push([
-          await document.l10n.formatValue("original-profile-name"),
-          undefined,
-        ]);
+        choices.push([KoiProfiles.MAIN, undefined]);
       }
       // Off when Koi was launched on a folder that is not a profile of its own.
       if (SelectableProfileService.isEnabled) {

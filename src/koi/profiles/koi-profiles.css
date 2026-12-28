@@ -7,10 +7,7 @@
  * photo. The colours are Firefox's --appmenu-profiles-theme-bg and -fg, set
  * on the row, and on the root for this profile. */
 
-/* The pill and Settings replace Firefox's rows in the app menu and the
- * account panel. */
-#appMenu-create-profile-button,
-#appMenu-profiles-button,
+/* The pill and Settings replace Firefox's rows in the account panel. */
 #PanelUI-fxa-menu-profiles-header-label,
 #PanelUI-fxa-menu-profile-buttons,
 #PanelUI-fxa-menu-profiles-separator {
@@ -126,11 +123,11 @@
 
 /* The editor, as the folder editor: the name, a row of pictures, the colours.
  * Delete Profile… is for this profile, in the error ink of Delete Folder
- * (tabs.css), whose id outranks the panel rows' colour; a new one has Import
- * from and Done instead. */
+ * (tabs.css), whose id outranks the panel rows' colour; a new one has Done
+ * instead. Otherwise the button and the line on what comes wait for a pick. */
 #koi-profiles-editor {
   &[koi-new] .koi-profiles-delete,
-  &:not([koi-new], [koi-pending]) :is(.koi-profiles-import, .panel-footer) {
+  &:not([koi-new], [koi-pending]) :is(.koi-profiles-import p, .panel-footer) {
     display: none;
   }
 
