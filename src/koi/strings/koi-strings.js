@@ -59,7 +59,7 @@
     "bookmarks-edit-bookmark",
     "bookmark-panel-cancel",
     "bookmark-panel-remove",
-    "bookmark-panel-save-button",
+    "bookmark-panel-save-button2",
     "bookmark-panel-show-editor-checkbox",
     "bookmark-overlay-location-2",
     "tab-group-editor-title-create",
@@ -78,6 +78,7 @@
     "tab-context-new-group",
     "tab-context-ungroup-tab",
     "tab-context-unnamed-group",
+    "tab-context-reopen-tab-group",
     "downloads-history",
     "unified-extensions-manage-extensions",
     "unified-extensions-item-message-manage",
@@ -144,6 +145,8 @@
     "DOMContentLoaded",
     () => {
       reword(document.documentElement);
+      // Firefox reads a subview's title before ViewShowing.
+      reword(document.getElementById("appMenu-viewCache").content);
       // Firefox sets the address field's placeholder id itself, at startup
       // and when the default engine changes.
       const field = document.getElementById("urlbar-input");

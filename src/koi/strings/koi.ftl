@@ -7,8 +7,8 @@
 # and attributes; koi-strings.js points the element at it. Actions and
 # titles are in Title Case, as macOS writes menus; descriptions, status
 # lines and checkbox labels in sentence case. "Folder" is Koi's word for a
-# tab group. Two messages are Koi's own: koi-appmenu-sign-in and
-# koi-folder-closes-tabs.
+# tab group. Three messages are Koi's own: koi-appmenu-sign-in,
+# koi-folder-closes-tabs and koi-folder-unnamed.
 
 ## App menu (browser/appmenu.ftl, browser/browser.ftl)
 
@@ -102,7 +102,7 @@ koi-bookmark-panel-remove =
            *[other] Remove { $count } Bookmarks
         }
     .accesskey = R
-koi-bookmark-panel-save-button =
+koi-bookmark-panel-save-button2 =
     .label = Done
 koi-bookmark-panel-show-editor-checkbox =
     .label = Show this editor when saving
@@ -133,6 +133,7 @@ koi-tab-group-editor-action-ungroup =
     .label = Ungroup Tabs
 koi-tab-group-editor-action-delete =
     .label = Delete Folder
+koi-folder-unnamed = Unnamed Folder
 koi-folder-closes-tabs =
     { $tabCount ->
         [1] Closes 1 tab
@@ -178,6 +179,8 @@ koi-tab-context-ungroup-tab =
     .accesskey = R
 koi-tab-context-unnamed-group =
     .label = Unnamed Folder
+koi-tab-context-reopen-tab-group =
+    .label = Reopen Folder
 
 ## Downloads and extensions (browser/downloads.ftl, browser/unifiedExtensions.ftl, browser/originControls.ftl)
 

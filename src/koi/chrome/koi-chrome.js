@@ -237,9 +237,10 @@
           });
         });
 
-        // The tab menu loses what needs sync or containers, and the
-        // housekeeping items. Firefox resets some of these on every open, in
-        // its own popupshowing handler, which runs first.
+        // The tab menu loses what needs sync or containers, the closed groups
+        // (Koi saves none, so always grey) and the housekeeping items. Firefox
+        // resets some of these on every open, in its own popupshowing handler,
+        // which runs first.
         const menu = document.getElementById("tabContextMenu");
         menu.addEventListener("popupshowing", event => {
           if (event.target != menu) {
@@ -249,6 +250,8 @@
             "context_sendTabToDevice",
             "context_sendTabToDeviceSeparator",
             "context_reopenInContainer",
+            "open-tab-groups-separator-lower",
+            "context_moveTabToSavedGroup",
             "context_unloadTab",
             "context_selectAllTabs",
           ]) {

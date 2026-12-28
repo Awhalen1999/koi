@@ -138,6 +138,14 @@
 
   const strings = new Localization([{ path: "koi.ftl", optional: true }], true);
 
+  // A nameless folder's name, in the chip's tooltip and to screen readers.
+  // Firefox writes it from code, so koi-strings.js has no id to repoint.
+  Object.defineProperty(
+    customElements.get("tab-group").prototype,
+    "defaultGroupName",
+    { get: () => strings.formatValueSync("koi-folder-unnamed") }
+  );
+
   const buildEditor = () => {
     const editor = document.getElementById("tab-group-editor");
     const panel = editor.querySelector("panel");
