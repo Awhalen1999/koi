@@ -4,7 +4,7 @@
 
 /* Browser-window globals (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global MozXULElement, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, TabContextMenu, BrowsingContext */
+/* global MozXULElement, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, Tabbrowser, TabContextMenu, BrowsingContext */
 
 /* Agent Connect, each window's half (KoiAgents.sys.mjs is the app's):
  *   - Its own button in the tab row, before downloads, on every page while
@@ -246,7 +246,7 @@
 
     const strip = gBrowser.tabContainer;
     const isAgentChip = node =>
-      gBrowser.isTabGroupLabel(node) && node.group.hasAttribute("koi-agent");
+      Tabbrowser.isTabGroupLabel(node) && node.group.hasAttribute("koi-agent");
 
     // The chip: Koi's menu instead of Firefox's editor. Capture, ahead of
     // Firefox's listener on the label.
