@@ -58,8 +58,15 @@ server.daemon_threads = True
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 PORT = 2830
-os.mkdir(at("profile"))
-with open(at("profile/user.js"), "w") as f:
+# Koi gets a home of its own with the profile listed in it, since a bare folder
+# has no profiles (src/koi/profiles), and this Mac's Chrome to import from.
+support = "Library/Application Support"
+profile = at(f"{support}/Koi/Profiles/picture")
+os.makedirs(profile)
+os.symlink(os.path.expanduser(f"~/{support}/Google"), at(f"{support}/Google"))
+with open(at(f"{support}/Koi/profiles.ini"), "w") as f:
+    f.write("[Profile0]\nName=picture\nIsRelative=1\nPath=Profiles/picture\n")
+with open(f"{profile}/user.js", "w") as f:
     for name, value in {
         "marionette.port": PORT,
         # A new profile opens on the setup (src/koi/onboarding).
@@ -73,8 +80,8 @@ with open(at("profile/user.js"), "w") as f:
         f.write(f"user_pref({json.dumps(name)}, {json.dumps(value)});\n")
 koi = subprocess.Popen(
     ["/Applications/Koi.app/Contents/MacOS/koi", "--marionette", "--remote-allow-system-access",
-     "--no-remote", "--profile", at("profile")],
-    env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"},
+     "--no-remote", "-P", "picture"],
+    env={**os.environ, "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1", "HOME": tmp, "CFFIXED_USER_HOME": tmp},
     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
