@@ -58,11 +58,18 @@
 /* The agent's folder (KoiAgentTabs.sys.mjs): a folder (koi-folders.css) in
  * the agent's blue, its chip the glyph on its tile, as on the toolbar and
  * the prompt, with the live dot while an agent is connected ([koi-live],
- * koi-agents.js). Firefox sets --tab-group-color inline (tabgroup.mjs), so
- * the agent's colour takes it with !important, and the tray, chip and drag
- * states follow koi-folders.css as any folder's do. */
+ * koi-agents.js), yellow while a tab in it needs the user
+ * ([koi-needs-user]), as is the dot Firefox puts on that tab. Firefox sets
+ * --tab-group-color inline (tabgroup.mjs), so the agent's colour takes it with
+ * !important, and the tray, chip and drag states follow koi-folders.css as any
+ * folder's do. */
 #tabbrowser-tabs[orient="horizontal"] tab-group[koi-agent] {
   --tab-group-color: var(--koi-agent) !important;
+  --tab-attention-dot-color: var(--koi-waiting);
+
+  &[koi-needs-user] {
+    --koi-live: var(--koi-waiting);
+  }
 
   & .tab-group-label {
     color: var(--koi-fg);
@@ -80,7 +87,7 @@
   }
 
   /* 6px, not the tile's 10: it sits in a line of text. */
-  &[koi-live] .tab-group-label::after {
+  &:is([koi-live], [koi-needs-user]) .tab-group-label::after {
     content: "";
     display: inline-block;
     width: var(--koi-space-6);
@@ -214,11 +221,12 @@
   padding: 0 calc(var(--koi-inset) - var(--koi-panel-padding)) var(--koi-space-8);
 }
 
-/* [state] is ready, connected, port or error (koi-agents.js render). */
+/* [state] is ready, connected, port or error, [allowed] an agent that may
+ * come back without asking (koi-agents.js render). */
 #koi-agents-panel {
-  &[state="ready"] .koi-agents-actions,
+  &[state="ready"]:not([allowed]) .koi-agents-actions,
   &:not([state="ready"], [state="connected"]) .koi-agents-this-tab,
-  &:not([state="connected"]) :is(.koi-agents-show, .koi-agents-disconnect),
+  &:not([state="ready"], [state="connected"]) :is(.koi-agents-show, .koi-agents-disconnect),
   &:not([state="port"], [state="error"]) .koi-agents-retry {
     display: none;
   }
@@ -544,8 +552,9 @@
 }
 
 /* The prompt ---------------------------------------------------------------- */
-/* A permission alert, centred: the agent's tile joined to Koi's icon, the
- * question, and the answers side by side, Allow the main one. */
+/* A permission alert, centred: the agent's tile joined to Koi's icon, or to
+ * the icon of the site it asks for ([site]), the question, and the answers
+ * side by side, Allow the main one. */
 
 #koi-agents-prompt {
   & .koi-agents-body {
@@ -563,6 +572,11 @@
     align-self: stretch;
     padding: var(--koi-space-16) calc(var(--koi-inset) - var(--koi-panel-padding)) calc(var(--koi-inset) - var(--koi-panel-padding));
   }
+
+  &[site] .koi-agents-koi,
+  &:not([site]) .koi-agents-site {
+    display: none;
+  }
 }
 
 .koi-agents-join {
@@ -578,6 +592,24 @@
   width: var(--koi-tile-large);
   height: var(--koi-tile-large);
   margin: -4px;
+}
+
+/* A site's icon on a tile like the agent's. */
+.koi-agents-site {
+  display: grid;
+  place-items: center;
+  width: var(--koi-tile);
+  height: var(--koi-tile);
+  border-radius: var(--koi-radius-tile);
+  background-color: var(--koi-fill-lift);
+
+  & > img {
+    width: var(--koi-icon-20);
+    height: var(--koi-icon-20);
+    border-radius: var(--koi-radius-favicon);
+    -moz-context-properties: fill;
+    fill: var(--koi-fg);
+  }
 }
 
 /* Three 4px dots, 4px apart, brightening towards Koi. */

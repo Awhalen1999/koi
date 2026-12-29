@@ -8,6 +8,7 @@
         content/browser/koi-agents/koi-agents.css               (../../koi/agents/koi-agents.css)
         content/browser/koi-agents/koi-agents.js                (../../koi/agents/koi-agents.js)
         content/browser/koi-agents/KoiAgents.sys.mjs            (../../koi/agents/KoiAgents.sys.mjs)
+        content/browser/koi-agents/KoiAgentGate.sys.mjs         (../../koi/agents/KoiAgentGate.sys.mjs)
         content/browser/koi-agents/KoiAgentTabs.sys.mjs         (../../koi/agents/KoiAgentTabs.sys.mjs)
         content/browser/koi-agents/KoiAgentPage.sys.mjs         (../../koi/agents/KoiAgentPage.sys.mjs)
         content/browser/koi-agents/KoiAgentSteps.sys.mjs        (../../koi/agents/KoiAgentSteps.sys.mjs)

@@ -24,14 +24,16 @@
  *     (ConnectionPrompt.sys.mjs), in a modal window; its show() is replaced
  *     by Koi's prompt. Once allowed, connections are let in without asking
  *     until Koi quits, the user disconnects or the setting goes off: the
- *     connector drops its session after 30 idle minutes and takes a new one
+ *     connector drops its session after 5 idle minutes and takes a new one
  *     on its next call, which would otherwise ask mid-task. Firefox allows
  *     one session and refuses a second before asking (WebDriverBiDi.sys.mjs
  *     createSession), so agents take turns. After Don't Allow, Koi refuses
  *     without asking for DENY_MS: an agent may retry at once. A prompt that
  *     ends unanswered (40 seconds, or its window closed) refuses only that connection.
  *   - Connected is any session on the servers. It ends when the agent quits,
- *     the connector drops it (30 idle minutes) or the user disconnects.
+ *     the connector drops it (5 idle minutes) or the user disconnects.
+ *   - What it may do: it asks once per site before it clicks or types
+ *     (KoiAgentGate.sys.mjs).
  *   - Steps: what the agent does, in words, and the moment it acts
  *     (KoiAgentSteps.sys.mjs).
  *   - Tabs: the agent works in a folder of its own, in the background, and
@@ -42,6 +44,7 @@
  * through window.gKoiAgents.ask(). */
 
 import { BrowserWindowTracker } from "resource:///modules/BrowserWindowTracker.sys.mjs";
+import { KoiAgentGate } from "chrome://browser/content/koi-agents/KoiAgentGate.sys.mjs";
 import { KoiAgentSteps } from "chrome://browser/content/koi-agents/KoiAgentSteps.sys.mjs";
 import { KoiAgentTabs } from "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs";
 import { RemoteControlServers } from "moz-src:///browser/components/remotecontrol/RemoteControlServers.sys.mjs";
@@ -61,13 +64,17 @@ const DENY_MS = 60 * 1000;
 // after testing. Its tool modules are its developer preset (the default set
 // plus console and network) without the profiler, debugger, screencasts,
 // extensions and downloads: coding agents rarely call them, and a client
-// that loads every tool definition up front pays for each on every turn.
+// that loads every tool definition up front pays for each on every turn. It
+// lets go of Koi after 5 idle minutes (its own default is 30): longer than an
+// agent's pauses mid-task, and then another gets a turn.
 const SERVER = [
   "npx",
   "-y",
   "@mozilla/firefox-devtools-mcp@0.10.7",
   "--connect-existing",
   "--lookup-marionette-port",
+  "--idle-timeout",
+  "300",
   "--tools",
   "pages",
   "snapshot",
@@ -145,6 +152,7 @@ ConnectionPrompt.show = async function () {
   const answer = await win.gKoiAgents.ask();
   if (answer) {
     allowed = true;
+    KoiAgentSteps.clear();
     return ConnectionPromptResult.ALLOW;
   }
   if (answer === false) {
@@ -210,6 +218,7 @@ function sync() {
   queue = queue
     .then(() => {
       if (!KoiAgents.enabled) {
+        KoiAgentGate.reset();
         KoiAgentTabs.release();
         return stopServers();
       }
@@ -246,9 +255,9 @@ export const KoiAgents = {
     return this.listening && RemoteControlServers.hasActiveSession;
   },
 
-  /** True once an agent was allowed, until Koi quits or it is disconnected. */
+  /** Whether an agent may come back without asking, or is here now. */
   get allowed() {
-    return allowed;
+    return allowed || this.connected;
   },
 
   /** When the agent connected (ms since epoch), or 0. */
@@ -285,7 +294,9 @@ export const KoiAgents = {
   /** Ends the agent's session. The servers keep waiting for the next. */
   disconnect() {
     allowed = false;
+    KoiAgentGate.reset();
     RemoteAgent.webDriverBiDi?.deleteSession();
+    notify();
   },
 
   /** @returns {Promise<string|null>} Claude Code's executable, if installed. */

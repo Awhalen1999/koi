@@ -4,7 +4,7 @@
 
 /* Browser-window globals (koi/ is outside eslint.config.mjs's browser-window
  * paths). */
-/* global MozXULElement, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, Tabbrowser, TabContextMenu, BrowsingContext */
+/* global MozXULElement, delayedStartupPromise, gBrowser, gBrowserInit, FullScreen, PrivateBrowsingUtils, Tabbrowser, TabContextMenu, BrowsingContext, XULBrowserWindow */
 
 /* Agent Connect, each window's half (KoiAgents.sys.mjs is the app's):
  *   - Its own button in the tab row, before downloads, on every page while
@@ -13,11 +13,11 @@
  *   - The agents panel (the panel kit, koi-agents.css): the agent's status
  *     and the actions for it, sharing this tab, then Claude Code added in one
  *     click (its own `claude mcp add`) and Copy for any other agent.
- *   - Koi's prompt before a connection (gKoiAgents.ask, called by the
- *     module): Allow or Don't Allow. An Allow holds until Koi quits, the
- *     agent is disconnected or agents are switched off (KoiAgents.sys.mjs). It
- *     stays up until answered or UNANSWERED_MS; with Koi in the background,
- *     a macOS notification says it is waiting.
+ *   - Koi's prompt (gKoiAgents.ask, called by the modules), before a
+ *     connection and before an agent first acts on a site
+ *     (KoiAgentGate.sys.mjs): Allow or Don't Allow. An Allow holds until Koi
+ *     quits, the agent is disconnected or agents are switched off. With Koi in
+ *     the background, a macOS notification says it is waiting.
  *   - "Agent" at the end of the address field on the agent's tabs while one
  *     is connected; it opens the steps.
  *   - The steps (kept by KoiAgentSteps.sys.mjs): its last six, or all, each
@@ -27,7 +27,9 @@
  *   - The agent's folder (KoiAgentTabs.sys.mjs), drawn by koi-agents.css: a
  *     folder like any other, except that its chip has a menu of its own
  *     instead of Firefox's editor (nothing to edit) and shows the live dot
- *     while an agent is connected. The panel counts its tabs and shows the
+ *     while an agent is connected. While one of its tabs asks for attention, at
+ *     a login (KoiAgentGate.sys.mjs) or with a dialog up, the chip says "Needs
+ *     You" and a click goes to that tab. The panel counts its tabs and shows the
  *     folder; "Share with Agent" in the tab menu moves a tab in or back out,
  *     and the folder leads the "Add Tab to Folder" list. While an agent is
  *     connected its tabs stay awake, and tabs its pages open stay in the
@@ -55,6 +57,9 @@
   function build() {
     const { KoiAgents } = ChromeUtils.importESModule(
       "chrome://browser/content/koi-agents/KoiAgents.sys.mjs"
+    );
+    const { KoiAgentGate } = ChromeUtils.importESModule(
+      "chrome://browser/content/koi-agents/KoiAgentGate.sys.mjs"
     );
     const { KoiAgentTabs } = ChromeUtils.importESModule(
       "chrome://browser/content/koi-agents/KoiAgentTabs.sys.mjs"
@@ -101,15 +106,16 @@
           </html:div>
         </html:div>
       </panel>
-      <panel id="koi-agents-prompt" type="arrow" orient="vertical" class="panel-no-padding" noautohide="true" aria-label="Allow an agent to use Koi?">
+      <panel id="koi-agents-prompt" type="arrow" orient="vertical" class="panel-no-padding" noautohide="true">
         <html:div class="koi-agents-body">
           <html:div class="koi-agents-join">
             <html:span class="koi-agents-tile"/>
             <html:span class="koi-agents-dots"/>
             <html:img class="koi-agents-koi" src="chrome://branding/content/about-logo-private.png" srcset="chrome://branding/content/about-logo-private@2x.png 2x" alt=""/>
+            <html:span class="koi-agents-site"><html:img alt=""/></html:span>
           </html:div>
-          <html:span class="koi-agents-title">Allow an agent to use Koi?</html:span>
-          <html:span class="koi-agents-note">It works in a folder of its own and any tab you share, and can read their console and network until it disconnects.</html:span>
+          <html:span class="koi-agents-title"/>
+          <html:span class="koi-agents-note"/>
           <html:div class="koi-agents-actions">
             <html:button class="koi-agents-deny">Don’t Allow</html:button>
             <html:button class="koi-agents-allow koi-agents-primary">Allow</html:button>
@@ -143,6 +149,7 @@
         <menuitem class="koi-agents-open-panel" label="Open Agents Panel"/>
         <menuseparator/>
         <menuitem class="koi-agents-share-current" label="Share Current Tab"/>
+        <menuitem class="koi-agents-let-in" label="Let Agent In"/>
         <menuitem class="koi-agents-close-tabs" label="Close Agent Tabs"/>
         <menuseparator/>
         <menuitem class="koi-agents-disconnect-item" label="Disconnect Agent"/>
@@ -261,13 +268,38 @@
       },
       true
     );
+    // While a tab needs the user, a click on the chip goes there instead of
+    // closing the folder.
+    const needsUser = tab => tab.hasAttribute("attention");
+    strip.addEventListener(
+      "click",
+      event => {
+        const { group } = event.target;
+        if (
+          !event.button &&
+          isAgentChip(event.target) &&
+          group.hasAttribute("koi-needs-user")
+        ) {
+          event.stopPropagation();
+          group.collapsed = false;
+          gBrowser.selectedTab = group.tabs.find(needsUser);
+        }
+      },
+      true
+    );
+    const atLogin = () =>
+      KoiAgentTabs.group(window).tabs.filter(({ linkedBrowser }) =>
+        KoiAgentGate.isAtLogin(linkedBrowser)
+      );
     folderMenu.addEventListener("popupshowing", () => {
+      folderMenu.querySelector(".koi-agents-let-in").disabled =
+        !atLogin().length;
       folderMenu.querySelector(".koi-agents-show-steps").disabled =
         !KoiAgentSteps.list.length;
       folderMenu.querySelector(".koi-agents-share-current").disabled =
         KoiAgentTabs.is(gBrowser.selectedTab);
       folderMenu.querySelector(".koi-agents-disconnect-item").disabled =
-        !KoiAgents.connected;
+        !KoiAgents.allowed;
     });
     folderMenu.addEventListener("command", event => {
       const action = event.target.className;
@@ -279,6 +311,8 @@
         panel.openPopup(button, "bottomright topright");
       } else if (action == "koi-agents-share-current") {
         KoiAgentTabs.share(gBrowser.selectedTab);
+      } else if (action == "koi-agents-let-in") {
+        atLogin().forEach(KoiAgentGate.letIn);
       } else if (action == "koi-agents-close-tabs") {
         KoiAgentTabs.closeAll();
       } else if (action == "koi-agents-disconnect-item") {
@@ -412,11 +446,11 @@
     };
     const renderSteps = () => {
       const all = KoiAgentSteps.list;
-      const { connected } = KoiAgents;
+      const { connected, allowed } = KoiAgents;
       steps.toggleAttribute("connected", connected);
       stepsNote.textContent = connected
         ? working()
-        : `Disconnected after ${all.length} ${all.length == 1 ? "step" : "steps"}`;
+        : `${allowed ? "Idle" : "Disconnected"} after ${all.length} ${all.length == 1 ? "step" : "steps"}`;
       const shown = (showAll ? all : all.slice(-RECENT)).toReversed();
       stepsList.replaceChildren(...shown.map(stepRow));
       stepsList.toggleAttribute("all", showAll);
@@ -425,7 +459,7 @@
       stepsMore.hidden = !showAll && all.length <= RECENT;
       stepsMore.textContent = showAll ? "Recent" : `All ${all.length} Steps`;
       stepsCloseTabs.hidden = !KoiAgentTabs.all.length;
-      stepsDisconnect.hidden = !connected;
+      stepsDisconnect.hidden = !allowed;
     };
     const openSteps = anchor => {
       showAll = false;
@@ -516,8 +550,9 @@
     // noautohide keeps it up through clicks elsewhere and app switches
     // (without it, a switch to Koi closes it, which reads as Don't Allow), so
     // it ends with an answer: Allow, or Don't Allow and Escape. Otherwise only
-    // the window closing, access turning off (render) or UNANSWERED_MS ends
-    // it, which refuses that one connection without holding off the next.
+    // the window closing, access turning off (render), a newer question or, for
+    // a connection, UNANSWERED_MS ends it, which refuses once without holding
+    // off the next.
 
     const ALERT = "koi-agents-prompt";
     // The connector gives up on a session not accepted within 45 s; an Allow
@@ -550,10 +585,41 @@
       touched,
 
       /**
+       * Asks about a connection, or about a site the agent wants to act on.
+       *
+       * @param {{site: string, icon: ?string}} [about]
        * @returns {Promise<boolean|null>} true for Allow, false for Don't
        *   Allow, null when the prompt ended unanswered.
        */
-      async ask() {
+      async ask({ site, icon } = {}) {
+        // A film is not stopped for a site: the agent tries again anyway.
+        if (site && document.fullscreenElement) {
+          return null;
+        }
+        if (prompt.state != "closed") {
+          const hidden = new Promise(resolve =>
+            prompt.addEventListener("popuphidden", resolve, { once: true })
+          );
+          prompt.hidePopup();
+          await hidden;
+        }
+        const [question, detail] = site
+          ? [
+              `Let the agent use ${site}?`,
+              "It can already read the page. This lets it click and type there, signed in as you.",
+            ]
+          : [
+              "Allow an agent to use Koi?",
+              "It works in a folder of its own and any tab you share, and can read their console and network until it disconnects.",
+            ];
+        prompt.setAttribute("aria-label", question);
+        prompt.toggleAttribute("site", !!site);
+        // Mid-task the user may be typing: the keyboard stays where it is.
+        prompt.setAttribute("noautofocus", !!site);
+        prompt.querySelector(".koi-agents-title").textContent = question;
+        prompt.querySelector(".koi-agents-note").textContent = detail;
+        prompt.querySelector(".koi-agents-site > img").src =
+          icon || "chrome://browser/content/koi-icons/globe.svg";
         answer = null;
         panel.hidePopup();
         const answered = new Promise(resolve => {
@@ -568,8 +634,12 @@
           const { signal } = done;
           prompt.addEventListener("popuphidden", finish, { signal });
           addEventListener("unload", finish, { signal });
-          // Ends here even if the popup was refused and never opened.
-          const expire = setTimeout(finish, UNANSWERED_MS);
+          // Ends here even if the popup was refused and never opened. A site's
+          // question that did open waits for its answer.
+          const expire = setTimeout(
+            () => (site && prompt.state == "open") || finish(),
+            UNANSWERED_MS
+          );
         });
         // The prompt hangs off the button, which is out of reach in fullscreen:
         // page fullscreen ends, as for Firefox's permission prompts, and window
@@ -609,20 +679,14 @@
         prompt.openPopup(button, "bottomright topright");
         // With another app in front (no active window), the agent's caller
         // would wait on a prompt nobody sees: the Dock icon bounces, and a
-        // notification brings Koi forward to it. The only one Koi sends,
+        // notification brings Koi forward to it. The only kind Koi sends,
         // for something the user started.
         if (!Services.focus.activeWindow) {
           window.getAttention();
           const alert = Cc["@mozilla.org/alert-notification;1"].createInstance(
             Ci.nsIAlertNotification
           );
-          alert.init(
-            ALERT,
-            "",
-            "Allow an agent to use Koi?",
-            "Click to answer.",
-            true
-          );
+          alert.init(ALERT, "", question, "Click to answer.", true);
           alerts ??= Cc["@mozilla.org/alerts-service;1"].getService(
             Ci.nsIAlertsService
           );
@@ -693,6 +757,40 @@
       },
     });
 
+    // Firefox brings a tab forward when a password dialog or a "Leave page?"
+    // opens in it (Tabbrowser.sys.mjs). An agent's only asks for attention, as
+    // Firefox has a page's own dialogs do: heard on the window's root, ahead
+    // of Firefox.
+    window.windowRoot.addEventListener(
+      "DOMWillOpenModalDialog",
+      event => {
+        const tab = gBrowser.getTabForBrowser(event.originalTarget);
+        if (KoiAgentTabs.is(tab) && !tab.selected) {
+          event.stopImmediatePropagation();
+          tab.attention = true;
+        }
+      },
+      true
+    );
+
+    // Answered, often by the agent itself, with the user never there.
+    gBrowser.addEventListener("DOMModalDialogClosed", ({ target }) => {
+      const tab = gBrowser.getTabForBrowser(target);
+      if (KoiAgentTabs.is(tab) && !KoiAgentGate.isAtLogin(target)) {
+        tab.attention = false;
+      }
+    });
+
+    // A link's address, at the foot of the window, comes to it from every tab
+    // (BrowserParent::RecvSetLinkStatus), and says nothing of which: one the
+    // agent's pointer or focus is on would stay over the user's page.
+    const { setOverLink } = XULBrowserWindow;
+    XULBrowserWindow.setOverLink = function (url, options) {
+      if (!url || !KoiAgentSteps.isBusyBehind(window)) {
+        setOverLink.call(this, url, options);
+      }
+    };
+
     // A tab an agent's page opens (a target="_blank" link, window.open)
     // stays in the background, as the agent's own do: Firefox brings such
     // tabs forward (browser.tabs.loadDivertedInBackground,
@@ -712,8 +810,8 @@
 
     const render = () => {
       const { enabled, listening, connected, problem } = KoiAgents;
-      // Turned off under an open prompt: the agent is refused.
-      if (!listening) {
+      // Turned off or disconnected under an open prompt: the agent is refused.
+      if (!listening || (prompt.hasAttribute("site") && !KoiAgents.allowed)) {
         prompt.hidePopup();
       }
       button.hidden = !enabled;
@@ -721,11 +819,20 @@
       label.hidden = !connected || !onAgentTab;
       const group = KoiAgentTabs.group(window);
       showButton.hidden = !group;
-      group?.toggleAttribute("koi-live", connected);
+      if (group) {
+        const needed = KoiAgents.allowed && group.tabs.some(needsUser);
+        group.toggleAttribute("koi-live", connected);
+        group.toggleAttribute("koi-needs-user", needed);
+        // Only what is shown: Firefox saves the folder under its label.
+        const shown = needed ? "Needs You" : group.label;
+        group.setAttribute("label", shown);
+        group.labelElement.setAttribute("aria-label", shown);
+      }
       wake(connected);
       shareButton.textContent = onAgentTab ? "Take Back" : "Share";
       const state = connected ? "connected" : (problem ?? "ready");
       panel.setAttribute("state", state);
+      panel.toggleAttribute("allowed", KoiAgents.allowed);
       title.textContent = HEADS[state][0];
       if (connected) {
         note.textContent = working();
@@ -748,6 +855,11 @@
     ]) {
       strip.addEventListener(type, render);
     }
+    strip.addEventListener("TabAttrModified", ({ detail }) => {
+      if (detail.changed.includes("attention")) {
+        render();
+      }
+    });
     gBrowser.addEventListener("TabSwitchDone", render);
     addEventListener(
       "unload",

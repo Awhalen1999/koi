@@ -196,8 +196,13 @@ export const KoiDevMode = {
     return (
       this.enabled ||
       overrides.has(browser.browserId) ||
-      localPages.matches(browser.currentURI)
+      this.isLocal(browser.currentURI)
     );
+  },
+
+  /** @param {nsIURI} uri */
+  isLocal(uri) {
+    return localPages.matches(uri);
   },
 
   errorCount(browser) {

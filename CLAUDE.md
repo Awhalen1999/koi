@@ -876,7 +876,7 @@ named.
   shows it. It is never switched off
   for the user: while on, Firefox's remote-control servers wait for agents
   from launch, and an agent that disconnects, idles out (the connector drops
-  its session after 30 minutes) or is disconnected leaves them waiting.
+  its session after 5 idle minutes) or is disconnected leaves them waiting.
   Koi's prompt replaces Firefox's modal one. Once allowed, connections are
   let in without asking until Koi quits, the user disconnects or the
   switch goes off (2026-10-31): the connector's idle drop would otherwise
@@ -886,7 +886,7 @@ named.
   Escape) holds off prompts for a minute, and a prompt ended any other way
   (40 seconds unanswered, just inside the connector's 45-second wait) refuses
   just that connection. With Koi in the background, the Dock icon
-  bounces and a macOS notification, the only one Koi sends, brings Koi
+  bounces and a macOS notification, the only kind Koi sends, brings Koi
   forward to the prompt. Firefox refuses a second agent before asking, so
   agents take turns. An "Agent" label sits at the end of the
   address field while one is connected. Firefox's banners and red
@@ -952,6 +952,21 @@ named.
   runs frame callbacks for an occluded window, so captures are stale and a
   wait on requestAnimationFrame never ends. Run test Python with `-I`: a
   helper named enum.py once shadowed the stdlib.
+  **It asks before it acts** (2026-12-28; KoiAgentGate.sys.mjs, called ahead of
+  every command by the steps' wrap): it reads any page, but Koi's prompt asks
+  once per site before it clicks, types or runs a script there, until Koi quits
+  or it is disconnected. Local pages are never asked about. A command is held 4
+  seconds, under the connector's shortest wait, then refused in words that tell
+  the agent to try again. **It says when it needs the user**: a page that asks
+  for a login (a password, username or one-time-code field, in any frame) is
+  closed to the agent, and its tab takes Firefox's own attention mark, as it
+  does for a dialog. While a tab has one the folder's chip says "Needs You" with
+  a yellow dot, and a click goes there. The login is looked for only when the
+  agent comes to the tab, so nothing watches the page; one the agent has not
+  come back to is not noticed. Built and taken out the same day, as not needed:
+  Send to Claude (a note about something clicked on a local page, opened in
+  Claude). Declined: pausing when the user steps in, a chat sidebar, a
+  before-and-after of a page.
   A second instance cannot listen while the real Koi allows agents:
   9222 is taken, and it shows "Port 9222 in use".
 - **The board is a plain grid** (⇧⌘E, koi-board.js): every tab as a card,
@@ -1337,7 +1352,7 @@ named.
   hover; a site with no favicon gets Firefox's globe, where letter tiles on
   six colours were.
 
-**Not yet done:** Agent Connect's pick-and-copy (phase 3), the field-as-progress-bar
+**Not yet done:** the field-as-progress-bar
 tint, re-pointing View › Show All Tabs at the board, a bookmarks surface with
 folders (a flat grid shipped and was withdrawn), the ⌘B/sidebar decision, a
 help page of Koi's own. Strings naming Firefox literally go into koi.ftl as

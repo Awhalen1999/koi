@@ -19,10 +19,20 @@
  * Koi bends here with no patch:
  *   - TabManager.allTabs (TabManager.sys.mjs) is what the agent lists
  *     (WebDriver:GetWindowHandles, browsingContext.getTree) and what BiDi
- *     events are gathered from, so it holds the folder's tabs only.
+ *     events are gathered from, so it holds the folder's tabs only. The
+ *     network and the console come from every tab all the same
+ *     (webdriver/Session.sys.mjs), so the user's are dropped there, with
+ *     those of a tab at a login (KoiAgentGate.sys.mjs).
  *   - browser.Context.switchToTab (marionette/browser.sys.mjs) with no index
- *     is how a new session takes "the current tab"; it takes an agent tab
- *     instead, opening one if the window has none.
+ *     is how a new session takes "the current tab"; it takes the tab the
+ *     agent was last on instead, in whichever window that is, or opens one if
+ *     there is no agent tab. The connector lets go of Koi after 5 quiet
+ *     minutes (KoiAgents.sys.mjs, SERVER), so an agent can come back
+ *     mid-task. They never say who they are: with two at work, one can come
+ *     back to the other's tab.
+ *   - GeckoDriver.setWindowHandle (marionette/driver.sys.mjs), asked for a tab
+ *     in a window this session has not been in, takes the tab on show there
+ *     whichever was asked for. Asked again it takes the right one.
  *   - Selecting a tab (TabManager.selectTab) and raising a window
  *     (browser.Context.focusWindow, BiDi's browsingContext.activate) do
  *     nothing: the agent works in the background. geckodriver asks for focus
@@ -36,19 +46,28 @@
  *     and activate is answered at once.
  * A workspace, not a lock: a tab's handle still reaches it. Install also
  * registers KoiAgentPage, the agent tabs' page helper (instant scrolling,
- * and the element an action touches).
+ * the element an action touches, whether the page asks for a login).
  *
  * Installed by KoiAgents.sys.mjs, never when Koi was launched for
  * automation. koi-agents.js draws the folder's chip, menu and live dot. */
 
 import { BrowserWindowTracker } from "resource:///modules/BrowserWindowTracker.sys.mjs";
+import { KoiAgentGate } from "chrome://browser/content/koi-agents/KoiAgentGate.sys.mjs";
+import { NavigableManager } from "chrome://remote/content/shared/NavigableManager.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
 import { TabManager } from "chrome://remote/content/shared/TabManager.sys.mjs";
 import { WebDriverSession } from "chrome://remote/content/shared/webdriver/Session.sys.mjs";
 import { windowManager } from "chrome://remote/content/shared/WindowManager.sys.mjs";
 import { browser } from "chrome://remote/content/marionette/browser.sys.mjs";
+import { GeckoDriver } from "chrome://remote/content/marionette/driver.sys.mjs";
 
 const ATTR = "koi-agent";
+
+const LABEL = "Agent";
+const isPassword = ({ value }) => /^basic /i.test(value.value);
+
+// The tab the agent was last on, by the key it keeps for life.
+let lastKey = null;
 
 export const KoiAgentTabs = {
   /**
@@ -58,7 +77,7 @@ export const KoiAgentTabs = {
    * @returns {MozTabbrowserTabGroup|undefined}
    */
   group(win) {
-    return win.gBrowser?.getAllTabGroups().find(g => g.hasAttribute(ATTR));
+    return win.gBrowser?.tabGroups?.find(g => g.hasAttribute(ATTR));
   },
 
   /** @param {MozTabbrowserTab} [tab] */
@@ -90,7 +109,7 @@ export const KoiAgentTabs = {
         gBrowser.moveTabToExistingGroup(tab, group);
       } else {
         gBrowser
-          .addTabGroup([tab], { label: "Agent", color: "blue" })
+          .addTabGroup([tab], { label: LABEL, color: "blue" })
           .setAttribute(ATTR, "");
         // Firefox announces the folder before it is the agent's.
         Services.obs.notifyObservers(null, "koi-agents");
@@ -140,8 +159,12 @@ export const KoiAgentTabs = {
   release() {
     for (const win of windowManager.windows) {
       const group = this.group(win);
-      group?.removeAttribute(ATTR);
-      group?.removeAttribute("koi-live");
+      if (group) {
+        group.label = LABEL;
+        for (const attribute of [ATTR, "koi-live", "koi-needs-user"]) {
+          group.removeAttribute(attribute);
+        }
+      }
     }
   },
 
@@ -153,11 +176,12 @@ export const KoiAgentTabs = {
       child: {
         esModuleURI: "chrome://browser/content/koi-agents/KoiAgentPage.sys.mjs",
       },
+      allFrames: true,
       messageManagerGroups: ["browsers"],
       // Web pages run in untrusted processes, which only admit actors that
       // say so (JSActorService.cpp). This one only answers Koi: it makes
-      // scrolls instant when told, names the element under a point when
-      // asked, and sends nothing on its own.
+      // scrolls instant when told, names the element under a point or finds a
+      // login when asked, and sends nothing on its own.
       safeForUntrustedWebProcess: true,
     });
 
@@ -190,20 +214,53 @@ export const KoiAgentTabs = {
       return execute.call(this, module, command, params);
     };
 
+    const { _onMessageHandlerProtocolEvent: send } = WebDriverSession.prototype;
+    WebDriverSession.prototype._onMessageHandlerProtocolEvent = function (
+      name,
+      event
+    ) {
+      if (/^(network|log)\./.test(event.name)) {
+        const id = event.data.context ?? event.data.source?.context;
+        const page =
+          NavigableManager.getBrowsingContextById(id)?.top.embedderElement;
+        const tab = page?.documentGlobal.gBrowser?.getTabForBrowser(page);
+        if (!KoiAgentTabs.is(tab) || KoiAgentGate.isAtLogin(page)) {
+          return;
+        }
+        // The password typed into Firefox's own dialog goes with every request.
+        const headers = event.data.request?.headers ?? [];
+        for (const { value } of headers.filter(isPassword)) {
+          value.value = "(hidden by Koi)";
+        }
+      }
+      send.call(this, name, event);
+    };
+
     const { prototype } = browser.Context;
     const { switchToTab } = prototype;
-    prototype.switchToTab = function (index, window = this.window) {
+    prototype.switchToTab = async function (index, window = this.window) {
       if (index === undefined && TabManager.getTabBrowser(window)?.tabs) {
+        const { all } = KoiAgentTabs;
         const tab =
-          KoiAgentTabs.group(window)?.tabs[0] ?? KoiAgentTabs.open(window);
+          all.find(({ permanentKey }) => permanentKey == lastKey) ??
+          all[0] ??
+          KoiAgentTabs.open(window);
         window = tab.documentGlobal;
         index = TabManager.getTabsForWindow(window).indexOf(tab);
       }
-      return switchToTab.call(this, index, window, false);
+      const tab = await switchToTab.call(this, index, window, false);
+      lastKey = tab?.permanentKey;
+      return tab;
     };
     prototype.openTab = async function () {
       return KoiAgentTabs.open(this.window);
     };
     prototype.focusWindow = async () => {};
+
+    const { setWindowHandle } = GeckoDriver.prototype;
+    GeckoDriver.prototype.setWindowHandle = async function (...asked) {
+      await setWindowHandle.apply(this, asked);
+      await setWindowHandle.apply(this, asked);
+    };
   },
 };

@@ -23,12 +23,13 @@
  * or a field's name comes from the page before the action runs
  * (KoiAgentPage.sys.mjs, "Touch"), sent ahead of the command on the same
  * channel so it arrives first, and never awaited before it: the agent waits
- * for nothing.
+ * for nothing. A command KoiAgentGate.sys.mjs refuses leaves no step.
  *
  * Steps are kept in memory for the life of the app, at most MAX, and start
- * over with each connection. Nothing is written to disk. */
+ * over each time the user allows an agent. Nothing is written to disk. */
 
 import { GeckoDriver } from "chrome://remote/content/marionette/driver.sys.mjs";
+import { KoiAgentGate } from "chrome://browser/content/koi-agents/KoiAgentGate.sys.mjs";
 import { NavigableManager } from "chrome://remote/content/shared/NavigableManager.sys.mjs";
 import { WebDriverSession } from "chrome://remote/content/shared/webdriver/Session.sys.mjs";
 
@@ -182,10 +183,12 @@ function plan(name, params, context) {
     case "script.callFunction":
     case "script.evaluate": {
       const source = params.functionDeclaration ?? params.expression ?? "";
-      if (source.includes("__createSnapshot")) {
+      if (/__createSnapshot|^document\.body \?/.test(source)) {
         return () => record(ICONS.read, "Read the page", context);
       }
+      // The connector's own: a tab's title or history, an element it knows.
       const helper =
+        params.target?.sandbox == "page-management" ||
         source.includes("__resolveUid") ||
         params.arguments?.some(argument => argument?.sharedId);
       return helper
@@ -242,28 +245,46 @@ function touch(action, context) {
   };
 }
 
-function run(name, params, context, command) {
-  const step = plan(name, params, context);
+// The tabs a command is running on, a tab once per command.
+const busy = [];
+
+async function run(name, params, context, command) {
+  const browser = context?.top.embedderElement;
+  await KoiAgentGate.pass(name, params, browser);
+  // A load while it was held can have replaced the page (bfcache).
+  const page = context == context?.top ? browser?.browsingContext : context;
+  const step = plan(name, params, page);
   const result = command();
   if (step) {
     result.then(step, () => {});
   }
-  if (name == "WebDriver:NewSession" || name == "session.new") {
-    result.then(
-      () => {
-        steps = [];
-        changed();
-      },
-      () => {}
-    );
-  }
-  return result;
+  busy.push(browser);
+  return result.finally(() => busy.splice(busy.indexOf(browser), 1));
 }
 
 export const KoiAgentSteps = {
   /** Newest last; the panel reads, never writes. */
   get list() {
     return steps;
+  },
+
+  clear() {
+    steps = [];
+    changed();
+  },
+
+  /**
+   * Whether the agent is acting in a tab of this window the user is not
+   * looking at.
+   *
+   * @param {ChromeWindow} win
+   */
+  isBusyBehind({ gBrowser }) {
+    return busy.some(
+      browser =>
+        browser != gBrowser.selectedBrowser &&
+        gBrowser.getTabForBrowser(browser)
+    );
   },
 
   install() {
