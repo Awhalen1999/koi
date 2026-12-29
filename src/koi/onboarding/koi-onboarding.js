@@ -455,9 +455,19 @@
       film.remove();
     };
     const cut = () => {
+      clearTimeout(late);
       arrive();
       end();
     };
+    // A film that is not ready by now is not worth a black window.
+    const late = setTimeout(cut, 8000);
+    // Its light and the page's half start together, however long the worker
+    // took to get here.
+    worker.addEventListener("message", () => {
+      clearTimeout(late);
+      film.classList.add("koi-onboarding-playing");
+      worker.postMessage("play");
+    });
     film.addEventListener("animationstart", arrive);
     film.addEventListener("animationend", end);
     addEventListener("mousedown", cut, { signal: playing.signal });

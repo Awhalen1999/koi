@@ -100,12 +100,8 @@
   width: 100%;
   height: 100%;
   animation: koi-onboarding-gone 800ms ease-in-out var(--koi-onboarding-words) forwards;
-  /* Black from the window's first moment, before the worker has drawn. */
+  /* The black below goes once the film is over it. */
   transition: background-color 0s 1s;
-
-  @starting-style {
-    background-color: #060606;
-  }
 }
 
 .koi-onboarding-film ~ .koi-onboarding-pages > [data-page="welcome"] {
@@ -123,6 +119,17 @@
 
   & > .koi-onboarding-mark {
     animation: koi-onboarding-lit 1s linear var(--koi-onboarding-lit) backwards;
+  }
+}
+
+/* Black from the window's first moment, and the clock stopped, until the
+ * worker is ready to play. */
+.koi-onboarding-film:not(.koi-onboarding-playing) {
+  background-color: #060606;
+  animation-play-state: paused;
+
+  & ~ .koi-onboarding-pages > [data-page="welcome"] > * {
+    animation-play-state: paused;
   }
 }
 

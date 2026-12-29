@@ -1158,7 +1158,11 @@ named.
   none. It is a shader in a worker, since the main thread drops frames while
   Koi starts, and it draws only the light: the mark and the words are
   Welcome's own, timed in koi-onboarding.css, so nothing is handed over at the
-  end. A setup quit half way opens on it again. The ember is the film's alone,
+  end. Both halves start on the worker's word: a new copy's first WebGL takes
+  macOS a second or two, and the window is black until then. A copy that has
+  run before hides that wait, so to see a real first launch delete
+  `surf.koi.browser` and `surf.koi.koi-gpu-helper` in
+  `getconf DARWIN_USER_CACHE_DIR`. A setup quit half way opens on it again. The ember is the film's alone,
   used nowhere else in Koi.
   Declined: an account or email, a tour, pinning sites, an agents step, a
   picker that matches browser profiles to Koi profiles, making several Koi

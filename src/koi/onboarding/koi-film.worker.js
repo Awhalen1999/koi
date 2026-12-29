@@ -91,15 +91,27 @@ onmessage = ({ data: { canvas, still } }) => {
   );
 
   const time = gl.getUniformLocation(program, "time");
-  let start;
-  const draw = now => {
-    start ??= now;
-    // With motion off, one frame: the band beside the mark it has just lit.
-    gl.uniform1f(time, still ? 2 : (now - start) / 1000);
+  const draw = seconds => {
+    gl.uniform1f(time, seconds);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!still) {
-      requestAnimationFrame(draw);
-    }
   };
-  requestAnimationFrame(draw);
+
+  // A new copy of Koi waits a second or two for its first WebGL, while macOS
+  // builds what it needs, so the page starts its half only after this frame.
+  draw(0);
+  gl.finish();
+  postMessage("ready");
+
+  onmessage = () => {
+    let start;
+    const play = now => {
+      start ??= now;
+      // With motion off, one frame: the band beside the mark it has just lit.
+      draw(still ? 2 : (now - start) / 1000);
+      if (!still) {
+        requestAnimationFrame(play);
+      }
+    };
+    requestAnimationFrame(play);
+  };
 };
