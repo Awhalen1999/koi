@@ -41,7 +41,11 @@
       skipintoolbarset: "true",
     });
 
+    // A mini window has no developer tools.
     const toolboxKey = document.getElementById("key_toggleToolbox");
+    if (!toolboxKey) {
+      return;
+    }
     const toolsButton = element(
       "toolbarbutton",
       {

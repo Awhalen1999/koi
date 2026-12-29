@@ -1202,6 +1202,17 @@ named.
   tab menu lays itself out from a list of its items and refuses one it does
   not know (MenuSectionLayout), so a Koi item is added on popupshowing and
   removed on popuphidden.
+- **A tab can be renamed** (2026-12-29; src/koi/rename/, koi-rename.js's
+  header): Rename Tab… in the tab menu opens a small box under the tab with
+  the name selected. Return, a click elsewhere or a shortcut that goes elsewhere
+  keeps it, Escape does not, and an empty box goes back to the page's title. The
+  name stays until the tab closes, through page changes, a restart, a reopened
+  tab and a move to another window, and a duplicate gets it too; the board shows
+  it. Another site's sign-in dialog still puts its own address on the tab. It is
+  a box because a tab gets as narrow as 100px, where typing in the tab itself
+  cuts the name off. Not started by a double-click, as with folders. The emoji
+  picker closes the box, as Firefox closes every panel when its window loses the
+  keyboard.
 - **One design system** (koi-theme.css), loaded by the chrome and the
   about: pages, and every Koi sheet is written in it: space (multiples of 4,
   plus INSET, the 10px text sits in from a pill's edge, and 6, the

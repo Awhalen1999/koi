@@ -16,6 +16,7 @@
 #include ../../../koi/devmode/jar.inc.mn
 #include ../../../koi/agents/jar.inc.mn
 #include ../../../koi/folders/jar.inc.mn
+#include ../../../koi/rename/jar.inc.mn
 #include ../../../koi/profiles/jar.inc.mn
 #include ../../../koi/onboarding/jar.inc.mn
 #include ../../../koi/settings/jar.inc.mn
